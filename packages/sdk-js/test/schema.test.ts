@@ -158,6 +158,20 @@ describe('JSON Schemas', () => {
           enabled: true,
         },
       ],
+      bandwidth_policy: {
+        window_start_hhmm: '02:00',
+        window_end_hhmm: '06:00',
+        max_bytes_per_sec: 625000,
+        bypass_for_emergency: true,
+        pause_outside_window: true,
+      },
+      power_schedule: {
+        enabled: true,
+        wake_hhmm: '07:30',
+        sleep_hhmm: '21:00',
+        days_of_week: [1, 2, 3, 4, 5],
+        default_input: 'HDMI1',
+      },
       playlists: [
         {
           id: 'pl-1',

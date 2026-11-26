@@ -215,6 +215,29 @@
           "enabled": { "type": "boolean" }
         }
       }
+    },
+    "bandwidth_policy": {
+      "type": "object",
+      "properties": {
+        "window_start_hhmm": { "type": "string" },
+        "window_end_hhmm": { "type": "string" },
+        "max_bytes_per_sec": { "type": "integer", "minimum": 0 },
+        "bypass_for_emergency": { "type": "boolean" },
+        "pause_outside_window": { "type": "boolean" }
+      }
+    },
+    "power_schedule": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "wake_hhmm": { "type": "string" },
+        "sleep_hhmm": { "type": "string" },
+        "days_of_week": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 6 }
+        },
+        "default_input": { "type": "string" }
+      }
     }
   }
 }
