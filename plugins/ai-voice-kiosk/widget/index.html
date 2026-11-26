@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="it">
+  <head><meta charset="UTF-8" /><title>AI Voice Kiosk Widget</title></head>
+  <body style="margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif">
+    <h3>Local AI Voice Assistant (Whisper / Ollama)</h3>
+    <button onclick="askWayfinder()">Comanda Wayfinder</button>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      window.WhySignage?.init({ permissions: ['ai.voice.local', 'wayfinder.open', 'events.emit', 'locale.set'] });
+      function askWayfinder() {
+        window.WhySignage?.ai.emitVoiceIntent({ intent: 'wayfinder:bldg-hq' });
+      }
+    </script>
+  </body>
+</html>

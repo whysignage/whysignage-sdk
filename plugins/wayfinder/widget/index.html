@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WhySignage Wayfinder Widget</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif}
+      button{background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+    </style>
+  </head>
+  <body>
+    <h3>Wayfinder Multi-Piano &amp; Mobile QR</h3>
+    <p>Seleziona un punto di interesse o apri la mappa interattiva.</p>
+    <button onclick="openWayfinder()">Apri Mappa Wayfinder</button>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      if (window.WhySignage) {
+        window.WhySignage.init({ permissions: ['wayfinder.open', 'locale.set', 'events.emit', 'storage.kv'] });
+      }
+      function openWayfinder() {
+        window.WhySignage?.wayfinder.open('bldg-hq');
+      }
+    </script>
+  </body>
+</html>

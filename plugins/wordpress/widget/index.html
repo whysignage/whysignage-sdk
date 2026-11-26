@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="it">
+  <head><meta charset="UTF-8" /><title>WordPress Headlines Widget</title></head>
+  <body style="margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif">
+    <h3>WordPress Live News</h3>
+    <ul id="posts"></ul>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      if (window.WhySignage) {
+        window.WhySignage.init({ permissions: ['network.http', 'storage.kv', 'events.emit'] });
+        window.WhySignage.events.emit('wordpress.widget.ready', { sdk: '1.1.0' });
+      }
+    </script>
+  </body>
+</html>

@@ -1,5 +1,9 @@
 # Changelog — WhySignage Plugin SDK
 
+## v1.1.0 (2026-11-26)
+- Aggiunti bundle HTML5 widget/dashboard offline-ready per tutti i 9 plugin ufficiali in `plugins/*`.
+- Generati moduli WebAssembly `.wasm` reali (`plugin_init`, `whysignage.ws_log`, `whysignage.ws_kv_set`) per `home-assistant`, `nextcloud` e `n8n` con hash SHA-256 verificati in `v11_bundles.test.ts`.
+
 ## v1.0.0 (2026-11-26)
 - Release stabile v1.0.0 dell'ecosistema SDK (**MIT**).
 - Schemi JSON Draft 2020-12: `plugin.schema.json`, `manifest.schema.json`, `registry.schema.json`, `wayfinder.schema.json`, `edge-sensor-event.schema.json`.

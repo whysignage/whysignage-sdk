@@ -11,7 +11,7 @@
   "layers": {
     "backend_wasm": {
       "entrypoint": "backend/nextcloud_sync.wasm",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "300bda0500f8762c32de28ce70de6d5c100a51f79d151930229db0aa3d8461c2",
       "memory_limit_mb": 32
     },
     "dashboard_ui": {

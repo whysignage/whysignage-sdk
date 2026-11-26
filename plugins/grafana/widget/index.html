@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="it">
+  <head><meta charset="UTF-8" /><title>Grafana KPI Embed Widget</title></head>
+  <body style="margin:0;padding:0;background:#020617;color:#f8fafc;font-family:system-ui,sans-serif">
+    <div id="kpi" style="padding:16px">Grafana Kiosk Embed Ready</div>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      window.WhySignage?.init({ permissions: ['network.http', 'storage.kv', 'locale.set'] });
+    </script>
+  </body>
+</html>

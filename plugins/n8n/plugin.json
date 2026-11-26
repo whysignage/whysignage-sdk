@@ -11,7 +11,7 @@
   "layers": {
     "backend_wasm": {
       "entrypoint": "backend/n8n_trigger.wasm",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "b8e6dfc6fae66c50999a5197cbeb71090c42d3c0cb269eaadd3e4d472bda744e",
       "memory_limit_mb": 24
     }
   }

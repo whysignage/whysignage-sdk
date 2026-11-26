@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="it">
+  <head><meta charset="UTF-8" /><title>AI Edge Audience Counter</title></head>
+  <body style="margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif">
+    <h3>AI Edge Anonymous Audience Counter (GDPR-Safe)</h3>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      window.WhySignage?.init({ permissions: ['ai.vision.anonymous', 'events.emit', 'storage.kv'] });
+    </script>
+  </body>
+</html>

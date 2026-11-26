@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="it">
+  <head><meta charset="UTF-8" /><title>CalDAV Meeting Room Display</title></head>
+  <body style="margin:0;padding:16px;background:#064e3b;color:#ecfdf5;font-family:system-ui,sans-serif">
+    <h2 id="room-status">SALA DISPONIBILE</h2>
+    <p id="next-event">Nessuna riunione imminente</p>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      window.WhySignage?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+    </script>
+  </body>
+</html>
