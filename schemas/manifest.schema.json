@@ -97,6 +97,7 @@
                 "type": { "type": "string", "enum": ["video", "image", "pdf", "web", "audio", "stream"] },
                 "duration_ms": { "type": "integer", "minimum": 100 },
                 "order": { "type": "integer", "minimum": 0 },
+                "transition": { "type": "string", "enum": ["fade", "slide", "none"] },
                 "interactive_override": { "type": "boolean" },
                 "url": { "type": "string" },
                 "schedule_rule": {
@@ -152,7 +153,45 @@
         "rotation_degrees": { "type": "integer", "enum": [0, 90, 180, 270] },
         "master_volume": { "type": "integer", "minimum": 0, "maximum": 100 },
         "bandwidth_kbps": { "type": "integer", "minimum": 0 },
-        "screenshot_interval_sec": { "type": "integer", "minimum": 0, "maximum": 86400 }
+        "screenshot_interval_sec": { "type": "integer", "minimum": 0, "maximum": 86400 },
+        "resolution": { "type": "string" },
+        "ntp_server": { "type": "string" }
+      }
+    },
+    "extra_templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "width", "height", "zones"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "zones": { "type": "array" }
+        }
+      }
+    },
+    "template_schedules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "template_id", "start_hhmm", "end_hhmm", "priority", "enabled"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "template_id": { "type": "string" },
+          "start_date": { "type": "string" },
+          "end_date": { "type": "string" },
+          "days_of_week": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0, "maximum": 6 }
+          },
+          "start_hhmm": { "type": "string" },
+          "end_hhmm": { "type": "string" },
+          "priority": { "type": "integer", "minimum": 1 },
+          "enabled": { "type": "boolean" }
+        }
       }
     },
     "zone_overrides": {

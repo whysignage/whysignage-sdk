@@ -1,5 +1,9 @@
 # Changelog — WhySignage Plugin SDK
 
+## v1.4.0 (2026-11-26)
+- Aggiornato `schemas/manifest.schema.json` con `extra_templates`, `template_schedules` (Template-Switching Dayparting), `playlist.items[].transition` (`fade`, `slide`, `none`) e `device_config.resolution` + `device_config.ntp_server`.
+- Versione `@whysignage/sdk` aggiornata a `1.4.0`.
+
 ## v1.3.0 (2026-11-26)
 - Aggiornato `schemas/manifest.schema.json` con `device_config` (incluso `screenshot_interval_sec`, `rotation_degrees`, `master_volume`, `bandwidth_kbps`) e supporto Dayparting `schedule_rule` sugli elementi playlist.
 - Versione `@whysignage/sdk` aggiornata a `1.3.0`.

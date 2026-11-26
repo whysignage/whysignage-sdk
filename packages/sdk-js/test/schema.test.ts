@@ -108,4 +108,77 @@ describe('JSON Schemas', () => {
       expect(validatePlugin.errors).toBeNull();
     }
   });
+
+  it('validates a v1.4.0 manifest with extra_templates, template_schedules, transitions and extended device_config', () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const schema = readJson('schemas/manifest.schema.json') as Record<string, unknown>;
+    const validate = ajv.compile(schema);
+    const sampleV14 = {
+      version: 1,
+      manifest_id: 'man-v14',
+      workspace_id: 'ws-001',
+      device_id: 'dev-001',
+      issued_at_utc: '2026-11-26T12:00:00Z',
+      device_config: {
+        rotation_degrees: 0,
+        master_volume: 90,
+        bandwidth_kbps: 8000,
+        screenshot_interval_sec: 120,
+        resolution: '3840x2160',
+        ntp_server: 'ntp.corp.local',
+      },
+      template: {
+        id: 'tpl-base',
+        name: 'Base',
+        width: 1920,
+        height: 1080,
+        zones: [],
+      },
+      extra_templates: [
+        {
+          id: 'tpl-night',
+          name: 'Night Mode',
+          width: 3840,
+          height: 2160,
+          zones: [],
+        },
+      ],
+      template_schedules: [
+        {
+          id: 'tsc-1',
+          name: 'Night Switch',
+          template_id: 'tpl-night',
+          start_date: '2026-11-01',
+          end_date: '2026-12-31',
+          days_of_week: [1, 2, 3, 4, 5],
+          start_hhmm: '19:00',
+          end_hhmm: '23:59',
+          priority: 2,
+          enabled: true,
+        },
+      ],
+      playlists: [
+        {
+          id: 'pl-1',
+          name: 'Main Loop',
+          sync_enabled: true,
+          epoch_anchor_ms: 1767225600000,
+          items: [
+            {
+              id: 'it-1',
+              type: 'image',
+              duration_ms: 8000,
+              order: 0,
+              transition: 'slide',
+            },
+          ],
+        },
+      ],
+      assets: [],
+    };
+    const ok = validate(sampleV14);
+    expect(validate.errors).toBeNull();
+    expect(ok).toBe(true);
+  });
 });
