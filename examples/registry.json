@@ -326,6 +326,61 @@
           "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.3.0" }
         }
       }
+    },
+    {
+      "id": "com.whysignage.ai-audience-counter",
+      "name": "AI Edge Anonymous Audience & Dwell Counter",
+      "version": "1.0.0",
+      "description": "Conteggio anonimo presenze e dwell-time GDPR-safe tramite ONNX Runtime / OpenCV locale senza salvataggio biometrico.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["ai-edge"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 4 con privacy-by-design GDPR.",
+      "download_url": "https://plugins.whysignage.com/packages/ai-audience-counter-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.ai-audience-counter",
+        "name": "AI Edge Anonymous Audience & Dwell Counter",
+        "version": "1.0.0",
+        "description": "Conteggio anonimo presenze e dwell-time GDPR-safe.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.4.0",
+        "categories": ["ai-edge"],
+        "permissions": ["ai.vision.anonymous", "events.emit", "storage.kv"],
+        "layers": {
+          "dashboard_ui": { "entrypoint": "dashboard/index.html", "height_px": 480 },
+          "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.4.0" }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.ai-voice-kiosk",
+      "name": "Local AI Voice Assistant (Whisper / Ollama)",
+      "version": "1.0.0",
+      "description": "Assistente vocale offline per comandi Wayfinder e cambio lingua senza invio audio in cloud.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["ai-edge", "widgets"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 4.",
+      "download_url": "https://plugins.whysignage.com/packages/ai-voice-kiosk-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.ai-voice-kiosk",
+        "name": "Local AI Voice Assistant (Whisper / Ollama)",
+        "version": "1.0.0",
+        "description": "Assistente vocale offline locale.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.4.0",
+        "categories": ["ai-edge", "widgets"],
+        "permissions": ["ai.voice.local", "wayfinder.open", "events.emit", "locale.set"],
+        "layers": {
+          "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.4.0" }
+        }
+      }
     }
   ]
 }

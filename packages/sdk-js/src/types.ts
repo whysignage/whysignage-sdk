@@ -6,7 +6,29 @@ export type Permission =
   | 'events.emit'
   | 'storage.kv'
   | 'network.http'
-  | 'locale.set';
+  | 'locale.set'
+  | 'sensors.read'
+  | 'ai.vision.anonymous'
+  | 'ai.voice.local'
+  | 'videowall.sync';
+
+export interface AnonymousAudiencePayload {
+  zoneId?: string;
+  occupancyCount: number;
+  dwellMsAvg: number;
+}
+
+export interface VoiceIntentPayload {
+  intent: string;
+  zoneId?: string;
+}
+
+export interface HardwareSensorPayload {
+  sensorKind: 'proximity' | 'ambient';
+  proximityCm?: number;
+  ambientLux?: number;
+  zoneId?: string;
+}
 
 export type TransportKind = 'native' | 'postMessage' | 'deeplink';
 

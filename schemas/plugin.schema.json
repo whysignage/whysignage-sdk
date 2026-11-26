@@ -70,7 +70,11 @@
           "events.emit",
           "storage.kv",
           "network.http",
-          "locale.set"
+          "locale.set",
+          "sensors.read",
+          "ai.vision.anonymous",
+          "ai.voice.local",
+          "videowall.sync"
         ]
       }
     },

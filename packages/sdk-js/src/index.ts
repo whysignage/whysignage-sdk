@@ -1,8 +1,11 @@
 import { DefaultBridgeTransport, encodeDeeplink } from './bridge';
 import {
+  AnonymousAudiencePayload,
   BridgeMessage,
   BridgeTransport,
+  HardwareSensorPayload,
   Permission,
+  VoiceIntentPayload,
   WhySignageContext,
   WhySignageError,
   WhySignageInitOptions,
@@ -22,6 +25,10 @@ const ALL_PERMISSIONS: Permission[] = [
   'storage.kv',
   'network.http',
   'locale.set',
+  'sensors.read',
+  'ai.vision.anonymous',
+  'ai.voice.local',
+  'videowall.sync',
 ];
 
 function createMessageId(): string {
@@ -193,6 +200,51 @@ export class WhySignageClient {
     touch: (): Promise<unknown> => {
       const uri = encodeDeeplink('event/emit', { name: 'inactivity.touch' });
       return this.dispatch('events.emit', 'inactivity.touch', { atUtc: new Date().toISOString() }, uri);
+    },
+  };
+
+  /**
+   * Privacy-by-design GDPR-safe edge AI APIs: only strictly anonymous aggregates/intents are forwarded.
+   */
+  readonly ai = {
+    reportAnonymousAudience: (payload: AnonymousAudiencePayload): Promise<unknown> => {
+      const clean = {
+        device_id: this.context.deviceId,
+        zone_id: payload.zoneId ?? this.context.zoneId,
+        sensor_kind: 'vision_anonymous' as const,
+        occupancy_count: Math.max(0, Math.round(payload.occupancyCount)),
+        dwell_ms_avg: Math.max(0, Math.round(payload.dwellMsAvg)),
+        occurred_at_utc: new Date().toISOString(),
+      };
+      return this.dispatch('ai.vision.anonymous', 'ai.vision.anonymous', clean);
+    },
+    emitVoiceIntent: (payload: VoiceIntentPayload): Promise<unknown> => {
+      const clean = {
+        device_id: this.context.deviceId,
+        zone_id: payload.zoneId ?? this.context.zoneId,
+        sensor_kind: 'voice_local' as const,
+        intent: payload.intent.trim().slice(0, 160),
+        occurred_at_utc: new Date().toISOString(),
+      };
+      return this.dispatch('ai.voice.local', 'ai.voice.local', clean);
+    },
+  };
+
+  readonly sensors = {
+    emitReading: (payload: HardwareSensorPayload): Promise<unknown> => {
+      const clean: Record<string, unknown> = {
+        device_id: this.context.deviceId,
+        zone_id: payload.zoneId ?? this.context.zoneId,
+        sensor_kind: payload.sensorKind,
+        occurred_at_utc: new Date().toISOString(),
+      };
+      if (typeof payload.proximityCm === 'number') {
+        clean.proximity_cm = Math.max(0, payload.proximityCm);
+      }
+      if (typeof payload.ambientLux === 'number') {
+        clean.ambient_lux = Math.max(0, payload.ambientLux);
+      }
+      return this.dispatch('sensors.read', 'sensors.read', clean);
     },
   };
 }

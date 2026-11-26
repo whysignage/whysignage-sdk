@@ -1,0 +1,18 @@
+{
+  "id": "com.whysignage.ai-voice-kiosk",
+  "name": "Local AI Voice Assistant (Whisper / Ollama)",
+  "version": "1.0.0",
+  "description": "Assistente vocale offline sul totem basato su Whisper/Ollama locale per comandi Wayfinder, cambio lingua e ricerca POI senza invio audio in cloud.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": ["ai-edge", "widgets"],
+  "permissions": ["ai.voice.local", "wayfinder.open", "events.emit", "locale.set"],
+  "layers": {
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "0.4.0"
+    }
+  }
+}
