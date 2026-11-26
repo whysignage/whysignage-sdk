@@ -66,7 +66,11 @@
               "allowed_actions": {
                 "type": "array",
                 "items": { "type": "string" }
-              }
+              },
+              "owner_role_id": { "type": "string" },
+              "approval_policy": { "type": "string", "enum": ["none", "single", "quorum", "unanimous"] },
+              "inactivity_timeout_sec": { "type": "integer", "minimum": 0 },
+              "return_template_id": { "type": "string" }
             }
           }
         }
@@ -127,6 +131,29 @@
     "allowed_actions": {
       "type": "array",
       "items": { "type": "string" }
+    },
+    "locale": { "type": "string" },
+    "zone_overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "zone_id", "type", "start_time_utc", "end_time_utc", "priority"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "zone_id": { "type": "string" },
+          "media_id": { "type": "string" },
+          "type": { "type": "string", "enum": ["video", "image", "pdf", "web", "audio", "stream"] },
+          "url": { "type": "string" },
+          "start_time_utc": { "type": "string" },
+          "end_time_utc": { "type": "string" },
+          "recurrence_rule": { "type": "string" },
+          "daily_start_hhmm": { "type": "string" },
+          "daily_end_hhmm": { "type": "string" },
+          "priority": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "enabled": { "type": "boolean" }
+        }
+      }
     }
   }
 }

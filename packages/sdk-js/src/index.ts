@@ -21,6 +21,7 @@ const ALL_PERMISSIONS: Permission[] = [
   'events.emit',
   'storage.kv',
   'network.http',
+  'locale.set',
 ];
 
 function createMessageId(): string {
@@ -177,6 +178,22 @@ export class WhySignageClient {
 
   readonly contextApi = {
     get: (): WhySignageContext => this.getContext(),
+  };
+
+  readonly locale = {
+    set: (lang: string): Promise<unknown> => {
+      const normalized = lang.trim();
+      const uri = encodeDeeplink('locale/set', { lang: normalized });
+      this.context = { ...this.context, locale: normalized };
+      return this.dispatch('locale.set', 'locale.set', { locale: normalized }, uri);
+    },
+  };
+
+  readonly inactivity = {
+    touch: (): Promise<unknown> => {
+      const uri = encodeDeeplink('event/emit', { name: 'inactivity.touch' });
+      return this.dispatch('events.emit', 'inactivity.touch', { atUtc: new Date().toISOString() }, uri);
+    },
   };
 }
 

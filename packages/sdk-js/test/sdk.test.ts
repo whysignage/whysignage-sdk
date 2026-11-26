@@ -83,4 +83,19 @@ describe('WhySignageClient', () => {
     await client.storage.set('ticker_speed', 'fast');
     expect(await client.storage.get('ticker_speed')).toBe('fast');
   });
+
+  it('supports v0.2 locale.set and inactivity.touch commands', async () => {
+    const transport = new MockTransport();
+    const client = new WhySignageClient({
+      transport,
+      permissions: ['locale.set', 'events.emit'],
+    });
+
+    await client.locale.set('ar');
+    await client.inactivity.touch();
+
+    expect(client.getContext().locale).toBe('ar');
+    expect(transport.calls[0].deeplinkUri).toBe('whysignage://locale/set?lang=ar');
+    expect(transport.calls[1].deeplinkUri).toBe('whysignage://event/emit?name=inactivity.touch');
+  });
 });

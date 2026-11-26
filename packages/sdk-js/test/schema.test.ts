@@ -90,4 +90,22 @@ describe('JSON Schemas', () => {
     expect(validate.errors).toBeNull();
     expect(ok).toBe(true);
   });
+
+  it('validates examples/registry.json against registry.schema.json', () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const schema = readJson('schemas/registry.schema.json') as Record<string, unknown>;
+    const pluginSchema = readJson('schemas/plugin.schema.json') as Record<string, unknown>;
+    const registry = readJson('examples/registry.json') as { plugins: Array<{ manifest: unknown }> };
+
+    const validateReg = ajv.compile(schema);
+    expect(validateReg(registry)).toBe(true);
+    expect(validateReg.errors).toBeNull();
+
+    const validatePlugin = ajv.compile(pluginSchema);
+    for (const p of registry.plugins) {
+      expect(validatePlugin(p.manifest)).toBe(true);
+      expect(validatePlugin.errors).toBeNull();
+    }
+  });
 });

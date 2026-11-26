@@ -69,7 +69,8 @@
           "wayfinder.open",
           "events.emit",
           "storage.kv",
-          "network.http"
+          "network.http",
+          "locale.set"
         ]
       }
     },

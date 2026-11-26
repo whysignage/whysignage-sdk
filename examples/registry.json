@@ -1,0 +1,127 @@
+{
+  "registry_version": 1,
+  "updated_at_utc": "2026-11-26T14:00:00Z",
+  "registry_public_key_b64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "plugins": [
+    {
+      "id": "com.whysignage.hello-ticker",
+      "name": "Hello Ticker",
+      "version": "0.2.0",
+      "description": "Widget ticker scorrevole ufficiale con supporto multilingua.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["widgets"],
+      "verified_official": true,
+      "changelog": "Supporto i18n e reset inattività v0.2.",
+      "download_url": "https://plugins.whysignage.com/packages/hello-ticker-0.2.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.hello-ticker",
+        "name": "Hello Ticker",
+        "version": "0.2.0",
+        "description": "Widget ticker scorrevole ufficiale con supporto multilingua.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.1.0",
+        "permissions": ["events.emit", "storage.kv"],
+        "layers": {
+          "client_widget": {
+            "entrypoint": "widget/index.html",
+            "offline_bundle": true,
+            "sdk_version": "0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.weather-widget",
+      "name": "Meteo Live Widget",
+      "version": "1.0.0",
+      "description": "Previsioni meteo multi-giorno con caching offline e icone vettoriali.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["widgets"],
+      "verified_official": true,
+      "changelog": "Prima release ufficiale Store v1.",
+      "download_url": "https://plugins.whysignage.com/packages/weather-widget-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.weather-widget",
+        "name": "Meteo Live Widget",
+        "version": "1.0.0",
+        "description": "Previsioni meteo multi-giorno con caching offline.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.1.0",
+        "permissions": ["network.http", "storage.kv"],
+        "layers": {
+          "client_widget": {
+            "entrypoint": "widget/index.html",
+            "offline_bundle": true,
+            "sdk_version": "0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.rss-board",
+      "name": "RSS & News Board",
+      "version": "1.0.0",
+      "description": "Bacheca feed RSS/Atom aziendali con filtraggio parole chiave.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["widgets", "integrations"],
+      "verified_official": true,
+      "changelog": "Release iniziale Plugin Store v1.",
+      "download_url": "https://plugins.whysignage.com/packages/rss-board-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.rss-board",
+        "name": "RSS & News Board",
+        "version": "1.0.0",
+        "description": "Bacheca feed RSS/Atom aziendali.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.1.0",
+        "permissions": ["network.http", "events.emit"],
+        "layers": {
+          "client_widget": {
+            "entrypoint": "widget/index.html",
+            "offline_bundle": true,
+            "sdk_version": "0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.wayfinder-preview",
+      "name": "Wayfinder Preview",
+      "version": "0.9.0",
+      "description": "Anteprima interattiva mappa punti di interesse per totem informativi.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["wayfinder"],
+      "verified_official": true,
+      "changelog": "Anteprima Fase 2 prima del rilascio completo A* multipiano.",
+      "download_url": "https://plugins.whysignage.com/packages/wayfinder-preview-0.9.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.wayfinder-preview",
+        "name": "Wayfinder Preview",
+        "version": "0.9.0",
+        "description": "Anteprima interattiva mappa POI.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.1.0",
+        "permissions": ["wayfinder.open", "locale.set", "events.emit"],
+        "layers": {
+          "client_widget": {
+            "entrypoint": "widget/index.html",
+            "offline_bundle": true,
+            "sdk_version": "0.2.0"
+          }
+        }
+      }
+    }
+  ]
+}

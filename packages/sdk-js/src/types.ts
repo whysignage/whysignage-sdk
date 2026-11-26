@@ -5,7 +5,8 @@ export type Permission =
   | 'wayfinder.open'
   | 'events.emit'
   | 'storage.kv'
-  | 'network.http';
+  | 'network.http'
+  | 'locale.set';
 
 export type TransportKind = 'native' | 'postMessage' | 'deeplink';
 

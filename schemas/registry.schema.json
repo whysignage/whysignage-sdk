@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whysignage.com/schemas/registry.schema.json",
+  "title": "WhySignage Plugin Store Registry",
+  "description": "Signed catalog of official and community WhySignage plugins.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "registry_version",
+    "updated_at_utc",
+    "registry_public_key_b64",
+    "plugins"
+  ],
+  "properties": {
+    "registry_version": { "type": "integer", "minimum": 1 },
+    "updated_at_utc": { "type": "string", "format": "date-time" },
+    "registry_public_key_b64": { "type": "string", "minLength": 40 },
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "author",
+          "license",
+          "categories",
+          "verified_official",
+          "changelog",
+          "download_url",
+          "package_sha256",
+          "manifest"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+          "name": { "type": "string", "minLength": 2 },
+          "version": { "type": "string" },
+          "description": { "type": "string" },
+          "author": { "type": "string" },
+          "license": { "type": "string" },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["widgets", "wayfinder", "integrations", "ai-edge", "utilities"]
+            }
+          },
+          "verified_official": { "type": "boolean" },
+          "changelog": { "type": "string" },
+          "download_url": { "type": "string" },
+          "package_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "signature_b64": { "type": "string" },
+          "manifest": { "type": "object" }
+        }
+      }
+    }
+  }
+}
