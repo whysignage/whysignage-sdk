@@ -1,5 +1,8 @@
 # Changelog — WhySignage Plugin SDK
 
+## v1.6.0 (2026-11-26)
+- Versione `@whysignage/sdk` aggiornata a `1.6.0` in allineamento al rilascio `v1.6.0` di WhySignage Core e Player (server SNTP integrato e OTA A/B end-to-end).
+
 ## v1.5.0 (2026-11-26)
 - Aggiornato `schemas/manifest.schema.json` con `bandwidth_policy` (finestre download e rate limit) e `power_schedule` (HDMI-CEC/DDC-CI wake/sleep, giorni e ingresso predefinito).
 - Versione `@whysignage/sdk` aggiornata a `1.5.0`.
