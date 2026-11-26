@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whysignage.com/schemas/manifest.schema.json",
+  "title": "WhySignage Device Manifest",
+  "description": "Canonical signed manifest payload delivered from WhySignage Server to paired players.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "manifest_id",
+    "workspace_id",
+    "device_id",
+    "issued_at_utc",
+    "template",
+    "playlists",
+    "assets"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "manifest_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "workspace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "device_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at_utc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "template": {
+      "type": "object",
+      "required": ["id", "name", "width", "height", "zones"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "x", "y", "w", "h", "z_index", "audio_enabled", "volume", "interactive", "playlist_id"],
+            "properties": {
+              "id": { "type": "string" },
+              "name": { "type": "string" },
+              "x": { "type": "number", "minimum": 0 },
+              "y": { "type": "number", "minimum": 0 },
+              "w": { "type": "number", "minimum": 0 },
+              "h": { "type": "number", "minimum": 0 },
+              "z_index": { "type": "integer" },
+              "rotation": { "type": "number" },
+              "audio_enabled": { "type": "boolean" },
+              "volume": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "interactive": { "type": "boolean" },
+              "playlist_id": { "type": "string" },
+              "background": { "type": "string" },
+              "allowed_actions": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "playlists": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "sync_enabled", "epoch_anchor_ms", "items"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "sync_enabled": { "type": "boolean" },
+          "epoch_anchor_ms": { "type": "integer" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "type", "duration_ms", "order"],
+              "properties": {
+                "id": { "type": "string" },
+                "media_id": { "type": "string" },
+                "type": { "type": "string", "enum": ["video", "image", "pdf", "web", "audio", "stream"] },
+                "duration_ms": { "type": "integer", "minimum": 100 },
+                "order": { "type": "integer", "minimum": 0 },
+                "interactive_override": { "type": "boolean" },
+                "url": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "filename", "mime_type", "size_bytes", "duration_ms", "sha256_hash", "download_path"],
+        "properties": {
+          "id": { "type": "string" },
+          "filename": { "type": "string" },
+          "mime_type": { "type": "string" },
+          "size_bytes": { "type": "integer", "minimum": 0 },
+          "duration_ms": { "type": "integer", "minimum": 0 },
+          "sha256_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "download_path": { "type": "string" }
+        }
+      }
+    },
+    "fallback": {
+      "type": "object",
+      "properties": {
+        "mode": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    },
+    "allowed_actions": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}

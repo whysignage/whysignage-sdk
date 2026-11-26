@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hello Ticker Config</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 16px; }
+      input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #fff; }
+      button { margin-top: 12px; padding: 8px 16px; border-radius: 6px; border: 0; background: #4f46e5; color: #fff; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <h3>Configurazione Ticker</h3>
+    <label for="msg">Messaggio scorrevole</label>
+    <input id="msg" type="text" value="WhySignage — Open-Source Multi-Zone Digital Signage" />
+    <button id="save">Salva Configurazione</button>
+    <script>
+      document.getElementById('save').addEventListener('click', () => {
+        const value = document.getElementById('msg').value;
+        window.parent.postMessage({
+          source: 'whysignage-plugin-config',
+          pluginId: 'com.whysignage.hello-ticker',
+          config: { message: value }
+        }, '*');
+      });
+    </script>
+  </body>
+</html>

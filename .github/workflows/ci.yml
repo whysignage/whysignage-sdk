@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  sdk-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/sdk-js/package-lock.json
+      - working-directory: packages/sdk-js
+        run: |
+          npm ci || npm install
+          npm run typecheck
+          npm run build
+          npm test
+
+  wasm-go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache-dependency-path: wasm/go/go.sum
+      - working-directory: wasm/go
+        run: go test -v ./...

@@ -1,0 +1,5 @@
+node_modules/
+packages/sdk-js/dist/
+coverage/
+.DS_Store
+*.log

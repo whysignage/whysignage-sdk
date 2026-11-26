@@ -1,0 +1,187 @@
+import { DefaultBridgeTransport, encodeDeeplink } from './bridge';
+import {
+  BridgeMessage,
+  BridgeTransport,
+  Permission,
+  WhySignageContext,
+  WhySignageError,
+  WhySignageInitOptions,
+} from './types';
+
+export * from './types';
+export { encodeDeeplink, DefaultBridgeTransport } from './bridge';
+
+type EventHandler = (payload: Record<string, unknown>) => void;
+
+const ALL_PERMISSIONS: Permission[] = [
+  'playlist.switch',
+  'template.load',
+  'zone.audio',
+  'wayfinder.open',
+  'events.emit',
+  'storage.kv',
+  'network.http',
+];
+
+function createMessageId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `ws_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export class WhySignageClient {
+  private context: WhySignageContext = {
+    deviceId: 'unpaired',
+    workspaceId: 'default',
+    zoneId: 'main',
+    locale: 'en-US',
+    allowedPermissions: [...ALL_PERMISSIONS],
+    config: {},
+  };
+
+  private transport: BridgeTransport;
+  private readonly listeners = new Map<string, Set<EventHandler>>();
+  private readonly localKv = new Map<string, string>();
+
+  constructor(options: WhySignageInitOptions = {}) {
+    this.transport = options.transport ?? new DefaultBridgeTransport(options.timeoutMs);
+    this.init(options);
+  }
+
+  init(options: WhySignageInitOptions = {}): WhySignageContext {
+    if (options.transport) {
+      this.transport = options.transport;
+    }
+    const allowed = options.permissions ?? options.context?.allowedPermissions ?? this.context.allowedPermissions;
+    this.context = {
+      ...this.context,
+      ...options.context,
+      allowedPermissions: [...allowed],
+    };
+    return this.getContext();
+  }
+
+  getContext(): WhySignageContext {
+    return {
+      ...this.context,
+      allowedPermissions: [...this.context.allowedPermissions],
+      config: { ...this.context.config },
+    };
+  }
+
+  private assertPermission(permission: Permission): void {
+    if (!this.context.allowedPermissions.includes(permission)) {
+      throw new WhySignageError(
+        'PERMISSION_DENIED',
+        `Plugin is not permitted to invoke '${permission}'. Check plugin.json and zone allowlist.`
+      );
+    }
+  }
+
+  private async dispatch(
+    permission: Permission,
+    action: string,
+    payload: Record<string, unknown>,
+    deeplinkUri?: string
+  ): Promise<unknown> {
+    this.assertPermission(permission);
+    const msg: BridgeMessage = {
+      id: createMessageId(),
+      type: 'command',
+      action,
+      payload,
+      timestampUtc: new Date().toISOString(),
+    };
+    return this.transport.send(msg, deeplinkUri);
+  }
+
+  readonly playlist = {
+    switch: (zoneId: string, playlistId: string): Promise<unknown> => {
+      const uri = encodeDeeplink('playlist/switch', { zone: zoneId, id: playlistId });
+      return this.dispatch('playlist.switch', 'playlist.switch', { zoneId, playlistId }, uri);
+    },
+  };
+
+  readonly template = {
+    load: (templateId: string, opts?: { timeoutSeconds?: number }): Promise<unknown> => {
+      const uri = encodeDeeplink('template/load', {
+        id: templateId,
+        timeout: opts?.timeoutSeconds,
+      });
+      return this.dispatch(
+        'template.load',
+        'template.load',
+        { templateId, timeoutSeconds: opts?.timeoutSeconds },
+        uri
+      );
+    },
+  };
+
+  readonly zone = {
+    setMuted: (zoneId: string, muted: boolean): Promise<unknown> => {
+      const uri = encodeDeeplink('zone/mute', { zone: zoneId, muted });
+      return this.dispatch('zone.audio', 'zone.mute', { zoneId, muted }, uri);
+    },
+    setVolume: (zoneId: string, volume: number): Promise<unknown> => {
+      const clamped = Math.max(0, Math.min(100, Math.round(volume)));
+      const uri = encodeDeeplink('zone/volume', { zone: zoneId, volume: clamped });
+      return this.dispatch('zone.audio', 'zone.volume', { zoneId, volume: clamped }, uri);
+    },
+  };
+
+  readonly wayfinder = {
+    open: (destinationId: string): Promise<unknown> => {
+      const uri = encodeDeeplink('wayfinder/open', { dest: destinationId });
+      return this.dispatch('wayfinder.open', 'wayfinder.open', { destinationId }, uri);
+    },
+  };
+
+  readonly events = {
+    emit: (name: string, meta?: Record<string, unknown> | string): Promise<unknown> => {
+      const serializedMeta = typeof meta === 'string' ? meta : meta ? JSON.stringify(meta) : undefined;
+      const uri = encodeDeeplink('event/emit', { name, meta: serializedMeta });
+      const handlers = this.listeners.get(name);
+      if (handlers) {
+        const eventPayload = typeof meta === 'object' && meta !== null ? meta : { meta };
+        for (const handler of handlers) {
+          handler(eventPayload);
+        }
+      }
+      return this.dispatch('events.emit', 'event.emit', { name, meta: meta ?? null }, uri);
+    },
+    on: (name: string, handler: EventHandler): (() => void) => {
+      let set = this.listeners.get(name);
+      if (!set) {
+        set = new Set();
+        this.listeners.set(name, set);
+      }
+      set.add(handler);
+      return () => {
+        set?.delete(handler);
+      };
+    },
+  };
+
+  readonly storage = {
+    get: async (key: string): Promise<string | null> => {
+      this.assertPermission('storage.kv');
+      return this.localKv.get(key) ?? null;
+    },
+    set: async (key: string, value: string): Promise<void> => {
+      this.assertPermission('storage.kv');
+      this.localKv.set(key, value);
+      await this.dispatch('storage.kv', 'storage.set', { key, value });
+    },
+  };
+
+  readonly contextApi = {
+    get: (): WhySignageContext => this.getContext(),
+  };
+}
+
+export const WhySignage = new WhySignageClient();
+
+if (typeof window !== 'undefined') {
+  window.WhySignage = WhySignage;
+}

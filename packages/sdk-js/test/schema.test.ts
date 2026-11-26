@@ -1,0 +1,93 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
+import { describe, expect, it } from 'vitest';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(__dirname, '../../..');
+
+function readJson(relPath: string): unknown {
+  return JSON.parse(fs.readFileSync(path.join(repoRoot, relPath), 'utf8'));
+}
+
+describe('JSON Schemas', () => {
+  it('validates examples/hello-ticker/plugin.json against plugin.schema.json', () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const schema = readJson('schemas/plugin.schema.json') as Record<string, unknown>;
+    const pluginManifest = readJson('examples/hello-ticker/plugin.json');
+    const validate = ajv.compile(schema);
+    const ok = validate(pluginManifest);
+    expect(validate.errors).toBeNull();
+    expect(ok).toBe(true);
+  });
+
+  it('validates a canonical device manifest against manifest.schema.json', () => {
+    const ajv = new Ajv2020({ allErrors: true });
+    addFormats(ajv);
+    const schema = readJson('schemas/manifest.schema.json') as Record<string, unknown>;
+    const validate = ajv.compile(schema);
+    const sample = {
+      version: 1,
+      manifest_id: 'man-001',
+      workspace_id: 'ws-001',
+      device_id: 'dev-001',
+      issued_at_utc: '2026-11-26T12:00:00Z',
+      template: {
+        id: 'tpl-001',
+        name: 'Default 16:9',
+        width: 1920,
+        height: 1080,
+        zones: [
+          {
+            id: 'main',
+            name: 'Main Video',
+            x: 0,
+            y: 0,
+            w: 1,
+            h: 1,
+            z_index: 1,
+            audio_enabled: true,
+            volume: 80,
+            interactive: false,
+            playlist_id: 'pl-001',
+          },
+        ],
+      },
+      playlists: [
+        {
+          id: 'pl-001',
+          name: 'Loop',
+          sync_enabled: true,
+          epoch_anchor_ms: 1767225600000,
+          items: [
+            {
+              id: 'item-1',
+              media_id: 'med-1',
+              type: 'video',
+              duration_ms: 15000,
+              order: 0,
+            },
+          ],
+        },
+      ],
+      assets: [
+        {
+          id: 'med-1',
+          filename: 'promo.mp4',
+          mime_type: 'video/mp4',
+          size_bytes: 1048576,
+          duration_ms: 15000,
+          sha256_hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+          download_path: '/api/v1/device/blobs/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        },
+      ],
+    };
+
+    const ok = validate(sample);
+    expect(validate.errors).toBeNull();
+    expect(ok).toBe(true);
+  });
+});

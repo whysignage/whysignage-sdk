@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WhySignage Hello Ticker</title>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(15, 23, 42, 0.85);
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, sans-serif;
+        display: flex;
+        align-items: center;
+        overflow: hidden;
+      }
+      .track {
+        white-space: nowrap;
+        font-size: 1.5rem;
+        font-weight: 600;
+        padding-left: 100%;
+        animation: ticker 18s linear infinite;
+      }
+      @keyframes ticker {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-100%); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="ticker" class="track">WhySignage — Open-Source Multi-Zone Digital Signage</div>
+    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script>
+      if (window.WhySignage) {
+        window.WhySignage.init({ permissions: ['events.emit', 'storage.kv'] });
+        window.WhySignage.events.emit('hello_ticker.mounted', { version: '0.1.0' });
+      }
+    </script>
+  </body>
+</html>
