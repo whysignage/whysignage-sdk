@@ -122,6 +122,210 @@
           }
         }
       }
+    },
+    {
+      "id": "com.whysignage.wayfinder",
+      "name": "Wayfinder Multi-Floor & Mobile QR",
+      "version": "1.0.0",
+      "description": "Mappa interattiva multi-piano con calcolo percorso A*, filtro accessibilita PMR/ascensori e handoff QR verso PWA mobile.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["wayfinder", "widgets"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3 con motore A* multi-piano e PWA QR.",
+      "download_url": "https://plugins.whysignage.com/packages/wayfinder-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.wayfinder",
+        "name": "Wayfinder Multi-Floor & Mobile QR",
+        "version": "1.0.0",
+        "description": "Mappa interattiva multi-piano con calcolo percorso A*, filtro accessibilita PMR/ascensori e handoff QR verso PWA mobile.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["wayfinder", "widgets"],
+        "permissions": ["wayfinder.open", "locale.set", "events.emit", "storage.kv"],
+        "layers": {
+          "dashboard_ui": { "entrypoint": "dashboard/index.html", "height_px": 720 },
+          "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.3.0" }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.home-assistant",
+      "name": "Home Assistant MQTT Auto-Discovery",
+      "version": "1.0.0",
+      "description": "Espone ogni player WhySignage su MQTT con Auto-Discovery Home Assistant.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["integrations", "utilities"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3 con bridge MQTT 3.1.1 puro Go.",
+      "download_url": "https://plugins.whysignage.com/packages/home-assistant-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.home-assistant",
+        "name": "Home Assistant MQTT Auto-Discovery",
+        "version": "1.0.0",
+        "description": "Espone ogni player WhySignage su MQTT con Auto-Discovery Home Assistant.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["integrations", "utilities"],
+        "permissions": ["network.http", "events.emit", "playlist.switch", "storage.kv"],
+        "layers": {
+          "backend_wasm": {
+            "entrypoint": "backend/ha_bridge.wasm",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "memory_limit_mb": 32
+          },
+          "dashboard_ui": { "entrypoint": "dashboard/index.html", "height_px": 480 }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.wordpress",
+      "name": "WordPress REST Headlines & Events",
+      "version": "1.0.0",
+      "description": "Importa articoli, avvisi ed eventi da WordPress REST API (/wp-json/wp/v2).",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["integrations", "widgets"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3.",
+      "download_url": "https://plugins.whysignage.com/packages/wordpress-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.wordpress",
+        "name": "WordPress REST Headlines & Events",
+        "version": "1.0.0",
+        "description": "Importa articoli, avvisi ed eventi da WordPress REST API.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["integrations", "widgets"],
+        "permissions": ["network.http", "storage.kv", "events.emit"],
+        "layers": {
+          "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.3.0" }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.nextcloud",
+      "name": "Nextcloud WebDAV Folder Sync",
+      "version": "1.0.0",
+      "description": "Sincronizzazione automatica media da cartelle condivise Nextcloud/WebDAV verso CAS.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["integrations", "utilities"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3.",
+      "download_url": "https://plugins.whysignage.com/packages/nextcloud-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.nextcloud",
+        "name": "Nextcloud WebDAV Folder Sync",
+        "version": "1.0.0",
+        "description": "Sincronizzazione automatica media da cartelle condivise Nextcloud/WebDAV.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["integrations", "utilities"],
+        "permissions": ["network.http", "storage.kv", "events.emit"],
+        "layers": {
+          "backend_wasm": {
+            "entrypoint": "backend/nextcloud_sync.wasm",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "memory_limit_mb": 32
+          },
+          "dashboard_ui": { "entrypoint": "dashboard/index.html", "height_px": 420 }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.n8n",
+      "name": "n8n & Node-RED Webhook Triggers",
+      "version": "1.0.0",
+      "description": "Trigger bidirectional HMAC-SHA256 con protezione replay per workflow n8n e Node-RED.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["integrations", "utilities"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3.",
+      "download_url": "https://plugins.whysignage.com/packages/n8n-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.n8n",
+        "name": "n8n & Node-RED Webhook Triggers",
+        "version": "1.0.0",
+        "description": "Trigger bidirectional HMAC-SHA256 con protezione replay per workflow n8n e Node-RED.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["integrations", "utilities"],
+        "permissions": ["events.emit", "playlist.switch", "template.load", "network.http"],
+        "layers": {
+          "backend_wasm": {
+            "entrypoint": "backend/n8n_trigger.wasm",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "memory_limit_mb": 24
+          }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.grafana",
+      "name": "Grafana Live KPI Kiosk Embed",
+      "version": "1.0.0",
+      "description": "Incorpora dashboard Grafana kiosk-mode con autenticazione token lato server.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["integrations", "widgets"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3.",
+      "download_url": "https://plugins.whysignage.com/packages/grafana-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.grafana",
+        "name": "Grafana Live KPI Kiosk Embed",
+        "version": "1.0.0",
+        "description": "Incorpora dashboard Grafana kiosk-mode con autenticazione token.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["integrations", "widgets"],
+        "permissions": ["network.http", "storage.kv", "locale.set"],
+        "layers": {
+          "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.3.0" }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.caldav",
+      "name": "CalDAV / ICS Meeting Room Display",
+      "version": "1.0.0",
+      "description": "Tabellone sale riunioni ed eventi da calendari CalDAV/ICS.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": ["integrations", "widgets"],
+      "verified_official": true,
+      "changelog": "Rilascio Fase 3.",
+      "download_url": "https://plugins.whysignage.com/packages/caldav-1.0.0.zip",
+      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest": {
+        "id": "com.whysignage.caldav",
+        "name": "CalDAV / ICS Meeting Room Display",
+        "version": "1.0.0",
+        "description": "Tabellone sale riunioni ed eventi da calendari CalDAV/ICS.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.3.0",
+        "categories": ["integrations", "widgets"],
+        "permissions": ["network.http", "storage.kv", "locale.set", "events.emit"],
+        "layers": {
+          "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "0.3.0" }
+        }
+      }
     }
   ]
 }
