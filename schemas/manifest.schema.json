@@ -98,7 +98,20 @@
                 "duration_ms": { "type": "integer", "minimum": 100 },
                 "order": { "type": "integer", "minimum": 0 },
                 "interactive_override": { "type": "boolean" },
-                "url": { "type": "string" }
+                "url": { "type": "string" },
+                "schedule_rule": {
+                  "type": "object",
+                  "properties": {
+                    "start_date": { "type": "string" },
+                    "end_date": { "type": "string" },
+                    "days_of_week": {
+                      "type": "array",
+                      "items": { "type": "integer", "minimum": 0, "maximum": 6 }
+                    },
+                    "start_hhmm": { "type": "string" },
+                    "end_hhmm": { "type": "string" }
+                  }
+                }
               }
             }
           }
@@ -133,6 +146,15 @@
       "items": { "type": "string" }
     },
     "locale": { "type": "string" },
+    "device_config": {
+      "type": "object",
+      "properties": {
+        "rotation_degrees": { "type": "integer", "enum": [0, 90, 180, 270] },
+        "master_volume": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bandwidth_kbps": { "type": "integer", "minimum": 0 },
+        "screenshot_interval_sec": { "type": "integer", "minimum": 0, "maximum": 86400 }
+      }
+    },
     "zone_overrides": {
       "type": "array",
       "items": {

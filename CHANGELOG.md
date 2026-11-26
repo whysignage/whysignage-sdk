@@ -1,5 +1,9 @@
 # Changelog — WhySignage Plugin SDK
 
+## v1.3.0 (2026-11-26)
+- Aggiornato `schemas/manifest.schema.json` con `device_config` (incluso `screenshot_interval_sec`, `rotation_degrees`, `master_volume`, `bandwidth_kbps`) e supporto Dayparting `schedule_rule` sugli elementi playlist.
+- Versione `@whysignage/sdk` aggiornata a `1.3.0`.
+
 ## v1.2.0 (2026-11-26)
 - Aggiunto packager ufficiale [scripts/package-plugins.mjs](scripts/package-plugins.mjs) per generare pacchetti plugin `.zip` con SHA-256 e catalogo `registry.signed.json` firmato Ed25519 compatibile con `whysignage-core` (`pkg/plugin/registry.go`).
 - Aggiunta pipeline GitHub Actions [release.yml](.github/workflows/release.yml) su tag `v*` con pubblicazione automatica di bundle `.zip` e registry firmato.
