@@ -1,5 +1,10 @@
 # Changelog — WhySignage Plugin SDK
 
+## v1.2.0 (2026-11-26)
+- Aggiunto packager ufficiale [scripts/package-plugins.mjs](scripts/package-plugins.mjs) per generare pacchetti plugin `.zip` con SHA-256 e catalogo `registry.signed.json` firmato Ed25519 compatibile con `whysignage-core` (`pkg/plugin/registry.go`).
+- Aggiunta pipeline GitHub Actions [release.yml](.github/workflows/release.yml) su tag `v*` con pubblicazione automatica di bundle `.zip` e registry firmato.
+- Versione `@whysignage/sdk` aggiornata a `1.2.0`.
+
 ## v1.1.0 (2026-11-26)
 - Aggiunti bundle HTML5 widget/dashboard offline-ready per tutti i 9 plugin ufficiali in `plugins/*`.
 - Generati moduli WebAssembly `.wasm` reali (`plugin_init`, `whysignage.ws_log`, `whysignage.ws_kv_set`) per `home-assistant`, `nextcloud` e `n8n` con hash SHA-256 verificati in `v11_bundles.test.ts`.
