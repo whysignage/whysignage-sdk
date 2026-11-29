@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generated_at_utc": "2026-11-29T14:14:31.887Z",
+  "generated_at_utc": "2026-11-29T16:14:51.985Z",
   "plugins": [
     {
       "id": "com.whysignage.ai-audience-counter",
@@ -14,7 +14,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/ai-audience-counter-1.0.0.zip",
-      "zip_sha256": "5ef1a46db386b1cc870f5391b2371d3620676f1c69059100668b79e171ba383b",
+      "zip_sha256": "bc42516e6399b554fb7aa0eb7a1c09f239c1375bfbe7cd9d3a0a9ec8e035ca3d",
       "manifest": {
         "id": "com.whysignage.ai-audience-counter",
         "name": "AI Edge Anonymous Audience & Dwell Counter",
@@ -57,7 +57,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/ai-voice-kiosk-1.0.0.zip",
-      "zip_sha256": "d5aea8d529d5dbf17605921de56c3caedaa4fd25e3737cdab9731d1d4235059b",
+      "zip_sha256": "4a5820af785c8532ac54a372c7a61b7a277ae892c41646d27bda4d18464619a2",
       "manifest": {
         "id": "com.whysignage.ai-voice-kiosk",
         "name": "Local AI Voice Assistant (Whisper / Ollama)",
@@ -98,7 +98,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/caldav-1.0.0.zip",
-      "zip_sha256": "1a2ab66af08bdb549dc35a5ee1cb122c6e7293cc7f80e75682af1d2c38bbfefe",
+      "zip_sha256": "81222da06ae9c6f602335360b8007f04d5682b1d6a7e5c06e6595f5c3f1bfe0d",
       "manifest": {
         "id": "com.whysignage.caldav",
         "name": "CalDAV / ICS Meeting Room Display",
@@ -122,6 +122,10 @@
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
             "sdk_version": "0.3.0"
+          },
+          "dashboard_ui": {
+            "entrypoint": "dashboard/index.html",
+            "height_px": 420
           }
         }
       }
@@ -139,7 +143,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/grafana-1.0.0.zip",
-      "zip_sha256": "9c942ee100b2c332dbb02a5f504539210c51cebfc7498ead94d056f6fbb6f574",
+      "zip_sha256": "8ed0e4f0133ebfbf286e84b7d49d14fc3f7a9f552c7b89f55f21374f3c35b532",
       "manifest": {
         "id": "com.whysignage.grafana",
         "name": "Grafana Live KPI Kiosk Embed",
@@ -162,6 +166,56 @@
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
             "sdk_version": "0.3.0"
+          },
+          "dashboard_ui": {
+            "entrypoint": "dashboard/index.html",
+            "height_px": 420
+          }
+        }
+      }
+    },
+    {
+      "id": "com.whysignage.hello-ticker",
+      "name": "Hello Ticker",
+      "version": "0.1.0",
+      "description": "Widget ticker scorrevole dimostrativo per verificare i tre livelli del Plugin SDK WhySignage.",
+      "author": "WhySignage Team",
+      "license": "MIT",
+      "categories": [
+        "widgets"
+      ],
+      "verified_official": true,
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/hello-ticker-0.1.0.zip",
+      "zip_sha256": "5481369a839ac451ffaef904b28fe88826686acf6d305b2cf5cf450d549ea119",
+      "manifest": {
+        "id": "com.whysignage.hello-ticker",
+        "name": "Hello Ticker",
+        "version": "0.1.0",
+        "description": "Widget ticker scorrevole dimostrativo per verificare i tre livelli del Plugin SDK WhySignage.",
+        "author": "WhySignage Team",
+        "license": "MIT",
+        "min_core_version": "0.1.0",
+        "categories": [
+          "widgets"
+        ],
+        "permissions": [
+          "events.emit",
+          "storage.kv"
+        ],
+        "layers": {
+          "backend_wasm": {
+            "entrypoint": "backend/plugin.wasm",
+            "sha256": "d4f24a3f7d7b32d9402b216597af86564cf06c214c35c71c172ceb27a863bcf4",
+            "memory_limit_mb": 16
+          },
+          "dashboard_ui": {
+            "entrypoint": "dashboard/config.html",
+            "height_px": 280
+          },
+          "client_widget": {
+            "entrypoint": "widget/index.html",
+            "offline_bundle": true,
+            "sdk_version": "0.1.0"
           }
         }
       }
@@ -179,7 +233,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/home-assistant-1.0.0.zip",
-      "zip_sha256": "435b3d6e96cd1bac8f0b73f1c30c202aea3e0f890621125733f27ef83fcd5331",
+      "zip_sha256": "ff50ad4709fc0124406f34ef61d27b22daa07e5245cb218596b0c69236ec8511",
       "manifest": {
         "id": "com.whysignage.home-assistant",
         "name": "Home Assistant MQTT Auto-Discovery",
@@ -201,7 +255,7 @@
         "layers": {
           "backend_wasm": {
             "entrypoint": "backend/ha_bridge.wasm",
-            "sha256": "8c3cab41094790d100441d87940eac0accfbc277f813d3dba8f24b4dc41f6720",
+            "sha256": "219c3ec7e23b7972be5ee2942d7766c7c42d79a148c58d30eafcebdc1cd53a8c",
             "memory_limit_mb": 64
           },
           "dashboard_ui": {
@@ -224,7 +278,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/n8n-1.0.0.zip",
-      "zip_sha256": "fdbbe235ed1298245bbd602e4f5c1ec1e31de1fc66f77f6ff4895dc6704107b2",
+      "zip_sha256": "5a9a6e1c845895b0f1a3799756d0582716203f717fcbcad081b75f0323d341f7",
       "manifest": {
         "id": "com.whysignage.n8n",
         "name": "n8n & Node-RED Webhook Triggers",
@@ -241,13 +295,18 @@
           "events.emit",
           "playlist.switch",
           "template.load",
-          "network.http"
+          "network.http",
+          "storage.kv"
         ],
         "layers": {
           "backend_wasm": {
             "entrypoint": "backend/n8n_trigger.wasm",
-            "sha256": "a7834d0f9e86446c21660d9fe52b31b7cf97d42ffa0923928905c9da2a4e2c71",
+            "sha256": "977970052f6bfba4df7f6c9fd068e5c07eb07a74a66ce7b03bada724cd525941",
             "memory_limit_mb": 64
+          },
+          "dashboard_ui": {
+            "entrypoint": "dashboard/index.html",
+            "height_px": 420
           }
         }
       }
@@ -265,7 +324,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/nextcloud-1.0.0.zip",
-      "zip_sha256": "4af35c07a76d7beb3bb4cc2d156f580758e6820086100ed2ddd52b8fec8e0020",
+      "zip_sha256": "3903e9ff07b3efaf525c532dd4974e450d54e1e7fb9288e46d490b1162bce580",
       "manifest": {
         "id": "com.whysignage.nextcloud",
         "name": "Nextcloud WebDAV Folder Sync",
@@ -286,7 +345,7 @@
         "layers": {
           "backend_wasm": {
             "entrypoint": "backend/nextcloud_sync.wasm",
-            "sha256": "7b4f6675211157160c1e1cb97f97aa182e970e27ce33174f76933b0d820641ad",
+            "sha256": "b3a48c5308d85e799ae6f471d7ab7c585e870fa401e76fd34724f7749ac65848",
             "memory_limit_mb": 64
           },
           "dashboard_ui": {
@@ -309,7 +368,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/wayfinder-1.0.0.zip",
-      "zip_sha256": "8511ff1e40c1db8ac37b27222492fa677f8a1369adf538f43d9f1dda2751d931",
+      "zip_sha256": "6341b8057328ab6730c3d98a38c8ee05b02b89bf13d72506eb65e3cb5b2653ac",
       "manifest": {
         "id": "com.whysignage.wayfinder",
         "name": "Wayfinder Multi-Floor & Mobile QR",
@@ -354,7 +413,7 @@
       ],
       "verified_official": true,
       "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/wordpress-1.0.0.zip",
-      "zip_sha256": "3365f0b7d19627876d7b3eb910c7f896c6bf92aec773506a99f4275b2235b95d",
+      "zip_sha256": "61418cb4c73ab43b189263bf16b5994da8b5682adc3506a6ef0d0bc3b2b8ca81",
       "manifest": {
         "id": "com.whysignage.wordpress",
         "name": "WordPress REST Headlines & Events",

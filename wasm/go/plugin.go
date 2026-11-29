@@ -3,6 +3,7 @@
 package sdk
 
 import (
+	"encoding/json"
 	"fmt"
 	"sync"
 	"unsafe"
@@ -22,6 +23,9 @@ func hostEmitEvent(namePtr, nameLen, payloadPtr, payloadLen uint32) int32
 
 //go:wasmimport whysignage ws_http_fetch
 func hostHTTPFetch(methodPtr, methodLen, urlPtr, urlLen, bodyPtr, bodyLen, outPtr, outCap uint32) int32
+
+//go:wasmimport whysignage ws_http_fetch_ex
+func hostHTTPFetchEx(methodPtr, methodLen, urlPtr, urlLen, hdrPtr, hdrLen, bodyPtr, bodyLen, outPtr, outCap uint32) int32
 
 var (
 	allocMu     sync.Mutex
@@ -201,4 +205,59 @@ func HTTPFetch(method, targetURL, body string) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("ws_http_fetch response exceeded maximum buffer size")
+}
+
+// HTTPFetchWithHeaders performs a host-mediated HTTP GET, POST, or PROPFIND request with custom headers.
+func HTTPFetchWithHeaders(method, targetURL string, headers map[string]string, body string) (string, error) {
+	if method == "" {
+		method = "GET"
+	}
+	mb := []byte(method)
+	ub := []byte(targetURL)
+	if len(ub) == 0 {
+		return "", fmt.Errorf("empty URL")
+	}
+	var hb []byte
+	if len(headers) > 0 {
+		raw, err := json.Marshal(headers)
+		if err != nil {
+			return "", fmt.Errorf("marshal headers: %w", err)
+		}
+		hb = raw
+	}
+	bb := []byte(body)
+	var hPtr, bPtr uint32
+	if len(hb) > 0 {
+		hPtr = uint32(uintptr(unsafe.Pointer(&hb[0])))
+	}
+	if len(bb) > 0 {
+		bPtr = uint32(uintptr(unsafe.Pointer(&bb[0])))
+	}
+	sizes := append([]int(nil), KVBufferSizes...)
+	sizes = append(sizes, 1<<20)
+	for _, capSize := range sizes {
+		buf := make([]byte, capSize)
+		n := hostHTTPFetchEx(
+			uint32(uintptr(unsafe.Pointer(&mb[0]))),
+			uint32(len(mb)),
+			uint32(uintptr(unsafe.Pointer(&ub[0]))),
+			uint32(len(ub)),
+			hPtr,
+			uint32(len(hb)),
+			bPtr,
+			uint32(len(bb)),
+			uint32(uintptr(unsafe.Pointer(&buf[0]))),
+			uint32(len(buf)),
+		)
+		if n >= 0 {
+			if int(n) > len(buf) {
+				n = int32(len(buf))
+			}
+			return string(buf[:n]), nil
+		}
+		if n != -2 {
+			return "", fmt.Errorf("ws_http_fetch_ex failed with code %d", n)
+		}
+	}
+	return "", fmt.Errorf("ws_http_fetch_ex response exceeded maximum buffer size")
 }

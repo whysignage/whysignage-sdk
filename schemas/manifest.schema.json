@@ -185,7 +185,8 @@
         "letterbox_color": { "type": "string" },
         "kiosk_unlock_password_hash": { "type": "string" },
         "emergency_arrow_direction": { "type": "string" },
-        "edge_cache_url": { "type": "string" }
+        "edge_cache_url": { "type": "string" },
+        "edge_cache_token": { "type": "string" }
       }
     },
     "extra_templates": {
@@ -219,6 +220,7 @@
           },
           "start_hhmm": { "type": "string" },
           "end_hhmm": { "type": "string" },
+          "time_mode": { "type": "string" },
           "priority": { "type": "integer", "minimum": 1 },
           "enabled": { "type": "boolean" }
         }

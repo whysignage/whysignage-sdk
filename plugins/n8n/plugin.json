@@ -7,12 +7,16 @@
   "license": "MIT",
   "min_core_version": "0.3.0",
   "categories": ["integrations", "utilities"],
-  "permissions": ["events.emit", "playlist.switch", "template.load", "network.http"],
+  "permissions": ["events.emit", "playlist.switch", "template.load", "network.http", "storage.kv"],
   "layers": {
     "backend_wasm": {
       "entrypoint": "backend/n8n_trigger.wasm",
-      "sha256": "a7834d0f9e86446c21660d9fe52b31b7cf97d42ffa0923928905c9da2a4e2c71",
+      "sha256": "977970052f6bfba4df7f6c9fd068e5c07eb07a74a66ce7b03bada724cd525941",
       "memory_limit_mb": 64
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 420
     }
   }
 }

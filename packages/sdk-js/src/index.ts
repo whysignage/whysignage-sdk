@@ -41,6 +41,9 @@ function createMessageId(): string {
 }
 
 export class WhySignageClient {
+  readonly version = '2.26.0';
+  readonly __initialized = true;
+
   private context: WhySignageContext = {
     deviceId: 'unpaired',
     workspaceId: 'default',
@@ -219,7 +222,57 @@ export class WhySignageClient {
         }
       }
     },
+    remove: async (key: string): Promise<void> => {
+      this.assertPermission('storage.kv');
+      this.localKv.delete(key);
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage?.removeItem(`whysignage_kv:${key}`);
+        } catch {
+          // Ignore storage quota/sandbox errors.
+        }
+      }
+      const uri = encodeDeeplink('storage/remove', { key });
+      try {
+        await this.dispatch('storage.kv', 'kv.remove', { key }, uri);
+      } catch (err) {
+        if (!(err instanceof WhySignageError && err.code === 'NO_TRANSPORT')) {
+          throw err;
+        }
+      }
+    },
+    delete: async (key: string): Promise<void> => this.storage.remove(key),
+    clear: async (): Promise<void> => {
+      this.assertPermission('storage.kv');
+      this.localKv.clear();
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try {
+          const toDelete: string[] = [];
+          for (let i = 0; i < window.localStorage.length; i++) {
+            const k = window.localStorage.key(i);
+            if (k && k.startsWith('whysignage_kv:')) {
+              toDelete.push(k);
+            }
+          }
+          for (const k of toDelete) {
+            window.localStorage.removeItem(k);
+          }
+        } catch {
+          // Ignore storage quota/sandbox errors.
+        }
+      }
+      const uri = encodeDeeplink('storage/clear', {});
+      try {
+        await this.dispatch('storage.kv', 'kv.clear', {}, uri);
+      } catch (err) {
+        if (!(err instanceof WhySignageError && err.code === 'NO_TRANSPORT')) {
+          throw err;
+        }
+      }
+    },
   };
+
+  readonly kv = this.storage;
 
   readonly contextApi = {
     get: (): WhySignageContext => this.getContext(),
@@ -245,6 +298,17 @@ export class WhySignageClient {
    * Privacy-by-design GDPR-safe edge AI APIs: only strictly anonymous aggregates/intents are forwarded.
    */
   readonly ai = {
+    getTelemetry: (): Promise<unknown> => {
+      this.assertPermission('ai.vision.anonymous');
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        return this.transport.sendRequest('ai.getTelemetry', {}, createMessageId());
+      }
+      const uri = encodeDeeplink('ai/getTelemetry', {});
+      return this.dispatch('ai.vision.anonymous', 'ai.getTelemetry', {}, uri);
+    },
     reportAnonymousAudience: (payload: AnonymousAudiencePayload): Promise<unknown> => {
       const clean = {
         device_id: this.context.deviceId,
@@ -278,6 +342,17 @@ export class WhySignageClient {
   };
 
   readonly sensors = {
+    getState: (): Promise<unknown> => {
+      this.assertPermission('sensors.read');
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        return this.transport.sendRequest('sensors.getState', {}, createMessageId());
+      }
+      const uri = encodeDeeplink('sensors/getState', {});
+      return this.dispatch('sensors.read', 'sensors.getState', {}, uri);
+    },
     emitReading: (payload: HardwareSensorPayload): Promise<unknown> => {
       const clean: Record<string, unknown> = {
         device_id: this.context.deviceId,

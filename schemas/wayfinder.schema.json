@@ -23,6 +23,7 @@
           "level": { "type": "integer" },
           "label": { "type": "string", "minLength": 1 },
           "svg_asset_sha256": { "type": "string" },
+          "svg_data": { "type": "string" },
           "svg_markup": { "type": "string" },
           "svg_url": { "type": "string" },
           "map_asset_id": { "type": "string" },

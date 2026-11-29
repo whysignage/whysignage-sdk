@@ -2,9 +2,17 @@ import { BridgeMessage, BridgeTransport, WhySignageError } from './types';
 
 declare global {
   interface Window {
+    WhySignageBridge?: {
+      postMessage(payload: string): void;
+    };
     WhySignageNative?: {
       postMessage(payload: string): void;
     };
+    __wsBridgeCallbacks?: Record<
+      string,
+      { resolve: (value: unknown) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }
+    >;
+    __wsBridgeResolve?: (id: string, err: unknown, result: unknown) => void;
     __whysignageDeeplinkHandler?: (uri: string) => void;
     WhySignage?: unknown;
   }
@@ -36,12 +44,30 @@ export class DefaultBridgeTransport implements BridgeTransport {
   constructor(timeoutMs = 5000) {
     this.timeoutMs = timeoutMs;
 
-    if (typeof window !== 'undefined' && window.WhySignageNative?.postMessage) {
+    if (typeof window !== 'undefined' && (window.WhySignageBridge?.postMessage || window.WhySignageNative?.postMessage)) {
       this.kind = 'native';
     } else if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
       this.kind = 'postMessage';
     } else {
       this.kind = 'deeplink';
+    }
+
+    if (typeof window !== 'undefined') {
+      const callbacks = window.__wsBridgeCallbacks ?? {};
+      window.__wsBridgeCallbacks = callbacks;
+      if (typeof window.__wsBridgeResolve !== 'function') {
+        window.__wsBridgeResolve = (id: string, err: unknown, result: unknown) => {
+          const entry = callbacks[id];
+          if (!entry) return;
+          clearTimeout(entry.timer);
+          delete callbacks[id];
+          if (err) {
+            entry.reject(new WhySignageError('HOST_ERROR', typeof err === 'string' ? err : JSON.stringify(err)));
+          } else {
+            entry.resolve(result ?? null);
+          }
+        };
+      }
     }
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
@@ -61,9 +87,37 @@ export class DefaultBridgeTransport implements BridgeTransport {
     }
   }
 
+  hasNativeBridgeChannel(): boolean {
+    return typeof window !== 'undefined' && typeof window.WhySignageBridge?.postMessage === 'function';
+  }
+
+  async sendRequest(action: string, params: Record<string, unknown>, messageId: string): Promise<unknown> {
+    if (typeof window === 'undefined') {
+      return { dispatched: true, action, params };
+    }
+    const bridge = window.WhySignageBridge;
+    if (!bridge || typeof bridge.postMessage !== 'function') {
+      throw new WhySignageError('NO_TRANSPORT', 'WhySignageBridge is not available.');
+    }
+    const callbacks = (window.__wsBridgeCallbacks ??= {});
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        delete callbacks[messageId];
+        reject(new WhySignageError('HOST_TIMEOUT', `Timed out waiting for bridge response (${action})`));
+      }, this.timeoutMs);
+      callbacks[messageId] = { resolve, reject, timer };
+      bridge.postMessage(JSON.stringify({ action, params, requestId: messageId }));
+    });
+  }
+
   async send(message: BridgeMessage, deeplinkUri?: string): Promise<unknown> {
     if (typeof window === 'undefined') {
       return { dispatched: true, uri: deeplinkUri ?? null, message };
+    }
+
+    if (window.WhySignageBridge?.postMessage) {
+      window.WhySignageBridge.postMessage(JSON.stringify({ ...message, deeplinkUri }));
+      return { dispatched: true, transport: 'native', uri: deeplinkUri };
     }
 
     if (window.WhySignageNative?.postMessage) {

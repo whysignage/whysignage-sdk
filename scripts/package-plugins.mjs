@@ -43,18 +43,22 @@ function copyDirRecursive(src, dst) {
   }
 }
 
-const entries = fs
+const pluginSources = fs
   .readdirSync(pluginsDir, { withFileTypes: true })
   .filter((d) => d.isDirectory())
-  .map((d) => d.name)
-  .sort();
+  .map((d) => ({ slug: d.name, dir: path.join(pluginsDir, d.name) }));
+
+const helloTickerDir = path.join(repoRoot, 'examples', 'hello-ticker');
+if (fs.existsSync(path.join(helloTickerDir, 'plugin.json'))) {
+  pluginSources.push({ slug: 'hello-ticker', dir: helloTickerDir });
+}
+pluginSources.sort((a, b) => a.slug.localeCompare(b.slug));
 
 const registryPlugins = [];
 const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'whysignage-pkg-'));
 
 try {
-  for (const slug of entries) {
-    const pluginDir = path.join(pluginsDir, slug);
+  for (const { slug, dir: pluginDir } of pluginSources) {
     const manifestPath = path.join(pluginDir, 'plugin.json');
     if (!fs.existsSync(manifestPath)) continue;
 

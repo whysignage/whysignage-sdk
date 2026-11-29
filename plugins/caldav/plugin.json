@@ -13,6 +13,10 @@
       "entrypoint": "widget/index.html",
       "offline_bundle": true,
       "sdk_version": "0.3.0"
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 420
     }
   }
 }

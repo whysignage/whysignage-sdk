@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CalDAV / ICS Meeting Room Config</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 720px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      input:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+      .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+      button[type="submit"] { background: #0369a1; border-color: #0369a1; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>CalDAV / ICS Meeting Room Display</h1>
+      <p class="sub">Collega un feed ICS/CalDAV per aggiornare automaticamente occupazione sala ed eventi imminenti.</p>
+      <form id="calForm" class="grid">
+        <label>Nome Sala <input id="roomName" value="Sala Riunioni Alpha" required /></label>
+        <label>URL Feed ICS <input id="icsUrl" type="url" placeholder="https://nextcloud.example.com/remote.php/dav/public-calendars/..." /></label>
+        <label>Intervallo Refresh (sec) <input id="refreshSec" type="number" min="10" value="60" required /></label>
+        <div class="actions">
+          <button type="submit">Salva Calendario Sala</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const roomEl = document.getElementById('roomName');
+      const icsEl = document.getElementById('icsUrl');
+      const refreshEl = document.getElementById('refreshSec');
+      const msgEl = document.getElementById('msg');
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (typeof cfg.room_name === 'string' && cfg.room_name) roomEl.value = cfg.room_name;
+        if (typeof cfg.ics_url === 'string') icsEl.value = cfg.ics_url;
+        if (cfg.refresh_sec !== undefined) refreshEl.value = String(cfg.refresh_sec);
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (!ev.data || typeof ev.data !== 'object') return;
+        if (ev.data.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce !== qNonce) return;
+          applyConfig(ev.data.config || {});
+        }
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        roomEl.value = (await sdk?.storage.get('caldav.room_name')) || 'Sala Riunioni Alpha';
+        icsEl.value = (await sdk?.storage.get('caldav.ics_url')) || '';
+        refreshEl.value = (await sdk?.storage.get('caldav.refresh_sec')) || '60';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
+      })();
+
+      document.getElementById('calForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const config = {
+          room_name: roomEl.value.trim(),
+          ics_url: icsEl.value.trim(),
+          refresh_sec: Number(refreshEl.value) || 60
+        };
+        await sdk?.storage.set('caldav.room_name', config.room_name);
+        await sdk?.storage.set('caldav.ics_url', config.ics_url);
+        await sdk?.storage.set('caldav.refresh_sec', String(config.refresh_sec));
+        await sdk?.events.emit('caldav.config.saved', config);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
+        msgEl.textContent = 'Configurazione CalDAV salvata.';
+      });
+    </script>
+  </body>
+</html>

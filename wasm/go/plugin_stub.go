@@ -8,11 +8,12 @@ import (
 )
 
 var (
-	stubMu          sync.Mutex
-	stubKV          = map[string]string{}
-	stubLogs        []string
-	stubEvents      []string
-	stubHTTPHandler func(method, targetURL, body string) (string, error)
+	stubMu            sync.Mutex
+	stubKV            = map[string]string{}
+	stubLogs          []string
+	stubEvents        []string
+	stubHTTPHandler   func(method, targetURL, body string) (string, error)
+	stubHTTPExHandler func(method, targetURL string, headers map[string]string, body string) (string, error)
 )
 
 // Log records a log entry in non-wasm host tests.
@@ -77,4 +78,29 @@ func HTTPFetch(method, targetURL, body string) (string, error) {
 		method = "GET"
 	}
 	return fn(method, targetURL, body)
+}
+
+// SetStubHTTPExHandler configures a mock handler for HTTPFetchWithHeaders in non-wasm host tests.
+func SetStubHTTPExHandler(fn func(method, targetURL string, headers map[string]string, body string) (string, error)) {
+	stubMu.Lock()
+	defer stubMu.Unlock()
+	stubHTTPExHandler = fn
+}
+
+// HTTPFetchWithHeaders delegates to the extended test stub handler (or stubHTTPHandler fallback).
+func HTTPFetchWithHeaders(method, targetURL string, headers map[string]string, body string) (string, error) {
+	stubMu.Lock()
+	exFn := stubHTTPExHandler
+	baseFn := stubHTTPHandler
+	stubMu.Unlock()
+	if method == "" {
+		method = "GET"
+	}
+	if exFn != nil {
+		return exFn(method, targetURL, headers, body)
+	}
+	if baseFn != nil {
+		return baseFn(method, targetURL, body)
+	}
+	return "", errors.New("no stub HTTP handler configured")
 }

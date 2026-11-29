@@ -13,6 +13,7 @@ I plugin backend di WhySignage vengono eseguiti lato server in una sandbox **Waz
 | `ws_kv_set` | `(key_ptr: i32, key_len: i32, val_ptr: i32, val_len: i32) -> i32` | Scrive una chiave nello storage isolato `plugin_<id>_*`. Ritorna `0` su successo. |
 | `ws_emit_event` | `(name_ptr: i32, name_len: i32, payload_ptr: i32, payload_len: i32) -> i32` | Emette un evento verso il bus del server. Ritorna `0` su successo. |
 | `ws_http_fetch` | `(method_ptr: i32, method_len: i32, url_ptr: i32, url_len: i32, body_ptr: i32, body_len: i32, out_ptr: i32, out_cap: i32) -> i32` | Esegue HTTP GET/POST pubblico lato host (max body `256KiB`, risposta `1MiB`, timeout `5s`). Ritorna byte scritti, `-2` se `resp_len > out_cap`, `-1` su errore/blocco SSRF. |
+| `ws_http_fetch_ex` | `(method_ptr: i32, method_len: i32, url_ptr: i32, url_len: i32, hdr_ptr: i32, hdr_len: i32, body_ptr: i32, body_len: i32, out_ptr: i32, out_cap: i32) -> i32` | Come `ws_http_fetch`, con mappa JSON header HTTP personalizzati (`<=64KiB`) e supporto metodo `PROPFIND` per WebDAV. |
 
 ### Funzioni esportate dal Guest
 

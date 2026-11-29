@@ -4,3 +4,5 @@ dist/
 coverage/
 .DS_Store
 *.log
+.impeccable/hook.cache.json
+.impeccable/config.local.json

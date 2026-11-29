@@ -11,7 +11,7 @@
   "layers": {
     "backend_wasm": {
       "entrypoint": "backend/plugin.wasm",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sha256": "d4f24a3f7d7b32d9402b216597af86564cf06c214c35c71c172ceb27a863bcf4",
       "memory_limit_mb": 16
     },
     "dashboard_ui": {

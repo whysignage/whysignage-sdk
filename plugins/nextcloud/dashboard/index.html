@@ -5,55 +5,100 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nextcloud WebDAV Sync UI</title>
     <style>
-      body{margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif}
-      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
-      label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
-      input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 10px;font-size:13px}
-      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 720px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      input:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+      .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+      button[type="submit"] { background: #0369a1; border-color: #0369a1; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
     </style>
   </head>
   <body>
-    <h4>Nextcloud WebDAV Folder Sync</h4>
-    <p style="font-size:12px;color:#94a3b8">Configura endpoint WebDAV e intervallo di sincronizzazione media CAS.</p>
-    <form id="ncForm" class="grid">
-      <label>WebDAV URL <input id="webdavUrl" type="url" placeholder="https://cloud.example.com/remote.php/dav/files/signage" required /></label>
-      <label>Cartella Remota <input id="remotePath" value="/DigitalSignage" required /></label>
-      <label>Intervallo Sync (min) <input id="intervalMin" type="number" min="1" value="15" required /></label>
-      <label>Cartella Media Target <input id="targetFolder" value="Nextcloud Sync" /></label>
-      <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px">
-        <button type="submit">Salva Sincronizzazione WebDAV</button>
-        <span id="msg" style="font-size:12px;color:#34d399"></span>
-      </div>
-    </form>
+    <main>
+      <h1>Nextcloud WebDAV Folder Sync</h1>
+      <p class="sub">Configura endpoint WebDAV PROPFIND, credenziali app e intervallo di sincronizzazione CAS.</p>
+      <form id="ncForm" class="grid">
+        <label>WebDAV URL <input id="webdavUrl" type="url" placeholder="https://cloud.example.com/remote.php/dav/files/signage" required /></label>
+        <label>Cartella Remota <input id="remotePath" value="/DigitalSignage" required /></label>
+        <label>Utente WebDAV <input id="username" placeholder="signage" autocomplete="username" /></label>
+        <label>App Password <input id="appPassword" type="password" placeholder="xxxxx-xxxxx-xxxxx" autocomplete="off" /></label>
+        <label>Intervallo Sync (min) <input id="intervalMin" type="number" min="1" value="15" required /></label>
+        <label>Cartella Media Target <input id="targetFolder" value="Nextcloud Sync" /></label>
+        <div class="actions">
+          <button type="submit">Salva Sincronizzazione WebDAV</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
       const urlEl = document.getElementById('webdavUrl');
       const pathEl = document.getElementById('remotePath');
+      const userEl = document.getElementById('username');
+      const passEl = document.getElementById('appPassword');
       const intEl = document.getElementById('intervalMin');
       const targetEl = document.getElementById('targetFolder');
       const msgEl = document.getElementById('msg');
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (typeof cfg.webdav_url === 'string') urlEl.value = cfg.webdav_url;
+        if (typeof cfg.remote_path === 'string' && cfg.remote_path) pathEl.value = cfg.remote_path;
+        if (typeof cfg.username === 'string') userEl.value = cfg.username;
+        if (typeof cfg.app_password === 'string') passEl.value = cfg.app_password;
+        if (cfg.interval_minutes !== undefined) intEl.value = String(cfg.interval_minutes);
+        if (typeof cfg.target_folder === 'string' && cfg.target_folder) targetEl.value = cfg.target_folder;
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (!ev.data || typeof ev.data !== 'object') return;
+        if (ev.data.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce !== qNonce) return;
+          applyConfig(ev.data.config || {});
+        }
+      });
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'events.emit'] });
         urlEl.value = (await sdk?.storage.get('nc.webdav_url')) || '';
         pathEl.value = (await sdk?.storage.get('nc.remote_path')) || '/DigitalSignage';
+        userEl.value = (await sdk?.storage.get('nc.username')) || '';
+        passEl.value = (await sdk?.storage.get('nc.app_password')) || '';
         intEl.value = (await sdk?.storage.get('nc.interval_min')) || '15';
         targetEl.value = (await sdk?.storage.get('nc.target_folder')) || 'Nextcloud Sync';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
       })();
 
       document.getElementById('ncForm').addEventListener('submit', async (e) => {
         e.preventDefault();
-        await sdk?.storage.set('nc.webdav_url', urlEl.value.trim());
-        await sdk?.storage.set('nc.remote_path', pathEl.value.trim());
-        await sdk?.storage.set('nc.interval_min', intEl.value.trim());
-        await sdk?.storage.set('nc.target_folder', targetEl.value.trim());
-        await sdk?.events.emit('nextcloud.config.saved', {
-          webdavUrl: urlEl.value.trim(),
-          remotePath: pathEl.value.trim(),
-          intervalMinutes: Number(intEl.value) || 15,
-          targetFolder: targetEl.value.trim()
-        });
+        const config = {
+          webdav_url: urlEl.value.trim(),
+          remote_path: pathEl.value.trim(),
+          username: userEl.value.trim(),
+          app_password: passEl.value.trim(),
+          interval_minutes: Number(intEl.value) || 15,
+          target_folder: targetEl.value.trim()
+        };
+        await sdk?.storage.set('nc.webdav_url', config.webdav_url);
+        await sdk?.storage.set('nc.remote_path', config.remote_path);
+        await sdk?.storage.set('nc.username', config.username);
+        await sdk?.storage.set('nc.app_password', config.app_password);
+        await sdk?.storage.set('nc.interval_min', String(config.interval_minutes));
+        await sdk?.storage.set('nc.target_folder', config.target_folder);
+        await sdk?.events.emit('nextcloud.config.saved', config);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
         msgEl.textContent = 'Parametri WebDAV salvati.';
       });
     </script>
