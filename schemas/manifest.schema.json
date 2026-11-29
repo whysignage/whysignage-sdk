@@ -94,12 +94,21 @@
               "properties": {
                 "id": { "type": "string" },
                 "media_id": { "type": "string" },
-                "type": { "type": "string", "enum": ["video", "image", "pdf", "web", "audio", "stream"] },
-                "duration_ms": { "type": "integer", "minimum": 100 },
+                "type": { "type": "string", "enum": ["video", "image", "pdf", "web", "audio", "stream", "databound", "clock", "wayfinder"] },
+                "duration_ms": { "type": "integer", "minimum": 0 },
+                "infinite": { "type": "boolean" },
                 "order": { "type": "integer", "minimum": 0 },
-                "transition": { "type": "string", "enum": ["fade", "slide", "none"] },
+                "transition": { "type": "string", "enum": ["none", "fade", "fade_black", "slide", "cover", "wipe", "zoom", "flip"] },
+                "transition_direction": { "type": "string", "enum": ["left", "right", "up", "down"] },
+                "transition_override": { "type": "boolean" },
+                "audio_enabled": { "type": "boolean" },
                 "interactive_override": { "type": "boolean" },
                 "url": { "type": "string" },
+                "data_source_id": { "type": "string" },
+                "widget_layout": { "type": "string" },
+                "widget_title": { "type": "string" },
+                "wayfinder_building_id": { "type": "string" },
+                "clock_config": { "type": "object" },
                 "schedule_rule": {
                   "type": "object",
                   "properties": {
@@ -110,7 +119,8 @@
                       "items": { "type": "integer", "minimum": 0, "maximum": 6 }
                     },
                     "start_hhmm": { "type": "string" },
-                    "end_hhmm": { "type": "string" }
+                    "end_hhmm": { "type": "string" },
+                    "time_mode": { "type": "string" }
                   }
                 }
               }
@@ -131,7 +141,14 @@
           "size_bytes": { "type": "integer", "minimum": 0 },
           "duration_ms": { "type": "integer", "minimum": 0 },
           "sha256_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
-          "download_path": { "type": "string" }
+          "download_path": { "type": "string" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "has_audio": { "type": "boolean" },
+          "chroma_key": { "type": "object" },
+          "valid_from": { "type": "string" },
+          "expires_at": { "type": "string" },
+          "impression_urls": { "type": "array", "items": { "type": "string" } },
+          "nurl": { "type": "string" }
         }
       }
     },
@@ -139,7 +156,11 @@
       "type": "object",
       "properties": {
         "mode": { "type": "string" },
-        "label": { "type": "string" }
+        "label": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "logo_url": { "type": "string" },
+        "primary_color": { "type": "string" },
+        "hide_powered_by": { "type": "boolean" }
       }
     },
     "allowed_actions": {
@@ -155,7 +176,16 @@
         "bandwidth_kbps": { "type": "integer", "minimum": 0 },
         "screenshot_interval_sec": { "type": "integer", "minimum": 0, "maximum": 86400 },
         "resolution": { "type": "string" },
-        "ntp_server": { "type": "string" }
+        "ntp_server": { "type": "string" },
+        "fullscreen": { "type": "boolean" },
+        "always_on_top": { "type": "boolean" },
+        "kiosk_mode": { "type": "boolean" },
+        "force_template_resolution": { "type": "boolean" },
+        "display_fit": { "type": "string" },
+        "letterbox_color": { "type": "string" },
+        "kiosk_unlock_password_hash": { "type": "string" },
+        "emergency_arrow_direction": { "type": "string" },
+        "edge_cache_url": { "type": "string" }
       }
     },
     "extra_templates": {
@@ -236,7 +266,46 @@
           "type": "array",
           "items": { "type": "integer", "minimum": 0, "maximum": 6 }
         },
+        "time_mode": { "type": "string" },
         "default_input": { "type": "string" }
+      }
+    },
+    "data_sources": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "videowall_tile": {
+      "type": "object"
+    },
+    "wayfinder_buildings": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "purged_asset_hashes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "has_location": {
+      "type": "boolean"
+    },
+    "display_outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "output_port": { "type": "string" },
+          "name": { "type": "string" },
+          "template_id": { "type": "string" },
+          "playlist_id": { "type": "string" },
+          "resolution": { "type": "string" },
+          "orientation": { "type": "string" },
+          "x_offset": { "type": "integer" },
+          "y_offset": { "type": "integer" },
+          "mode": { "type": "string" },
+          "bezel_config": { "type": "object" },
+          "enabled": { "type": "boolean" }
+        }
       }
     }
   }

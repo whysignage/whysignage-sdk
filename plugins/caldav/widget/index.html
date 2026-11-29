@@ -1,12 +1,84 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>CalDAV Meeting Room Display</title></head>
-  <body style="margin:0;padding:16px;background:#064e3b;color:#ecfdf5;font-family:system-ui,sans-serif">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CalDAV Meeting Room Display</title>
+    <style>
+      body{margin:0;padding:20px;color:#ecfdf5;font-family:system-ui,-apple-system,sans-serif;transition:background .25s ease}
+      body.free{background:#064e3b}
+      body.busy{background:#7f1d1d}
+      .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+      h2{margin:8px 0 4px;font-size:28px}
+      .cfg{margin-top:16px;display:flex;gap:8px;flex-wrap:wrap}
+      input,button{border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;padding:8px 12px;font-size:13px}
+      button{background:#fff;color:#0f172a;font-weight:700;cursor:pointer}
+    </style>
+  </head>
+  <body class="free">
+    <div class="top">
+      <strong id="roomName">Sala Riunioni Alpha</strong>
+      <span id="clock">--:--</span>
+    </div>
     <h2 id="room-status">SALA DISPONIBILE</h2>
     <p id="next-event">Nessuna riunione imminente</p>
-    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <div class="cfg">
+      <input id="roomInput" placeholder="Nome sala" />
+      <input id="icsInput" placeholder="https://nextcloud.local/remote.php/dav/.../calendar.ics" style="flex:1;min-width:180px" />
+      <button id="bookBtn" type="button">Prenota Ad-Hoc (30m)</button>
+    </div>
+    <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      window.WhySignage?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+      const sdk = window.WhySignage;
+      const clockEl = document.getElementById('clock');
+      const statusEl = document.getElementById('room-status');
+      const nextEl = document.getElementById('next-event');
+      const roomEl = document.getElementById('roomName');
+      const roomInput = document.getElementById('roomInput');
+      const icsInput = document.getElementById('icsInput');
+      const bookBtn = document.getElementById('bookBtn');
+      let busyUntil = 0;
+
+      function updateView() {
+        const now = Date.now();
+        clockEl.textContent = new Date(now).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        if (now < busyUntil) {
+          document.body.className = 'busy';
+          statusEl.textContent = 'SALA OCCUPATA';
+          nextEl.textContent = `Occupata fino alle ${new Date(busyUntil).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+          bookBtn.textContent = 'Libera Sala';
+        } else {
+          document.body.className = 'free';
+          statusEl.textContent = 'SALA DISPONIBILE';
+          nextEl.textContent = 'Nessuna riunione imminente';
+          bookBtn.textContent = 'Prenota Ad-Hoc (30m)';
+        }
+      }
+
+      bookBtn.addEventListener('click', async () => {
+        busyUntil = Date.now() < busyUntil ? 0 : Date.now() + 30 * 60 * 1000;
+        await sdk?.storage.set('caldav.busy_until', String(busyUntil));
+        await sdk?.storage.set('caldav.room_name', roomInput.value.trim() || roomEl.textContent);
+        await sdk?.storage.set('caldav.ics_url', icsInput.value.trim());
+        await sdk?.events.emit('caldav.room.updated', { room: roomEl.textContent, busy: busyUntil > Date.now() });
+        updateView();
+      });
+
+      roomInput.addEventListener('input', () => {
+        roomEl.textContent = roomInput.value.trim() || 'Sala Riunioni Alpha';
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        const savedRoom = await sdk?.storage.get('caldav.room_name');
+        const savedUrl = await sdk?.storage.get('caldav.ics_url');
+        const savedBusy = await sdk?.storage.get('caldav.busy_until');
+        if (savedRoom) { roomInput.value = savedRoom; roomEl.textContent = savedRoom; }
+        if (savedUrl) icsInput.value = savedUrl;
+        if (savedBusy) busyUntil = Number(savedBusy) || 0;
+        updateView();
+        setInterval(updateView, 5000);
+      })();
     </script>
   </body>
 </html>

@@ -1,8 +1,61 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>Nextcloud WebDAV Sync UI</title></head>
-  <body style="margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nextcloud WebDAV Sync UI</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif}
+      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+      label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
+      input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 10px;font-size:13px}
+      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+    </style>
+  </head>
+  <body>
     <h4>Nextcloud WebDAV Folder Sync</h4>
-    <p>Configura endpoint WebDAV e intervallo di sincronizzazione media CAS.</p>
+    <p style="font-size:12px;color:#94a3b8">Configura endpoint WebDAV e intervallo di sincronizzazione media CAS.</p>
+    <form id="ncForm" class="grid">
+      <label>WebDAV URL <input id="webdavUrl" type="url" placeholder="https://cloud.example.com/remote.php/dav/files/signage" required /></label>
+      <label>Cartella Remota <input id="remotePath" value="/DigitalSignage" required /></label>
+      <label>Intervallo Sync (min) <input id="intervalMin" type="number" min="1" value="15" required /></label>
+      <label>Cartella Media Target <input id="targetFolder" value="Nextcloud Sync" /></label>
+      <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px">
+        <button type="submit">Salva Sincronizzazione WebDAV</button>
+        <span id="msg" style="font-size:12px;color:#34d399"></span>
+      </div>
+    </form>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const urlEl = document.getElementById('webdavUrl');
+      const pathEl = document.getElementById('remotePath');
+      const intEl = document.getElementById('intervalMin');
+      const targetEl = document.getElementById('targetFolder');
+      const msgEl = document.getElementById('msg');
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'events.emit'] });
+        urlEl.value = (await sdk?.storage.get('nc.webdav_url')) || '';
+        pathEl.value = (await sdk?.storage.get('nc.remote_path')) || '/DigitalSignage';
+        intEl.value = (await sdk?.storage.get('nc.interval_min')) || '15';
+        targetEl.value = (await sdk?.storage.get('nc.target_folder')) || 'Nextcloud Sync';
+      })();
+
+      document.getElementById('ncForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await sdk?.storage.set('nc.webdav_url', urlEl.value.trim());
+        await sdk?.storage.set('nc.remote_path', pathEl.value.trim());
+        await sdk?.storage.set('nc.interval_min', intEl.value.trim());
+        await sdk?.storage.set('nc.target_folder', targetEl.value.trim());
+        await sdk?.events.emit('nextcloud.config.saved', {
+          webdavUrl: urlEl.value.trim(),
+          remotePath: pathEl.value.trim(),
+          intervalMinutes: Number(intEl.value) || 15,
+          targetFolder: targetEl.value.trim()
+        });
+        msgEl.textContent = 'Parametri WebDAV salvati.';
+      });
+    </script>
   </body>
 </html>

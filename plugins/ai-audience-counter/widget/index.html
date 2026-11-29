@@ -1,11 +1,62 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>AI Edge Audience Counter</title></head>
-  <body style="margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Edge Audience Counter</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif}
+      .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+      .tile{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px}
+      .num{font-size:26px;font-weight:700;color:#38bdf8}
+      .row{display:flex;gap:8px;flex-wrap:wrap}
+      button,input{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 12px;font-size:13px}
+      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+    </style>
+  </head>
+  <body>
     <h3>AI Edge Anonymous Audience Counter (GDPR-Safe)</h3>
-    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <p style="font-size:12px;color:#94a3b8;margin:4px 0 0">Solo contatori anonimi aggregati senza fotogrammi o dati biometrici.</p>
+    <div class="grid">
+      <div class="tile"><div>Presenze Rilevate</div><div id="occ" class="num">0</div></div>
+      <div class="tile"><div>Dwell Medio (ms)</div><div id="dwell" class="num">0</div></div>
+      <div class="tile"><div>Soglia Trigger</div><div id="thresh" class="num">5</div></div>
+    </div>
+    <div class="row">
+      <input id="occInput" type="number" min="0" value="4" aria-label="Presenze" style="width:90px" />
+      <input id="dwellInput" type="number" min="0" value="3500" aria-label="Dwell ms" style="width:110px" />
+      <button id="sendBtn" type="button">Invia Telemetria Anonima</button>
+    </div>
+    <div id="log" style="margin-top:10px;font-size:12px;color:#34d399"></div>
+    <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      window.WhySignage?.init({ permissions: ['ai.vision.anonymous', 'events.emit', 'storage.kv'] });
+      const sdk = window.WhySignage;
+      const occEl = document.getElementById('occ');
+      const dwellEl = document.getElementById('dwell');
+      const threshEl = document.getElementById('thresh');
+      const occInput = document.getElementById('occInput');
+      const dwellInput = document.getElementById('dwellInput');
+      const logEl = document.getElementById('log');
+
+      async function reportNow() {
+        const occupancyCount = Math.max(0, Number(occInput.value) || 0);
+        const dwellMsAvg = Math.max(0, Number(dwellInput.value) || 0);
+        occEl.textContent = String(occupancyCount);
+        dwellEl.textContent = String(dwellMsAvg);
+        await sdk?.ai.reportAnonymousAudience({ occupancyCount, dwellMsAvg });
+        await sdk?.storage.set('ai.last_occupancy', String(occupancyCount));
+        if (occupancyCount >= Number(threshEl.textContent || 5)) {
+          await sdk?.events.emit('ai.audience.threshold_reached', { occupancyCount, dwellMsAvg });
+        }
+        logEl.textContent = `Telemetria anonima inviata (${occupancyCount} persone, dwell ${dwellMsAvg} ms)`;
+      }
+
+      document.getElementById('sendBtn').addEventListener('click', reportNow);
+      (async () => {
+        sdk?.init({ permissions: ['ai.vision.anonymous', 'events.emit', 'storage.kv'] });
+        const savedThresh = await sdk?.storage.get('ai.audience.threshold');
+        if (savedThresh) threshEl.textContent = savedThresh;
+      })();
     </script>
   </body>
 </html>

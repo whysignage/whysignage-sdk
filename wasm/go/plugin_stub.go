@@ -4,16 +4,6 @@ package sdk
 
 import "sync"
 
-// LogLevel matches the host ws_log severity codes.
-type LogLevel int32
-
-const (
-	LogDebug LogLevel = 0
-	LogInfo  LogLevel = 1
-	LogWarn  LogLevel = 2
-	LogError LogLevel = 3
-)
-
 var (
 	stubMu     sync.Mutex
 	stubKV     = map[string]string{}
@@ -42,6 +32,18 @@ func KVGet(key string) (string, bool) {
 	defer stubMu.Unlock()
 	v, ok := stubKV[key]
 	return v, ok
+}
+
+// KVGetWithCap reads a value from the in-memory test stub KV store, truncating to capacity if exceeded.
+func KVGetWithCap(key string, capacity int) (string, bool) {
+	if capacity <= 0 {
+		return "", false
+	}
+	v, ok := KVGet(key)
+	if !ok || len(v) > capacity {
+		return "", false
+	}
+	return v, true
 }
 
 // EmitEvent records an event in non-wasm host tests.

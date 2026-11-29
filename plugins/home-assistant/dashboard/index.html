@@ -1,8 +1,61 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>Home Assistant MQTT Dashboard UI</title></head>
-  <body style="margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home Assistant MQTT Dashboard UI</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif}
+      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+      label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
+      input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 10px;font-size:13px}
+      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+      .chk{flex-direction:row;align-items:center;gap:8px;color:#e2e8f0;padding-top:18px}
+    </style>
+  </head>
+  <body>
     <h4>Home Assistant MQTT Auto-Discovery</h4>
-    <label>Broker Host:Port <input id="broker" placeholder="127.0.0.1:1883" /></label>
+    <form id="haForm" class="grid">
+      <label>Broker Host:Port <input id="broker" placeholder="127.0.0.1:1883" required /></label>
+      <label>Discovery Prefix <input id="prefix" value="homeassistant" required /></label>
+      <label>Topic Filter <input id="topic" value="whysignage/#" /></label>
+      <label class="chk"><input id="tls" type="checkbox" /> Abilita TLS</label>
+      <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px">
+        <button type="submit">Salva Configurazione MQTT</button>
+        <span id="msg" style="font-size:12px;color:#34d399"></span>
+      </div>
+    </form>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const brokerEl = document.getElementById('broker');
+      const prefixEl = document.getElementById('prefix');
+      const topicEl = document.getElementById('topic');
+      const tlsEl = document.getElementById('tls');
+      const msgEl = document.getElementById('msg');
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'events.emit', 'playlist.switch', 'storage.kv'] });
+        brokerEl.value = (await sdk?.storage.get('ha.broker')) || '127.0.0.1:1883';
+        prefixEl.value = (await sdk?.storage.get('ha.discovery_prefix')) || 'homeassistant';
+        topicEl.value = (await sdk?.storage.get('ha.topic_filter')) || 'whysignage/#';
+        tlsEl.checked = (await sdk?.storage.get('ha.tls_enabled')) === 'true';
+      })();
+
+      document.getElementById('haForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await sdk?.storage.set('ha.broker', brokerEl.value.trim());
+        await sdk?.storage.set('ha.discovery_prefix', prefixEl.value.trim());
+        await sdk?.storage.set('ha.topic_filter', topicEl.value.trim());
+        await sdk?.storage.set('ha.tls_enabled', String(tlsEl.checked));
+        await sdk?.events.emit('ha.config.saved', {
+          broker: brokerEl.value.trim(),
+          prefix: prefixEl.value.trim(),
+          topicFilter: topicEl.value.trim(),
+          tls: tlsEl.checked
+        });
+        msgEl.textContent = 'Bridge Home Assistant configurato.';
+      });
+    </script>
   </body>
 </html>

@@ -1,7 +1,6 @@
 {
-  "registry_version": 1,
-  "updated_at_utc": "2026-11-26T14:00:00Z",
-  "registry_public_key_b64": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+  "version": 1,
+  "generated_at_utc": "2026-11-29T12:00:00Z",
   "plugins": [
     {
       "id": "com.whysignage.hello-ticker",
@@ -14,7 +13,7 @@
       "verified_official": true,
       "changelog": "Supporto i18n e reset inattività v0.2.",
       "download_url": "https://plugins.whysignage.com/packages/hello-ticker-0.2.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.hello-ticker",
         "name": "Hello Ticker",
@@ -44,7 +43,7 @@
       "verified_official": true,
       "changelog": "Prima release ufficiale Store v1.",
       "download_url": "https://plugins.whysignage.com/packages/weather-widget-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.weather-widget",
         "name": "Meteo Live Widget",
@@ -74,7 +73,7 @@
       "verified_official": true,
       "changelog": "Release iniziale Plugin Store v1.",
       "download_url": "https://plugins.whysignage.com/packages/rss-board-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.rss-board",
         "name": "RSS & News Board",
@@ -104,7 +103,7 @@
       "verified_official": true,
       "changelog": "Anteprima Fase 2 prima del rilascio completo A* multipiano.",
       "download_url": "https://plugins.whysignage.com/packages/wayfinder-preview-0.9.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.wayfinder-preview",
         "name": "Wayfinder Preview",
@@ -134,7 +133,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3 con motore A* multi-piano e PWA QR.",
       "download_url": "https://plugins.whysignage.com/packages/wayfinder-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.wayfinder",
         "name": "Wayfinder Multi-Floor & Mobile QR",
@@ -162,7 +161,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3 con bridge MQTT 3.1.1 puro Go.",
       "download_url": "https://plugins.whysignage.com/packages/home-assistant-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.home-assistant",
         "name": "Home Assistant MQTT Auto-Discovery",
@@ -194,7 +193,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3.",
       "download_url": "https://plugins.whysignage.com/packages/wordpress-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.wordpress",
         "name": "WordPress REST Headlines & Events",
@@ -221,7 +220,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3.",
       "download_url": "https://plugins.whysignage.com/packages/nextcloud-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.nextcloud",
         "name": "Nextcloud WebDAV Folder Sync",
@@ -253,7 +252,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3.",
       "download_url": "https://plugins.whysignage.com/packages/n8n-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.n8n",
         "name": "n8n & Node-RED Webhook Triggers",
@@ -284,7 +283,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3.",
       "download_url": "https://plugins.whysignage.com/packages/grafana-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.grafana",
         "name": "Grafana Live KPI Kiosk Embed",
@@ -311,7 +310,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 3.",
       "download_url": "https://plugins.whysignage.com/packages/caldav-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.caldav",
         "name": "CalDAV / ICS Meeting Room Display",
@@ -338,7 +337,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 4 con privacy-by-design GDPR.",
       "download_url": "https://plugins.whysignage.com/packages/ai-audience-counter-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.ai-audience-counter",
         "name": "AI Edge Anonymous Audience & Dwell Counter",
@@ -366,7 +365,7 @@
       "verified_official": true,
       "changelog": "Rilascio Fase 4.",
       "download_url": "https://plugins.whysignage.com/packages/ai-voice-kiosk-1.0.0.zip",
-      "package_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "zip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "manifest": {
         "id": "com.whysignage.ai-voice-kiosk",
         "name": "Local AI Voice Assistant (Whisper / Ollama)",

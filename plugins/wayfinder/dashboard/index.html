@@ -1,8 +1,69 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>Wayfinder Dashboard UI</title></head>
-  <body style="margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wayfinder Dashboard UI</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif}
+      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+      label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
+      input,select,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 10px;font-size:13px}
+      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+      .chk{flex-direction:row;align-items:center;gap:8px;color:#e2e8f0;padding-top:18px}
+    </style>
+  </head>
+  <body>
     <h4>Configurazione Wayfinder</h4>
-    <p>Gestisci edifici multi-piano, nodi accessibilità PMR e endpoint Mobile PWA (/wayfinder/pwa/{building_id}).</p>
+    <p style="font-size:12px;color:#94a3b8">Gestisci edifici multi-piano, nodi accessibilità PMR e endpoint Mobile PWA (/wayfinder/pwa/{building_id}).</p>
+    <form id="cfgForm" class="grid">
+      <label>Building ID <input id="buildingId" value="bldg-hq" required /></label>
+      <label>Lingua Predefinita
+        <select id="defaultLocale">
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+          <option value="ar">العربية</option>
+          <option value="he">עברית</option>
+        </select>
+      </label>
+      <label>URL Base PWA <input id="pwaUrl" placeholder="https://signage.local/wayfinder/pwa" /></label>
+      <label class="chk"><input id="pmrDefault" type="checkbox" /> Percorso accessibile PMR predefinito</label>
+      <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px">
+        <button type="submit">Salva Impostazioni Wayfinder</button>
+        <span id="savedMsg" style="font-size:12px;color:#34d399"></span>
+      </div>
+    </form>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const buildingEl = document.getElementById('buildingId');
+      const localeEl = document.getElementById('defaultLocale');
+      const pwaEl = document.getElementById('pwaUrl');
+      const pmrEl = document.getElementById('pmrDefault');
+      const msgEl = document.getElementById('savedMsg');
+
+      (async () => {
+        sdk?.init({ permissions: ['wayfinder.open', 'locale.set', 'events.emit', 'storage.kv'] });
+        buildingEl.value = (await sdk?.storage.get('wayfinder.building_id')) || 'bldg-hq';
+        localeEl.value = (await sdk?.storage.get('wayfinder.default_locale')) || 'it';
+        pwaEl.value = (await sdk?.storage.get('wayfinder.pwa_base_url')) || '';
+        pmrEl.checked = (await sdk?.storage.get('wayfinder.pmr_default')) === 'true';
+      })();
+
+      document.getElementById('cfgForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await sdk?.storage.set('wayfinder.building_id', buildingEl.value.trim());
+        await sdk?.storage.set('wayfinder.default_locale', localeEl.value);
+        await sdk?.storage.set('wayfinder.pwa_base_url', pwaEl.value.trim());
+        await sdk?.storage.set('wayfinder.pmr_default', String(pmrEl.checked));
+        await sdk?.events.emit('wayfinder.config.saved', {
+          buildingId: buildingEl.value.trim(),
+          defaultLocale: localeEl.value,
+          pmrDefault: pmrEl.checked,
+          pwaBaseUrl: pwaEl.value.trim()
+        });
+        msgEl.textContent = 'Configurazione salvata.';
+      });
+    </script>
   </body>
 </html>

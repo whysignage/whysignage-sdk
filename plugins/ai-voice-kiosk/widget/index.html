@@ -1,15 +1,69 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>AI Voice Kiosk Widget</title></head>
-  <body style="margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Voice Kiosk Widget</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif}
+      .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+      input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:9px 12px;font-size:13px}
+      input{flex:1;min-width:160px}
+      button{background:#6d28d9;border-color:#6d28d9;color:#ffffff;font-weight:600;cursor:pointer}
+      button.alt{background:#0369a1;border-color:#0369a1;color:#ffffff}
+    </style>
+  </head>
+  <body>
     <h3>Local AI Voice Assistant (Whisper / Ollama)</h3>
-    <button onclick="askWayfinder()">Comanda Wayfinder</button>
-    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <div class="row">
+      <input id="intentInput" placeholder="Es. wayfinder:reception oppure locale:en" value="wayfinder:bldg-hq" />
+      <button id="micBtn" type="button" class="alt">Ascolto Vocale Locale</button>
+      <button id="sendBtn" type="button">Esegui Comando</button>
+    </div>
+    <div class="row">
+      <button type="button" onclick="quickIntent('wayfinder:reception')">Sala Reception</button>
+      <button type="button" onclick="quickIntent('locale:en')">Switch English</button>
+      <button type="button" onclick="quickIntent('locale:it')">Passa a Italiano</button>
+    </div>
+    <div id="status" style="font-size:12px;color:#c4b5fd;margin-top:8px"></div>
+    <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      window.WhySignage?.init({ permissions: ['ai.voice.local', 'wayfinder.open', 'events.emit', 'locale.set'] });
-      function askWayfinder() {
-        window.WhySignage?.ai.emitVoiceIntent({ intent: 'wayfinder:bldg-hq' });
+      const sdk = window.WhySignage;
+      const intentInput = document.getElementById('intentInput');
+      const statusEl = document.getElementById('status');
+
+      async function quickIntent(rawIntent) {
+        const intent = (rawIntent || '').trim();
+        if (!intent) return;
+        intentInput.value = intent;
+        await sdk?.ai.emitVoiceIntent({ intent });
+        if (intent.startsWith('wayfinder:')) {
+          await sdk?.wayfinder.open(intent.slice('wayfinder:'.length));
+        } else if (intent.startsWith('locale:')) {
+          await sdk?.locale.set(intent.slice('locale:'.length));
+        }
+        await sdk?.events.emit('ai.voice.intent_dispatched', { intent });
+        statusEl.textContent = `Intent eseguito localmente: ${intent}`;
       }
+
+      document.getElementById('sendBtn').addEventListener('click', () => quickIntent(intentInput.value));
+      document.getElementById('micBtn').addEventListener('click', () => {
+        const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Rec) {
+          statusEl.textContent = 'Web Speech non disponibile: usa i pulsanti o inserisci il comando locale.';
+          return;
+        }
+        const rec = new Rec();
+        rec.lang = 'it-IT';
+        rec.onresult = (ev) => {
+          const transcript = ev.results?.[0]?.[0]?.transcript || '';
+          if (transcript) quickIntent(transcript);
+        };
+        rec.start();
+        statusEl.textContent = 'Ascolto locale attivo...';
+      });
+
+      sdk?.init({ permissions: ['ai.voice.local', 'wayfinder.open', 'events.emit', 'locale.set'] });
     </script>
   </body>
 </html>

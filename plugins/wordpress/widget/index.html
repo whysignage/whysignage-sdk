@@ -1,15 +1,91 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>WordPress Headlines Widget</title></head>
-  <body style="margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif">
-    <h3>WordPress Live News</h3>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WordPress Headlines Widget</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif}
+      .hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+      .cfg{display:flex;gap:8px;margin-bottom:14px}
+      input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 12px;font-size:13px}
+      input{flex:1}
+      button{background:#2563eb;border-color:#2563eb;font-weight:600;cursor:pointer}
+      ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+      li{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px}
+      .date{font-size:12px;color:#94a3b8;margin-bottom:4px}
+      .excerpt{font-size:13px;color:#cbd5e1;margin-top:4px}
+    </style>
+  </head>
+  <body>
+    <div class="hdr">
+      <h3>WordPress Live News</h3>
+      <span id="badge" style="font-size:12px;color:#38bdf8">Offline Cache</span>
+    </div>
+    <div class="cfg">
+      <input id="feedUrl" type="url" placeholder="https://example.com/wp-json/wp/v2/posts?per_page=5" />
+      <button id="saveBtn" type="button">Salva &amp; Aggiorna</button>
+    </div>
     <ul id="posts"></ul>
-    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      if (window.WhySignage) {
-        window.WhySignage.init({ permissions: ['network.http', 'storage.kv', 'events.emit'] });
-        window.WhySignage.events.emit('wordpress.widget.ready', { sdk: '1.1.0' });
+      const FALLBACK_POSTS = [
+        { title: 'Benvenuti nel Digital Signage Aziendale', date: 'Oggi', excerpt: 'Configura l\'endpoint WordPress REST per aggiornamenti in tempo reale.' },
+        { title: 'Avviso Sicurezza & Accessibilità', date: 'Comunicazione', excerpt: 'I contenuti vengono memorizzati localmente per garantire continuità offline.' }
+      ];
+      const sdk = window.WhySignage;
+      const feedInput = document.getElementById('feedUrl');
+      const postsEl = document.getElementById('posts');
+      const badgeEl = document.getElementById('badge');
+
+      function renderPosts(items) {
+        postsEl.innerHTML = '';
+        for (const item of items) {
+          const li = document.createElement('li');
+          li.innerHTML = `<div class="date">${item.date}</div><strong>${item.title}</strong><div class="excerpt">${item.excerpt}</div>`;
+          postsEl.appendChild(li);
+        }
       }
+
+      async function loadFeed() {
+        const url = (feedInput.value || '').trim();
+        if (!url) {
+          badgeEl.textContent = 'Modalità Demo Offline';
+          renderPosts(FALLBACK_POSTS);
+          return;
+        }
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const mapped = (Array.isArray(data) ? data : []).slice(0, 6).map((p) => ({
+            title: (p.title?.rendered || p.title || 'Articolo').replace(/<[^>]+>/g, ''),
+            date: p.date ? new Date(p.date).toLocaleDateString('it-IT') : 'Live',
+            excerpt: (p.excerpt?.rendered || p.excerpt || '').replace(/<[^>]+>/g, '').slice(0, 140)
+          }));
+          badgeEl.textContent = 'Feed Live Connesso';
+          renderPosts(mapped.length ? mapped : FALLBACK_POSTS);
+          await sdk?.storage.set('wp.cached_posts', JSON.stringify(mapped));
+        } catch {
+          badgeEl.textContent = 'Fallback Cache Locale';
+          const cached = await sdk?.storage.get('wp.cached_posts');
+          renderPosts(cached ? JSON.parse(cached) : FALLBACK_POSTS);
+        }
+      }
+
+      document.getElementById('saveBtn').addEventListener('click', async () => {
+        await sdk?.storage.set('wp.endpoint', feedInput.value.trim());
+        await loadFeed();
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'events.emit'] });
+        await sdk?.events.emit('wordpress.widget.ready', { sdk: '2.24.0' });
+        const saved = await sdk?.storage.get('wp.endpoint');
+        if (saved) feedInput.value = saved;
+        await loadFeed();
+        setInterval(loadFeed, 60000);
+      })();
     </script>
   </body>
 </html>

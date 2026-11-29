@@ -1,11 +1,63 @@
 <!doctype html>
 <html lang="it">
-  <head><meta charset="UTF-8" /><title>Grafana KPI Embed Widget</title></head>
-  <body style="margin:0;padding:0;background:#020617;color:#f8fafc;font-family:system-ui,sans-serif">
-    <div id="kpi" style="padding:16px">Grafana Kiosk Embed Ready</div>
-    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grafana KPI Embed Widget</title>
+    <style>
+      body{margin:0;padding:16px;background:#020617;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
+      .bar{display:flex;gap:8px;margin-bottom:12px}
+      input,button{border-radius:8px;border:1px solid #334155;background:#0f172a;color:#f8fafc;padding:8px 12px;font-size:13px}
+      input{flex:1}
+      button{background:#c2410c;border-color:#c2410c;color:#ffffff;font-weight:600;cursor:pointer}
+      .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+      .kpi{background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:14px}
+      .val{font-size:26px;font-weight:700;color:#38bdf8;margin-top:6px}
+      iframe{flex:1;width:100%;border:1px solid #1e293b;border-radius:10px;background:#0f172a}
+    </style>
+  </head>
+  <body>
+    <div class="bar">
+      <input id="dashUrl" type="url" placeholder="https://grafana.local/d/kiosk-id?kiosk&refresh=30s" />
+      <button id="applyBtn" type="button">Applica Dashboard</button>
+    </div>
+    <div id="fallbackCards" class="kpis">
+      <div class="kpi"><div>Uptime Flotta</div><div class="val">99.94%</div></div>
+      <div class="kpi"><div>Latenza Sync NTP</div><div class="val">1.8 ms</div></div>
+      <div class="kpi"><div>Cache Hit Offline</div><div class="val">100%</div></div>
+    </div>
+    <iframe id="frame" title="Grafana Kiosk" style="display:none"></iframe>
+    <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      window.WhySignage?.init({ permissions: ['network.http', 'storage.kv', 'locale.set'] });
+      const sdk = window.WhySignage;
+      const urlEl = document.getElementById('dashUrl');
+      const frameEl = document.getElementById('frame');
+      const cardsEl = document.getElementById('fallbackCards');
+
+      function applyView(rawUrl) {
+        const clean = (rawUrl || '').trim();
+        if (clean && /^https?:\/\//i.test(clean)) {
+          frameEl.src = clean;
+          frameEl.style.display = 'block';
+          cardsEl.style.display = 'none';
+        } else {
+          frameEl.style.display = 'none';
+          cardsEl.style.display = 'grid';
+        }
+      }
+
+      document.getElementById('applyBtn').addEventListener('click', async () => {
+        const val = urlEl.value.trim();
+        await sdk?.storage.set('grafana.kiosk_url', val);
+        applyView(val);
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set'] });
+        const saved = await sdk?.storage.get('grafana.kiosk_url');
+        if (saved) urlEl.value = saved;
+        applyView(saved);
+      })();
     </script>
   </body>
 </html>

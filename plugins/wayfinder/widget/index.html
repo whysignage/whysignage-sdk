@@ -5,22 +5,102 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WhySignage Wayfinder Widget</title>
     <style>
-      body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif}
-      button{background:#0284c7;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+      :root{color-scheme:dark}
+      body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif}
+      .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+      h3{margin:0;font-size:18px}
+      .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+      input,select,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 12px;font-size:14px}
+      input{flex:1;min-width:160px}
+      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+      button.alt{background:#1e293b;border-color:#475569;color:#f8fafc}
+      button.alt[aria-pressed="true"]{background:#0f766e;border-color:#0d9488;color:#ffffff}
+      .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+      .card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+      .meta{font-size:12px;color:#94a3b8}
+      .status{margin-top:10px;font-size:12px;color:#38bdf8;min-height:16px}
     </style>
   </head>
   <body>
-    <h3>Wayfinder Multi-Piano &amp; Mobile QR</h3>
-    <p>Seleziona un punto di interesse o apri la mappa interattiva.</p>
-    <button onclick="openWayfinder()">Apri Mappa Wayfinder</button>
-    <script src="../../../packages/sdk-js/dist/whysignage-sdk.iife.js"></script>
+    <div class="hdr">
+      <h3 id="title">Wayfinder Multi-Piano &amp; Mobile QR</h3>
+      <select id="locale" aria-label="Lingua">
+        <option value="it">Italiano</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+        <option value="he">עברית</option>
+      </select>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Cerca sala, reception, ascensore..." />
+      <button id="pmrBtn" type="button" class="alt" aria-pressed="false">Percorso PMR</button>
+      <button id="openAllBtn" type="button">Apri Mappa Completa</button>
+    </div>
+    <div id="poiGrid" class="grid"></div>
+    <div id="status" class="status"></div>
+    <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      if (window.WhySignage) {
-        window.WhySignage.init({ permissions: ['wayfinder.open', 'locale.set', 'events.emit', 'storage.kv'] });
+      const DEFAULT_POIS = [
+        { id: 'reception', name: 'Reception Centrale', floor: 'Piano 0', accessible: true },
+        { id: 'sala-conferenze', name: 'Sala Conferenze A', floor: 'Piano 1', accessible: true },
+        { id: 'cafeteria', name: 'Area Ristoro', floor: 'Piano 1', accessible: true },
+        { id: 'terrazza', name: 'Terrazza Panoramica', floor: 'Piano 2', accessible: false }
+      ];
+      const sdk = window.WhySignage;
+      let buildingId = 'bldg-hq';
+      let pmrOnly = false;
+      const statusEl = document.getElementById('status');
+      const searchEl = document.getElementById('search');
+      const pmrBtn = document.getElementById('pmrBtn');
+      const localeEl = document.getElementById('locale');
+      const poiGrid = document.getElementById('poiGrid');
+
+      async function init() {
+        sdk?.init({ permissions: ['wayfinder.open', 'locale.set', 'events.emit', 'storage.kv'] });
+        const savedBuilding = await sdk?.storage.get('wayfinder.building_id');
+        if (savedBuilding) buildingId = savedBuilding;
+        const savedLocale = await sdk?.storage.get('wayfinder.default_locale');
+        if (savedLocale) localeEl.value = savedLocale;
+        renderPois();
       }
-      function openWayfinder() {
-        window.WhySignage?.wayfinder.open('bldg-hq');
+
+      function renderPois() {
+        const q = (searchEl.value || '').trim().toLowerCase();
+        const filtered = DEFAULT_POIS.filter((p) =>
+          (!pmrOnly || p.accessible) && (!q || p.name.toLowerCase().includes(q) || p.floor.toLowerCase().includes(q))
+        );
+        poiGrid.innerHTML = '';
+        for (const poi of filtered) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `<strong>${poi.name}</strong><span class="meta">${poi.floor} • ${poi.accessible ? 'Accessibile PMR' : 'Solo scale'}</span>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Calcola percorso';
+          btn.onclick = () => openDest(poi.id);
+          card.appendChild(btn);
+          poiGrid.appendChild(card);
+        }
       }
+
+      async function openDest(destId) {
+        statusEl.textContent = `Apertura mappa ${buildingId} -> ${destId}`;
+        await sdk?.wayfinder.open(destId, { buildingId });
+        await sdk?.events.emit('wayfinder.poi.selected', { buildingId, destId, accessibleOnly: pmrOnly });
+      }
+
+      searchEl.addEventListener('input', renderPois);
+      pmrBtn.addEventListener('click', () => {
+        pmrOnly = !pmrOnly;
+        pmrBtn.setAttribute('aria-pressed', String(pmrOnly));
+        renderPois();
+      });
+      localeEl.addEventListener('change', async () => {
+        await sdk?.locale.set(localeEl.value);
+        statusEl.textContent = `Lingua impostata: ${localeEl.value}`;
+      });
+      document.getElementById('openAllBtn').addEventListener('click', () => openDest('all'));
+      init();
     </script>
   </body>
 </html>

@@ -139,9 +139,18 @@ export class WhySignageClient {
   };
 
   readonly wayfinder = {
-    open: (destinationId: string): Promise<unknown> => {
-      const uri = encodeDeeplink('wayfinder/open', { dest: destinationId });
-      return this.dispatch('wayfinder.open', 'wayfinder.open', { destinationId }, uri);
+    open: (destinationId: string, opts?: { buildingId?: string }): Promise<unknown> => {
+      const buildingId = opts?.buildingId?.trim() || undefined;
+      const uri = encodeDeeplink('wayfinder/open', {
+        id: buildingId,
+        dest: destinationId,
+      });
+      return this.dispatch(
+        'wayfinder.open',
+        'wayfinder.open',
+        buildingId ? { destinationId, buildingId } : { destinationId },
+        uri
+      );
     },
   };
 
@@ -174,12 +183,39 @@ export class WhySignageClient {
   readonly storage = {
     get: async (key: string): Promise<string | null> => {
       this.assertPermission('storage.kv');
-      return this.localKv.get(key) ?? null;
+      const memVal = this.localKv.get(key);
+      if (memVal !== undefined) return memVal;
+      if (typeof window !== 'undefined') {
+        try {
+          const persisted = window.localStorage?.getItem(`whysignage_kv:${key}`);
+          if (typeof persisted === 'string') {
+            this.localKv.set(key, persisted);
+            return persisted;
+          }
+        } catch {
+          // Ignore storage access restrictions in private/sandboxed contexts.
+        }
+      }
+      return null;
     },
     set: async (key: string, value: string): Promise<void> => {
       this.assertPermission('storage.kv');
       this.localKv.set(key, value);
-      await this.dispatch('storage.kv', 'storage.set', { key, value });
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage?.setItem(`whysignage_kv:${key}`, value);
+        } catch {
+          // Ignore storage quota/sandbox errors.
+        }
+      }
+      const uri = encodeDeeplink('storage/set', { key, value });
+      try {
+        await this.dispatch('storage.kv', 'storage.set', { key, value }, uri);
+      } catch (err) {
+        if (!(err instanceof WhySignageError && err.code === 'NO_TRANSPORT')) {
+          throw err;
+        }
+      }
     },
   };
 
@@ -216,7 +252,12 @@ export class WhySignageClient {
         dwell_ms_avg: Math.max(0, Math.round(payload.dwellMsAvg)),
         occurred_at_utc: new Date().toISOString(),
       };
-      return this.dispatch('ai.vision.anonymous', 'ai.vision.anonymous', clean);
+      const uri = encodeDeeplink('ai/vision/anonymous', {
+        zone: clean.zone_id,
+        occupancy: clean.occupancy_count,
+        dwell_ms: clean.dwell_ms_avg,
+      });
+      return this.dispatch('ai.vision.anonymous', 'ai.vision.anonymous', clean, uri);
     },
     emitVoiceIntent: (payload: VoiceIntentPayload): Promise<unknown> => {
       const clean = {
@@ -226,7 +267,11 @@ export class WhySignageClient {
         intent: payload.intent.trim().slice(0, 160),
         occurred_at_utc: new Date().toISOString(),
       };
-      return this.dispatch('ai.voice.local', 'ai.voice.local', clean);
+      const uri = encodeDeeplink('ai/voice/local', {
+        zone: clean.zone_id,
+        intent: clean.intent,
+      });
+      return this.dispatch('ai.voice.local', 'ai.voice.local', clean, uri);
     },
   };
 
@@ -244,7 +289,13 @@ export class WhySignageClient {
       if (typeof payload.ambientLux === 'number') {
         clean.ambient_lux = Math.max(0, payload.ambientLux);
       }
-      return this.dispatch('sensors.read', 'sensors.read', clean);
+      const uri = encodeDeeplink('sensors/read', {
+        zone: clean.zone_id as string,
+        kind: payload.sensorKind,
+        proximity_cm: typeof clean.proximity_cm === 'number' ? clean.proximity_cm : undefined,
+        ambient_lux: typeof clean.ambient_lux === 'number' ? clean.ambient_lux : undefined,
+      });
+      return this.dispatch('sensors.read', 'sensors.read', clean, uri);
     },
   };
 }

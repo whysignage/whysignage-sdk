@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
@@ -21,7 +22,26 @@ for (let i = 0; i < args.length; i++) {
 
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const pluginsDir = path.join(repoRoot, 'plugins');
+const sdkBundlePath = path.join(repoRoot, 'packages', 'sdk-js', 'dist', 'whysignage-sdk.iife.js');
+if (!fs.existsSync(sdkBundlePath)) {
+  throw new Error(
+    `Built JS SDK bundle missing at ${sdkBundlePath}. Run "npm run build" in packages/sdk-js first.`
+  );
+}
 fs.mkdirSync(outDir, { recursive: true });
+
+function copyDirRecursive(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dst, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(s, d);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(s, d);
+    }
+  }
+}
 
 const entries = fs
   .readdirSync(pluginsDir, { withFileTypes: true })
@@ -30,34 +50,88 @@ const entries = fs
   .sort();
 
 const registryPlugins = [];
+const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'whysignage-pkg-'));
 
-for (const slug of entries) {
-  const pluginDir = path.join(pluginsDir, slug);
-  const manifestPath = path.join(pluginDir, 'plugin.json');
-  if (!fs.existsSync(manifestPath)) continue;
+try {
+  for (const slug of entries) {
+    const pluginDir = path.join(pluginsDir, slug);
+    const manifestPath = path.join(pluginDir, 'plugin.json');
+    if (!fs.existsSync(manifestPath)) continue;
 
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  const zipName = `${slug}-${manifest.version}.zip`;
-  const zipPath = path.join(outDir, zipName);
-  if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const stageDir = path.join(stagingRoot, slug);
+    copyDirRecursive(pluginDir, stageDir);
 
-  execFileSync('zip', ['-r', '-q', zipPath, '.'], { cwd: pluginDir });
-  const zipBytes = fs.readFileSync(zipPath);
-  const zipSha256 = crypto.createHash('sha256').update(zipBytes).digest('hex');
+    const wasmLayer = manifest.layers?.backend_wasm || manifest.layers?.server_wasm;
+    if (wasmLayer?.entrypoint) {
+      const wasmPath = path.join(stageDir, wasmLayer.entrypoint);
+      if (!fs.existsSync(wasmPath)) {
+        throw new Error(`Missing WASM binary for ${slug}: ${wasmPath}`);
+      }
+      const wasmBytes = fs.readFileSync(wasmPath);
+      if (
+        wasmBytes.length < 4 ||
+        !wasmBytes.subarray(0, 4).equals(Buffer.from([0x00, 0x61, 0x73, 0x6d]))
+      ) {
+        throw new Error(`Invalid WASM magic bytes in ${slug}: ${wasmLayer.entrypoint}`);
+      }
+      if (wasmLayer.sha256) {
+        const wasmSha = crypto.createHash('sha256').update(wasmBytes).digest('hex');
+        if (wasmSha !== wasmLayer.sha256) {
+          throw new Error(
+            `WASM SHA-256 mismatch in ${slug}: expected ${wasmLayer.sha256}, got ${wasmSha}`
+          );
+        }
+      }
+    }
 
-  registryPlugins.push({
-    id: manifest.id,
-    name: manifest.name,
-    version: manifest.version,
-    description: manifest.description,
-    author: manifest.author,
-    license: manifest.license,
-    categories: manifest.categories || [],
-    verified_official: true,
-    download_url: `${baseUrl}/${zipName}`,
-    zip_sha256: zipSha256,
-    manifest,
-  });
+    const expectsSdkDirs = [];
+    if (manifest.layers?.client_widget?.entrypoint) {
+      expectsSdkDirs.push(path.dirname(manifest.layers.client_widget.entrypoint));
+    }
+    if (manifest.layers?.dashboard_ui?.entrypoint) {
+      expectsSdkDirs.push(path.dirname(manifest.layers.dashboard_ui.entrypoint));
+    }
+    for (const relLayerDir of new Set(expectsSdkDirs)) {
+      const targetLayerDir = path.join(stageDir, relLayerDir);
+      fs.mkdirSync(targetLayerDir, { recursive: true });
+      fs.copyFileSync(sdkBundlePath, path.join(targetLayerDir, 'whysignage-sdk.iife.js'));
+    }
+
+    const zipName = `${slug}-${manifest.version}.zip`;
+    const zipPath = path.join(outDir, zipName);
+    if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
+
+    execFileSync('zip', ['-r', '-q', zipPath, '.'], { cwd: stageDir });
+    const zipBytes = fs.readFileSync(zipPath);
+    const zipSha256 = crypto.createHash('sha256').update(zipBytes).digest('hex');
+
+    if (verifyMode && expectsSdkDirs.length > 0) {
+      const zipList = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' });
+      for (const relLayerDir of new Set(expectsSdkDirs)) {
+        const expectedEntry = path.posix.join(relLayerDir.replace(/\\/g, '/'), 'whysignage-sdk.iife.js');
+        if (!zipList.split(/\r?\n/).includes(expectedEntry)) {
+          throw new Error(`Packaged zip ${zipName} missing bundled SDK ${expectedEntry}`);
+        }
+      }
+    }
+
+    registryPlugins.push({
+      id: manifest.id,
+      name: manifest.name,
+      version: manifest.version,
+      description: manifest.description,
+      author: manifest.author,
+      license: manifest.license,
+      categories: manifest.categories || [],
+      verified_official: true,
+      download_url: `${baseUrl}/${zipName}`,
+      zip_sha256: zipSha256,
+      manifest,
+    });
+  }
+} finally {
+  fs.rmSync(stagingRoot, { recursive: true, force: true });
 }
 
 const doc = {
@@ -96,7 +170,20 @@ const signedPath = path.join(outDir, 'registry.signed.json');
 fs.writeFileSync(signedPath, JSON.stringify(envelope, null, 2));
 
 if (verifyMode) {
-  const ok = crypto.verify(null, Buffer.from(envelope.registry_bytes_b64, 'base64'), pubKey, Buffer.from(envelope.signature_b64, 'base64'));
+  const parsedDoc = JSON.parse(fs.readFileSync(registryJsonPath, 'utf8'));
+  for (const item of parsedDoc.plugins) {
+    const zipFile = path.join(outDir, `${path.basename(item.download_url)}`);
+    const actualSha = crypto.createHash('sha256').update(fs.readFileSync(zipFile)).digest('hex');
+    if (actualSha !== item.zip_sha256) {
+      throw new Error(`Zip SHA-256 mismatch for ${item.id}`);
+    }
+  }
+  const ok = crypto.verify(
+    null,
+    Buffer.from(envelope.registry_bytes_b64, 'base64'),
+    pubKey,
+    Buffer.from(envelope.signature_b64, 'base64')
+  );
   if (!ok) {
     throw new Error('Ed25519 self-verification of registry.signed.json failed');
   }
