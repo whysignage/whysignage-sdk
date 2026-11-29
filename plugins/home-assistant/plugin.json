@@ -11,8 +11,8 @@
   "layers": {
     "backend_wasm": {
       "entrypoint": "backend/ha_bridge.wasm",
-      "sha256": "4340b93b1c5d35f00db6b6222aa3249818e0de4223638f58a93dde8ef5b89a02",
-      "memory_limit_mb": 32
+      "sha256": "8c3cab41094790d100441d87940eac0accfbc277f813d3dba8f24b4dc41f6720",
+      "memory_limit_mb": 64
     },
     "dashboard_ui": {
       "entrypoint": "dashboard/index.html",

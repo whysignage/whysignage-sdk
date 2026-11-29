@@ -2,13 +2,17 @@
 
 package sdk
 
-import "sync"
+import (
+	"errors"
+	"sync"
+)
 
 var (
-	stubMu     sync.Mutex
-	stubKV     = map[string]string{}
-	stubLogs   []string
-	stubEvents []string
+	stubMu          sync.Mutex
+	stubKV          = map[string]string{}
+	stubLogs        []string
+	stubEvents      []string
+	stubHTTPHandler func(method, targetURL, body string) (string, error)
 )
 
 // Log records a log entry in non-wasm host tests.
@@ -52,4 +56,25 @@ func EmitEvent(name, payloadJSON string) int32 {
 	defer stubMu.Unlock()
 	stubEvents = append(stubEvents, name+":"+payloadJSON)
 	return 0
+}
+
+// SetStubHTTPHandler configures a mock handler used by HTTPFetch in non-wasm host tests.
+func SetStubHTTPHandler(fn func(method, targetURL, body string) (string, error)) {
+	stubMu.Lock()
+	defer stubMu.Unlock()
+	stubHTTPHandler = fn
+}
+
+// HTTPFetch delegates to the registered non-wasm test stub handler.
+func HTTPFetch(method, targetURL, body string) (string, error) {
+	stubMu.Lock()
+	fn := stubHTTPHandler
+	stubMu.Unlock()
+	if fn == nil {
+		return "", errors.New("no stub HTTP handler configured")
+	}
+	if method == "" {
+		method = "GET"
+	}
+	return fn(method, targetURL, body)
 }

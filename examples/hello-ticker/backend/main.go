@@ -4,7 +4,7 @@ package main
 
 import sdk "github.com/whysignage/whysignage-sdk/wasm/go"
 
-//export plugin_init
+//go:wasmexport plugin_init
 func plugin_init() int32 {
 	sdk.Log(sdk.LogInfo, "com.whysignage.hello-ticker started")
 	sdk.KVSet("default_message", "WhySignage — Open-Source Multi-Zone Digital Signage")

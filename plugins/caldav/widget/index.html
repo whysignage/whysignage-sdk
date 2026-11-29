@@ -55,11 +55,25 @@
         }
       }
 
+      function isValidHttpUrl(raw) {
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
+
       bookBtn.addEventListener('click', async () => {
+        const rawIcs = icsInput.value.trim();
+        if (rawIcs && !isValidHttpUrl(rawIcs)) {
+          nextEl.textContent = 'URL CalDAV non valido (richiesto http/https)';
+          return;
+        }
         busyUntil = Date.now() < busyUntil ? 0 : Date.now() + 30 * 60 * 1000;
         await sdk?.storage.set('caldav.busy_until', String(busyUntil));
         await sdk?.storage.set('caldav.room_name', roomInput.value.trim() || roomEl.textContent);
-        await sdk?.storage.set('caldav.ics_url', icsInput.value.trim());
+        await sdk?.storage.set('caldav.ics_url', rawIcs);
         await sdk?.events.emit('caldav.room.updated', { room: roomEl.textContent, busy: busyUntil > Date.now() });
         updateView();
       });

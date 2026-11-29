@@ -34,13 +34,25 @@
       const frameEl = document.getElementById('frame');
       const cardsEl = document.getElementById('fallbackCards');
 
-      function applyView(rawUrl) {
+      function parseSafeHttpUrl(rawUrl) {
         const clean = (rawUrl || '').trim();
-        if (clean && /^https?:\/\//i.test(clean)) {
-          frameEl.src = clean;
+        if (!clean) return null;
+        try {
+          const parsed = new URL(clean);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function applyView(rawUrl) {
+        const safeUrl = parseSafeHttpUrl(rawUrl);
+        if (safeUrl) {
+          frameEl.src = safeUrl;
           frameEl.style.display = 'block';
           cardsEl.style.display = 'none';
         } else {
+          frameEl.src = 'about:blank';
           frameEl.style.display = 'none';
           cardsEl.style.display = 'grid';
         }
@@ -48,8 +60,13 @@
 
       document.getElementById('applyBtn').addEventListener('click', async () => {
         const val = urlEl.value.trim();
-        await sdk?.storage.set('grafana.kiosk_url', val);
-        applyView(val);
+        const safeUrl = parseSafeHttpUrl(val);
+        if (val && !safeUrl) {
+          applyView('');
+          return;
+        }
+        await sdk?.storage.set('grafana.kiosk_url', safeUrl || '');
+        applyView(safeUrl || '');
       });
 
       (async () => {

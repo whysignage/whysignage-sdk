@@ -38,11 +38,28 @@
       const postsEl = document.getElementById('posts');
       const badgeEl = document.getElementById('badge');
 
+      function isValidHttpUrl(raw) {
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
+
       function renderPosts(items) {
-        postsEl.innerHTML = '';
+        postsEl.replaceChildren();
         for (const item of items) {
           const li = document.createElement('li');
-          li.innerHTML = `<div class="date">${item.date}</div><strong>${item.title}</strong><div class="excerpt">${item.excerpt}</div>`;
+          const dateEl = document.createElement('div');
+          dateEl.className = 'date';
+          dateEl.textContent = String(item.date || '');
+          const titleEl = document.createElement('strong');
+          titleEl.textContent = String(item.title || '');
+          const excerptEl = document.createElement('div');
+          excerptEl.className = 'excerpt';
+          excerptEl.textContent = String(item.excerpt || '');
+          li.append(dateEl, titleEl, excerptEl);
           postsEl.appendChild(li);
         }
       }
@@ -51,6 +68,11 @@
         const url = (feedInput.value || '').trim();
         if (!url) {
           badgeEl.textContent = 'Modalità Demo Offline';
+          renderPosts(FALLBACK_POSTS);
+          return;
+        }
+        if (!isValidHttpUrl(url)) {
+          badgeEl.textContent = 'URL non valido (richiesto http/https)';
           renderPosts(FALLBACK_POSTS);
           return;
         }
@@ -74,7 +96,12 @@
       }
 
       document.getElementById('saveBtn').addEventListener('click', async () => {
-        await sdk?.storage.set('wp.endpoint', feedInput.value.trim());
+        const cleanUrl = feedInput.value.trim();
+        if (cleanUrl && !isValidHttpUrl(cleanUrl)) {
+          badgeEl.textContent = 'URL non valido (richiesto http/https)';
+          return;
+        }
+        await sdk?.storage.set('wp.endpoint', cleanUrl);
         await loadFeed();
       });
 

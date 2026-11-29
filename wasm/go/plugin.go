@@ -3,6 +3,7 @@
 package sdk
 
 import (
+	"fmt"
 	"sync"
 	"unsafe"
 )
@@ -18,6 +19,9 @@ func hostKVSet(keyPtr, keyLen, valPtr, valLen uint32) int32
 
 //go:wasmimport whysignage ws_emit_event
 func hostEmitEvent(namePtr, nameLen, payloadPtr, payloadLen uint32) int32
+
+//go:wasmimport whysignage ws_http_fetch
+func hostHTTPFetch(methodPtr, methodLen, urlPtr, urlLen, bodyPtr, bodyLen, outPtr, outCap uint32) int32
 
 var (
 	allocMu     sync.Mutex
@@ -37,6 +41,13 @@ func Alloc(size uint32) uint32 {
 	allocations[ptr] = buf
 	allocMu.Unlock()
 	return ptr
+}
+
+// WsMalloc aliases Alloc for hosts expecting the ws_malloc export name.
+//
+//go:wasmexport ws_malloc
+func WsMalloc(size uint32) uint32 {
+	return Alloc(size)
 }
 
 // Dealloc releases a linear-memory buffer previously allocated with Alloc.
@@ -148,4 +159,46 @@ func EmitEvent(name, payloadJSON string) int32 {
 		pPtr = uint32(uintptr(unsafe.Pointer(&pb[0])))
 	}
 	return hostEmitEvent(nPtr, uint32(len(nb)), pPtr, uint32(len(pb)))
+}
+
+// HTTPFetch performs a host-mediated HTTP GET or POST request, growing the output buffer on -2 truncation.
+func HTTPFetch(method, targetURL, body string) (string, error) {
+	if method == "" {
+		method = "GET"
+	}
+	mb := []byte(method)
+	ub := []byte(targetURL)
+	if len(ub) == 0 {
+		return "", fmt.Errorf("empty URL")
+	}
+	bb := []byte(body)
+	var bPtr uint32
+	if len(bb) > 0 {
+		bPtr = uint32(uintptr(unsafe.Pointer(&bb[0])))
+	}
+	sizes := append([]int(nil), KVBufferSizes...)
+	sizes = append(sizes, 1<<20)
+	for _, capSize := range sizes {
+		buf := make([]byte, capSize)
+		n := hostHTTPFetch(
+			uint32(uintptr(unsafe.Pointer(&mb[0]))),
+			uint32(len(mb)),
+			uint32(uintptr(unsafe.Pointer(&ub[0]))),
+			uint32(len(ub)),
+			bPtr,
+			uint32(len(bb)),
+			uint32(uintptr(unsafe.Pointer(&buf[0]))),
+			uint32(len(buf)),
+		)
+		if n >= 0 {
+			if int(n) > len(buf) {
+				n = int32(len(buf))
+			}
+			return string(buf[:n]), nil
+		}
+		if n != -2 {
+			return "", fmt.Errorf("ws_http_fetch failed with code %d", n)
+		}
+	}
+	return "", fmt.Errorf("ws_http_fetch response exceeded maximum buffer size")
 }

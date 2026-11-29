@@ -69,16 +69,20 @@
         const filtered = DEFAULT_POIS.filter((p) =>
           (!pmrOnly || p.accessible) && (!q || p.name.toLowerCase().includes(q) || p.floor.toLowerCase().includes(q))
         );
-        poiGrid.innerHTML = '';
+        poiGrid.replaceChildren();
         for (const poi of filtered) {
           const card = document.createElement('div');
           card.className = 'card';
-          card.innerHTML = `<strong>${poi.name}</strong><span class="meta">${poi.floor} • ${poi.accessible ? 'Accessibile PMR' : 'Solo scale'}</span>`;
+          const title = document.createElement('strong');
+          title.textContent = poi.name;
+          const meta = document.createElement('span');
+          meta.className = 'meta';
+          meta.textContent = `${poi.floor} • ${poi.accessible ? 'Accessibile PMR' : 'Solo scale'}`;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.textContent = 'Calcola percorso';
           btn.onclick = () => openDest(poi.id);
-          card.appendChild(btn);
+          card.append(title, meta, btn);
           poiGrid.appendChild(card);
         }
       }

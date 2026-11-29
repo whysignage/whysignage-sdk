@@ -15,13 +15,21 @@
     <input id="msg" type="text" value="WhySignage — Open-Source Multi-Zone Digital Signage" />
     <button id="save">Salva Configurazione</button>
     <script>
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin || !event.data) return;
+        if (event.data.type === 'whysignage:load_config' && event.data.config && typeof event.data.config.message === 'string') {
+          document.getElementById('msg').value = event.data.config.message;
+        }
+      });
       document.getElementById('save').addEventListener('click', () => {
         const value = document.getElementById('msg').value;
         window.parent.postMessage({
-          source: 'whysignage-plugin-config',
-          pluginId: 'com.whysignage.hello-ticker',
+          type: 'whysignage:save_config',
+          plugin_id: 'com.whysignage.hello-ticker',
+          nonce: qNonce,
           config: { message: value }
-        }, '*');
+        }, window.location.origin);
       });
     </script>
   </body>

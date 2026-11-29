@@ -4,7 +4,9 @@ import {
   BridgeMessage,
   BridgeTransport,
   HardwareSensorPayload,
+  HttpFetchOptions,
   Permission,
+  VideowallSyncStatusPayload,
   VoiceIntentPayload,
   WhySignageContext,
   WhySignageError,
@@ -296,6 +298,66 @@ export class WhySignageClient {
         ambient_lux: typeof clean.ambient_lux === 'number' ? clean.ambient_lux : undefined,
       });
       return this.dispatch('sensors.read', 'sensors.read', clean, uri);
+    },
+  };
+
+  readonly http = {
+    fetch: async (url: string, opts: HttpFetchOptions = {}): Promise<unknown> => {
+      this.assertPermission('network.http');
+      const trimmed = url.trim();
+      let parsed: URL;
+      try {
+        parsed = new URL(trimmed);
+      } catch {
+        throw new WhySignageError('invalid_url', `Invalid HTTP URL: ${url}`);
+      }
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new WhySignageError(
+          'invalid_url',
+          `Unsupported URL protocol "${parsed.protocol}" (expected http: or https:)`
+        );
+      }
+      const method = (opts.method ?? 'GET').toUpperCase();
+      const payload: Record<string, unknown> = {
+        url: parsed.toString(),
+        method,
+      };
+      if (opts.headers) {
+        payload.headers = opts.headers;
+      }
+      if (opts.body !== undefined) {
+        payload.body = opts.body;
+      }
+      const uri = encodeDeeplink('network/http', {
+        url: parsed.toString(),
+        method,
+      });
+      return this.dispatch('network.http', 'network.http', payload, uri);
+    },
+  };
+
+  readonly videowall = {
+    syncStatus: (status: VideowallSyncStatusPayload = {}): Promise<unknown> => {
+      const payload: Record<string, unknown> = {
+        device_id: this.context.deviceId,
+        zone_id: this.context.zoneId,
+        occurred_at_utc: new Date().toISOString(),
+      };
+      if (status.groupId !== undefined) {
+        payload.group_id = status.groupId;
+      }
+      if (status.role !== undefined) {
+        payload.role = status.role;
+      }
+      if (typeof status.driftMs === 'number') {
+        payload.drift_ms = status.driftMs;
+      }
+      const uri = encodeDeeplink('videowall/sync', {
+        device: this.context.deviceId,
+        group: status.groupId,
+        role: status.role,
+      });
+      return this.dispatch('videowall.sync', 'videowall.sync', payload, uri);
     },
   };
 }

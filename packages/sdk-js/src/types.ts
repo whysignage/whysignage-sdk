@@ -61,6 +61,18 @@ export interface WhySignageInitOptions {
   timeoutMs?: number;
 }
 
+export interface HttpFetchOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+export interface VideowallSyncStatusPayload {
+  groupId?: string;
+  role?: 'master' | 'slave';
+  driftMs?: number;
+}
+
 export class WhySignageError extends Error {
   readonly code: string;
 
