@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+
 import { DefaultBridgeTransport, encodeDeeplink } from './bridge';
 import {
   AnonymousAudiencePayload,
