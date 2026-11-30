@@ -22,6 +22,7 @@ jobs:
           npm run typecheck
           npm run build
           npm test
+      - run: node scripts/package-plugins.mjs --verify
 
   wasm-go:
     runs-on: ubuntu-latest

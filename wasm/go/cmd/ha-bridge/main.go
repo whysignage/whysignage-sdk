@@ -87,28 +87,59 @@ func handleEvent(payload string) int32 {
 		stringField(data, "ha_url", "webhook_url"),
 		kvString("ha.ha_url", "ha_url", "ha_webhook_url"),
 	)
-	if targetURL == "" {
+	broker := firstNonEmpty(
+		stringField(data, "broker", "mqtt_broker"),
+		kvString("ha.broker", "broker"),
+	)
+
+	if targetURL == "" && broker == "" {
 		sdk.EmitEvent("ha.state.synced", `{"ok":true,"forwarded":false}`)
 		return 0
 	}
 
-	token := firstNonEmpty(
-		stringField(data, "token", "ha_token"),
-		kvString("ha.token", "ha_token", "token"),
-	)
-	headers := map[string]string{
-		"Content-Type": "application/json",
-	}
-	if token != "" {
-		headers["Authorization"] = "Bearer " + token
+	if targetURL != "" {
+		token := firstNonEmpty(
+			stringField(data, "token", "ha_token"),
+			kvString("ha.token", "ha_token", "token"),
+		)
+		headers := map[string]string{
+			"Content-Type": "application/json",
+		}
+		if token != "" {
+			headers["Authorization"] = "Bearer " + token
+		}
+
+		resp, err := sdk.HTTPFetchWithHeaders("POST", targetURL, headers, payload)
+		if err != nil {
+			sdk.Log(sdk.LogError, "home-assistant http fetch error: "+err.Error())
+			return -1
+		}
+		sdk.KVSet("last_response", resp)
 	}
 
-	resp, err := sdk.HTTPFetchWithHeaders("POST", targetURL, headers, payload)
-	if err != nil {
-		sdk.Log(sdk.LogError, "home-assistant http fetch error: "+err.Error())
-		return -1
+	if broker != "" {
+		discoveryPrefix := firstNonEmpty(
+			stringField(data, "discovery_prefix"),
+			kvString("ha.discovery_prefix", "discovery_prefix"),
+			"homeassistant",
+		)
+		entityID := firstNonEmpty(
+			stringField(data, "entity_id"),
+			kvString("ha.entity_id"),
+			"whysignage",
+		)
+		topic := firstNonEmpty(
+			stringField(data, "topic", "topic_filter", "topicFilter"),
+			kvString("ha.topic_filter"),
+			discoveryPrefix+"/media_player/"+entityID+"/state",
+		)
+		if rc := sdk.MQTTPublish(broker, topic, payload); rc != 0 {
+			sdk.Log(sdk.LogError, "home-assistant mqtt publish failed")
+			return -1
+		}
+		sdk.KVSet("last_mqtt_topic", topic)
 	}
-	sdk.KVSet("last_response", resp)
+
 	sdk.EmitEvent("ha.state.synced", `{"ok":true,"forwarded":true}`)
 	return 0
 }

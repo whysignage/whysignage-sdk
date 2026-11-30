@@ -4,6 +4,8 @@ package main
 
 import (
 	"encoding/json"
+	"net/url"
+	"path"
 	"strings"
 
 	sdk "github.com/whysignage/whysignage-sdk/wasm/go"
@@ -114,11 +116,51 @@ func handleEvent(payload string) int32 {
 	if parseErr != nil {
 		hrefs = nil
 	}
+
+	ingestedCount := 0
+	ingestMediaURL := func(rawCandidate string) {
+		trimmed := strings.TrimSpace(rawCandidate)
+		if trimmed == "" || strings.HasSuffix(trimmed, "/") {
+			return
+		}
+		lower := strings.ToLower(trimmed)
+		isMedia := false
+		for _, ext := range []string{".mp4", ".webm", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf", ".mp3", ".wav"} {
+			if strings.HasSuffix(lower, ext) {
+				isMedia = true
+				break
+			}
+		}
+		if !isMedia {
+			return
+		}
+		resolved := trimmed
+		if baseU, errB := url.Parse(syncURL); errB == nil {
+			if refU, errR := url.Parse(trimmed); errR == nil {
+				resolved = baseU.ResolveReference(refU).String()
+			}
+		}
+		title := path.Base(trimmed)
+		if rc := sdk.IngestMedia(resolved, title); rc == 0 {
+			ingestedCount++
+		} else {
+			sdk.Log(sdk.LogWarn, "nextcloud media ingest skipped for "+resolved)
+		}
+	}
+
+	if explicitURL := stringField(data, "ingest_url"); explicitURL != "" {
+		ingestMediaURL(explicitURL)
+	}
+	for _, href := range hrefs {
+		ingestMediaURL(href)
+	}
+
 	filesJSON, _ := json.Marshal(map[string]any{
-		"ok":          true,
-		"fetched":     true,
-		"files_count": len(hrefs),
-		"files":       hrefs,
+		"ok":             true,
+		"fetched":        true,
+		"files_count":    len(hrefs),
+		"ingested_count": ingestedCount,
+		"files":          hrefs,
 	})
 	sdk.KVSet("last_sync_files", string(filesJSON))
 	sdk.EmitEvent("nextcloud.sync.completed", string(filesJSON))

@@ -28,9 +28,12 @@ const ALL_PERMISSIONS: Permission[] = [
   'network.http',
   'locale.set',
   'sensors.read',
+  'sensors.emit',
   'ai.vision.anonymous',
   'ai.voice.local',
   'videowall.sync',
+  'mqtt.publish',
+  'media.ingest',
 ];
 
 function createMessageId(): string {
@@ -41,7 +44,7 @@ function createMessageId(): string {
 }
 
 export class WhySignageClient {
-  readonly version = '2.26.0';
+  readonly version = '2.28.0';
   readonly __initialized = true;
 
   private context: WhySignageContext = {
@@ -188,6 +191,35 @@ export class WhySignageClient {
   readonly storage = {
     get: async (key: string): Promise<string | null> => {
       this.assertPermission('storage.kv');
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        const res = await this.transport.sendRequest('storage.get', { key }, createMessageId());
+        if (typeof res === 'string') {
+          this.localKv.set(key, res);
+          return res;
+        }
+        if (typeof res === 'number' || typeof res === 'boolean') {
+          const s = String(res);
+          this.localKv.set(key, s);
+          return s;
+        }
+        if (res === null || res === undefined) {
+          this.localKv.delete(key);
+          return null;
+        }
+        if (typeof res === 'object' && 'value' in (res as Record<string, unknown>)) {
+          const val = (res as { value?: unknown }).value;
+          if (val === null || val === undefined) {
+            this.localKv.delete(key);
+            return null;
+          }
+          const s = String(val);
+          this.localKv.set(key, s);
+          return s;
+        }
+      }
       const memVal = this.localKv.get(key);
       if (memVal !== undefined) return memVal;
       if (typeof window !== 'undefined') {
@@ -213,6 +245,13 @@ export class WhySignageClient {
           // Ignore storage quota/sandbox errors.
         }
       }
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        await this.transport.sendRequest('storage.set', { key, value }, createMessageId());
+        return;
+      }
       const uri = encodeDeeplink('storage/set', { key, value });
       try {
         await this.dispatch('storage.kv', 'storage.set', { key, value }, uri);
@@ -232,6 +271,13 @@ export class WhySignageClient {
           // Ignore storage quota/sandbox errors.
         }
       }
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        await this.transport.sendRequest('storage.remove', { key }, createMessageId());
+        return;
+      }
       const uri = encodeDeeplink('storage/remove', { key });
       try {
         await this.dispatch('storage.kv', 'kv.remove', { key }, uri);
@@ -242,6 +288,39 @@ export class WhySignageClient {
       }
     },
     delete: async (key: string): Promise<void> => this.storage.remove(key),
+    list: async (): Promise<string[]> => {
+      this.assertPermission('storage.kv');
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        const res = await this.transport.sendRequest('storage.list', {}, createMessageId());
+        if (Array.isArray(res)) {
+          return res.map((k) => String(k));
+        }
+        if (
+          res &&
+          typeof res === 'object' &&
+          Array.isArray((res as { keys?: unknown }).keys)
+        ) {
+          return ((res as { keys: unknown[] }).keys).map((k) => String(k));
+        }
+      }
+      const keys = new Set<string>(this.localKv.keys());
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try {
+          for (let i = 0; i < window.localStorage.length; i++) {
+            const k = window.localStorage.key(i);
+            if (k && k.startsWith('whysignage_kv:')) {
+              keys.add(k.slice('whysignage_kv:'.length));
+            }
+          }
+        } catch {
+          // Ignore storage access restrictions.
+        }
+      }
+      return Array.from(keys).sort();
+    },
     clear: async (): Promise<void> => {
       this.assertPermission('storage.kv');
       this.localKv.clear();
@@ -260,6 +339,13 @@ export class WhySignageClient {
         } catch {
           // Ignore storage quota/sandbox errors.
         }
+      }
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        await this.transport.sendRequest('storage.clear', {}, createMessageId());
+        return;
       }
       const uri = encodeDeeplink('storage/clear', {});
       try {
@@ -325,6 +411,16 @@ export class WhySignageClient {
       });
       return this.dispatch('ai.vision.anonymous', 'ai.vision.anonymous', clean, uri);
     },
+    reportPresence: (
+      occupancyCount: number,
+      dwellMsAvg = 0,
+      extra?: { zoneId?: string }
+    ): Promise<unknown> =>
+      this.ai.reportAnonymousAudience({
+        occupancyCount,
+        dwellMsAvg,
+        zoneId: extra?.zoneId,
+      }),
     emitVoiceIntent: (payload: VoiceIntentPayload): Promise<unknown> => {
       const clean = {
         device_id: this.context.deviceId,
@@ -403,6 +499,12 @@ export class WhySignageClient {
       if (opts.body !== undefined) {
         payload.body = opts.body;
       }
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        return this.transport.sendRequest('http.fetch', payload, createMessageId());
+      }
       const uri = encodeDeeplink('network/http', {
         url: parsed.toString(),
         method,
@@ -411,8 +513,25 @@ export class WhySignageClient {
     },
   };
 
+  readonly network = {
+    http: (opts: {
+      url: string;
+      method?: HttpFetchOptions['method'];
+      headers?: Record<string, string>;
+      body?: string;
+    }): Promise<unknown> => this.http.fetch(opts.url, opts),
+  };
+
   readonly videowall = {
-    syncStatus: (status: VideowallSyncStatusPayload = {}): Promise<unknown> => {
+    syncStatus: async (status: VideowallSyncStatusPayload = {}): Promise<unknown> => {
+      this.assertPermission('videowall.sync');
+      if (
+        Object.keys(status).length === 0 &&
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        return this.transport.sendRequest('videowall.syncStatus', {}, createMessageId());
+      }
       const payload: Record<string, unknown> = {
         device_id: this.context.deviceId,
         zone_id: this.context.zoneId,

@@ -12,9 +12,26 @@ var (
 	stubKV            = map[string]string{}
 	stubLogs          []string
 	stubEvents        []string
-	stubHTTPHandler   func(method, targetURL, body string) (string, error)
-	stubHTTPExHandler func(method, targetURL string, headers map[string]string, body string) (string, error)
+	stubHTTPHandler        func(method, targetURL, body string) (string, error)
+	stubHTTPExHandler      func(method, targetURL string, headers map[string]string, body string) (string, error)
+	stubMQTTHandler        func(brokerAddr, topic, payload string) int32
+	stubMediaIngestHandler func(sourceURL, title string) int32
+	stubMQTTMessages       []StubMQTTMessage
+	stubMediaIngests       []StubMediaIngest
 )
+
+// StubMQTTMessage records a stubbed MQTT publish invocation in host unit tests.
+type StubMQTTMessage struct {
+	Broker  string
+	Topic   string
+	Payload string
+}
+
+// StubMediaIngest records a stubbed media ingestion invocation in host unit tests.
+type StubMediaIngest struct {
+	URL   string
+	Title string
+}
 
 // Log records a log entry in non-wasm host tests.
 func Log(_ LogLevel, msg string) {
@@ -103,4 +120,73 @@ func HTTPFetchWithHeaders(method, targetURL string, headers map[string]string, b
 		return baseFn(method, targetURL, body)
 	}
 	return "", errors.New("no stub HTTP handler configured")
+}
+
+// SetStubMQTTHandler configures a mock handler for MQTTPublish in non-wasm host tests.
+func SetStubMQTTHandler(fn func(brokerAddr, topic, payload string) int32) {
+	stubMu.Lock()
+	defer stubMu.Unlock()
+	stubMQTTHandler = fn
+}
+
+// MQTTPublish records an MQTT publish and delegates to any configured non-wasm test stub handler.
+func MQTTPublish(brokerAddr, topic, payload string) int32 {
+	if brokerAddr == "" || topic == "" {
+		return -1
+	}
+	stubMu.Lock()
+	fn := stubMQTTHandler
+	stubMQTTMessages = append(stubMQTTMessages, StubMQTTMessage{
+		Broker:  brokerAddr,
+		Topic:   topic,
+		Payload: payload,
+	})
+	stubMu.Unlock()
+	if fn != nil {
+		return fn(brokerAddr, topic, payload)
+	}
+	return 0
+}
+
+// StubMQTTMessages returns a copy of stubbed MQTT messages recorded during tests.
+func StubMQTTMessages() []StubMQTTMessage {
+	stubMu.Lock()
+	defer stubMu.Unlock()
+	out := make([]StubMQTTMessage, len(stubMQTTMessages))
+	copy(out, stubMQTTMessages)
+	return out
+}
+
+// SetStubMediaIngestHandler configures a mock handler for IngestMedia in non-wasm host tests.
+func SetStubMediaIngestHandler(fn func(sourceURL, title string) int32) {
+	stubMu.Lock()
+	defer stubMu.Unlock()
+	stubMediaIngestHandler = fn
+}
+
+// IngestMedia records a media ingest request and delegates to any configured non-wasm test stub handler.
+func IngestMedia(sourceURL, title string) int32 {
+	if sourceURL == "" {
+		return -1
+	}
+	stubMu.Lock()
+	fn := stubMediaIngestHandler
+	stubMediaIngests = append(stubMediaIngests, StubMediaIngest{
+		URL:   sourceURL,
+		Title: title,
+	})
+	stubMu.Unlock()
+	if fn != nil {
+		return fn(sourceURL, title)
+	}
+	return 0
+}
+
+// StubMediaIngests returns a copy of stubbed media ingestion calls recorded during tests.
+func StubMediaIngests() []StubMediaIngest {
+	stubMu.Lock()
+	defer stubMu.Unlock()
+	out := make([]StubMediaIngest, len(stubMediaIngests))
+	copy(out, stubMediaIngests)
+	return out
 }

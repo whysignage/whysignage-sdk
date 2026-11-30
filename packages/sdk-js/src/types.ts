@@ -8,9 +8,12 @@ export type Permission =
   | 'network.http'
   | 'locale.set'
   | 'sensors.read'
+  | 'sensors.emit'
   | 'ai.vision.anonymous'
   | 'ai.voice.local'
-  | 'videowall.sync';
+  | 'videowall.sync'
+  | 'mqtt.publish'
+  | 'media.ingest';
 
 export interface AnonymousAudiencePayload {
   zoneId?: string;

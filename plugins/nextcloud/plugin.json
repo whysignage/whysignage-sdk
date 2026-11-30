@@ -1,17 +1,17 @@
 {
   "id": "com.whysignage.nextcloud",
   "name": "Nextcloud WebDAV Folder Sync",
-  "version": "1.0.0",
+  "version": "2.28.0",
   "description": "Sincronizzazione automatica media da cartelle condivise Nextcloud/WebDAV verso la libreria CAS del server.",
   "author": "WhySignage Team",
   "license": "MIT",
   "min_core_version": "0.3.0",
   "categories": ["integrations", "utilities"],
-  "permissions": ["network.http", "storage.kv", "events.emit"],
+  "permissions": ["network.http", "storage.kv", "events.emit", "media.ingest"],
   "layers": {
     "backend_wasm": {
       "entrypoint": "backend/nextcloud_sync.wasm",
-      "sha256": "b3a48c5308d85e799ae6f471d7ab7c585e870fa401e76fd34724f7749ac65848",
+      "sha256": "6d5fbe3c795fa62f61f697f42c7e065345754b9022755dc8757f21cdd77884c8",
       "memory_limit_mb": 64
     },
     "dashboard_ui": {

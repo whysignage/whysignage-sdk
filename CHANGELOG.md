@@ -1,5 +1,11 @@
 # Changelog — WhySignage Plugin SDK
 
+## v2.28.0 (2026-11-30)
+- Estesa `@whysignage/sdk` a `2.28.0`: RPC nativo `WhySignageBridge` su `storage.*` (`get`, `set`, `remove`, `list`, `clear`), `http.fetch`, `network.http`, `ai.reportPresence`, query live `videowall.syncStatus()` e permessi `mqtt.publish`, `media.ingest`, `sensors.emit`.
+- Estesa ABI Go WebAssembly e WIT con gli import host `ws_mqtt_publish` (`MQTTPublish`) e `ws_ingest_media` (`IngestMedia`), integrati in `ha-bridge` e `nextcloud-sync` e ricompilati i rispettivi `.wasm`.
+- Sostituiti i widget AI stub con stima locale camera/canvas GDPR-safe (`ai-audience-counter`) ed endpoint locale Whisper/Ollama RFC1918/loopback (`ai-voice-kiosk`).
+- Aggiornati `schemas/plugin.schema.json`, `schemas/manifest.schema.json`, tutti i `plugin.json` ufficiali e `scripts/package-plugins.mjs` con firma Ed25519 per singolo `plugin.json` dentro ogni `.zip`.
+
 ## v1.6.0 (2026-11-26)
 - Versione `@whysignage/sdk` aggiornata a `1.6.0` in allineamento al rilascio `v1.6.0` di WhySignage Core e Player (server SNTP integrato e OTA A/B end-to-end).
 

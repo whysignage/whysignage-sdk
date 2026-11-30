@@ -27,6 +27,12 @@ func hostHTTPFetch(methodPtr, methodLen, urlPtr, urlLen, bodyPtr, bodyLen, outPt
 //go:wasmimport whysignage ws_http_fetch_ex
 func hostHTTPFetchEx(methodPtr, methodLen, urlPtr, urlLen, hdrPtr, hdrLen, bodyPtr, bodyLen, outPtr, outCap uint32) int32
 
+//go:wasmimport whysignage ws_mqtt_publish
+func hostMQTTPublish(brokerPtr, brokerLen, topicPtr, topicLen, payloadPtr, payloadLen uint32) int32
+
+//go:wasmimport whysignage ws_ingest_media
+func hostIngestMedia(urlPtr, urlLen, titlePtr, titleLen uint32) int32
+
 var (
 	allocMu     sync.Mutex
 	allocations = make(map[uint32][]byte)
@@ -260,4 +266,45 @@ func HTTPFetchWithHeaders(method, targetURL string, headers map[string]string, b
 		}
 	}
 	return "", fmt.Errorf("ws_http_fetch_ex response exceeded maximum buffer size")
+}
+
+// MQTTPublish publishes a message to an MQTT broker through the WhySignage WASM host sandbox.
+func MQTTPublish(brokerAddr, topic, payload string) int32 {
+	bb := []byte(brokerAddr)
+	tb := []byte(topic)
+	pb := []byte(payload)
+	if len(bb) == 0 || len(tb) == 0 {
+		return -1
+	}
+	var pPtr uint32
+	if len(pb) > 0 {
+		pPtr = uint32(uintptr(unsafe.Pointer(&pb[0])))
+	}
+	return hostMQTTPublish(
+		uint32(uintptr(unsafe.Pointer(&bb[0]))),
+		uint32(len(bb)),
+		uint32(uintptr(unsafe.Pointer(&tb[0]))),
+		uint32(len(tb)),
+		pPtr,
+		uint32(len(pb)),
+	)
+}
+
+// IngestMedia asks the WhySignage host to ingest a remote media URL into the workspace CAS storage.
+func IngestMedia(sourceURL, title string) int32 {
+	ub := []byte(sourceURL)
+	if len(ub) == 0 {
+		return -1
+	}
+	tb := []byte(title)
+	var tPtr uint32
+	if len(tb) > 0 {
+		tPtr = uint32(uintptr(unsafe.Pointer(&tb[0])))
+	}
+	return hostIngestMedia(
+		uint32(uintptr(unsafe.Pointer(&ub[0]))),
+		uint32(len(ub)),
+		tPtr,
+		uint32(len(tb)),
+	)
 }

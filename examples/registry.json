@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "generated_at_utc": "2026-11-29T16:14:51.985Z",
+  "generated_at_utc": "2026-11-30T08:12:24.837Z",
   "plugins": [
     {
       "id": "com.whysignage.ai-audience-counter",
       "name": "AI Edge Anonymous Audience & Dwell Counter",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Conteggio anonimo presenze e dwell-time GDPR-safe tramite ONNX Runtime / OpenCV locale senza salvataggio di immagini o dati biometrici.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -13,12 +13,12 @@
         "ai-edge"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/ai-audience-counter-1.0.0.zip",
-      "zip_sha256": "bc42516e6399b554fb7aa0eb7a1c09f239c1375bfbe7cd9d3a0a9ec8e035ca3d",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/ai-audience-counter-2.28.0.zip",
+      "zip_sha256": "b5a2a4443ee76cd6f29237d959d8f983419c6fd96984a9374c9c9129853b4054",
       "manifest": {
         "id": "com.whysignage.ai-audience-counter",
         "name": "AI Edge Anonymous Audience & Dwell Counter",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Conteggio anonimo presenze e dwell-time GDPR-safe tramite ONNX Runtime / OpenCV locale senza salvataggio di immagini o dati biometrici.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -39,15 +39,20 @@
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.4.0"
+            "sdk_version": "2.28.0"
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "yaLX2ifULrD1k2kOJYb4nfTpXXNR3YaTrJtY/8/yGsc5OKG0Z8l5zaOXXMl9RSxn+8tnAK8mV+YhVmHukUfyDw=="
         }
       }
     },
     {
       "id": "com.whysignage.ai-voice-kiosk",
       "name": "Local AI Voice Assistant (Whisper / Ollama)",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Assistente vocale offline sul totem basato su Whisper/Ollama locale per comandi Wayfinder, cambio lingua e ricerca POI senza invio audio in cloud.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -56,12 +61,12 @@
         "widgets"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/ai-voice-kiosk-1.0.0.zip",
-      "zip_sha256": "4a5820af785c8532ac54a372c7a61b7a277ae892c41646d27bda4d18464619a2",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/ai-voice-kiosk-2.28.0.zip",
+      "zip_sha256": "e0d6bb5bcff8de798bb7abb5b747609a7448184a6a78b89b5ffadd37fba759fc",
       "manifest": {
         "id": "com.whysignage.ai-voice-kiosk",
         "name": "Local AI Voice Assistant (Whisper / Ollama)",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Assistente vocale offline sul totem basato su Whisper/Ollama locale per comandi Wayfinder, cambio lingua e ricerca POI senza invio audio in cloud.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -74,21 +79,28 @@
           "ai.voice.local",
           "wayfinder.open",
           "events.emit",
-          "locale.set"
+          "locale.set",
+          "storage.kv",
+          "playlist.switch"
         ],
         "layers": {
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.4.0"
+            "sdk_version": "2.28.0"
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "8WcK+6j76iePnw4BRc3uVFFy1cc6ZZo/X7Rg+BpyqjTzH4FZ8JavmJm1nodD3awuDF2Zr31FbqgwrTgidgMiBw=="
         }
       }
     },
     {
       "id": "com.whysignage.caldav",
       "name": "CalDAV / ICS Meeting Room Display",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Tabellone sale riunioni ed eventi da calendari CalDAV/ICS (Nextcloud, SOGo, Radicale) con stato libero/occupato.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -97,12 +109,12 @@
         "widgets"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/caldav-1.0.0.zip",
-      "zip_sha256": "81222da06ae9c6f602335360b8007f04d5682b1d6a7e5c06e6595f5c3f1bfe0d",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/caldav-2.28.0.zip",
+      "zip_sha256": "95b710da362c208e2b3e224183b2fe858f672644b418be07044b153b7cc68168",
       "manifest": {
         "id": "com.whysignage.caldav",
         "name": "CalDAV / ICS Meeting Room Display",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Tabellone sale riunioni ed eventi da calendari CalDAV/ICS (Nextcloud, SOGo, Radicale) con stato libero/occupato.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -121,19 +133,24 @@
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.3.0"
+            "sdk_version": "2.28.0"
           },
           "dashboard_ui": {
             "entrypoint": "dashboard/index.html",
             "height_px": 420
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "oBaMT2IEnCiiuY2nlullqud5CuqAhdtR9xdpe6cAEYt2EFk9mZUzhaTgm1gNjVXg5Uer/PA6AdbeJodxb1iBAw=="
         }
       }
     },
     {
       "id": "com.whysignage.grafana",
       "name": "Grafana Live KPI Kiosk Embed",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Incorpora dashboard Grafana kiosk-mode con autenticazione token lato server e refresh controllato.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -142,12 +159,12 @@
         "widgets"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/grafana-1.0.0.zip",
-      "zip_sha256": "8ed0e4f0133ebfbf286e84b7d49d14fc3f7a9f552c7b89f55f21374f3c35b532",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/grafana-2.28.0.zip",
+      "zip_sha256": "ead9bf37e46f269538108bc3dc0faeb0a0394ba97e6cd2f8034561f8e17ae093",
       "manifest": {
         "id": "com.whysignage.grafana",
         "name": "Grafana Live KPI Kiosk Embed",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Incorpora dashboard Grafana kiosk-mode con autenticazione token lato server e refresh controllato.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -165,19 +182,24 @@
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.3.0"
+            "sdk_version": "2.28.0"
           },
           "dashboard_ui": {
             "entrypoint": "dashboard/index.html",
             "height_px": 420
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "g59sl/a/4RmGzSPBlV3HrQ25XVyMkeXcRxMbznMY/N8VNY91+f0t4+pnYEFkq3b36517f6PtU2n9EwSxXYUeBQ=="
         }
       }
     },
     {
       "id": "com.whysignage.hello-ticker",
       "name": "Hello Ticker",
-      "version": "0.1.0",
+      "version": "2.28.0",
       "description": "Widget ticker scorrevole dimostrativo per verificare i tre livelli del Plugin SDK WhySignage.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -185,12 +207,12 @@
         "widgets"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/hello-ticker-0.1.0.zip",
-      "zip_sha256": "5481369a839ac451ffaef904b28fe88826686acf6d305b2cf5cf450d549ea119",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/hello-ticker-2.28.0.zip",
+      "zip_sha256": "4ab13294cf52a52688f03da8e7aec248527c9556b4e0c5bd675d45b7de9f28bb",
       "manifest": {
         "id": "com.whysignage.hello-ticker",
         "name": "Hello Ticker",
-        "version": "0.1.0",
+        "version": "2.28.0",
         "description": "Widget ticker scorrevole dimostrativo per verificare i tre livelli del Plugin SDK WhySignage.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -215,15 +237,20 @@
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.1.0"
+            "sdk_version": "2.28.0"
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "7AUbg++oWsDgVJ9GR4GwxSUtldA7u55j71vc0j2Z3hlveqRjrOjhOMBqNQtAl++jqLScvgKU9x0ap2+e5hZIDg=="
         }
       }
     },
     {
       "id": "com.whysignage.home-assistant",
       "name": "Home Assistant MQTT Auto-Discovery",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Espone ogni player WhySignage su MQTT con Auto-Discovery Home Assistant (stato, luminosita, screenshot, switch HDMI e alert).",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -232,12 +259,12 @@
         "utilities"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/home-assistant-1.0.0.zip",
-      "zip_sha256": "ff50ad4709fc0124406f34ef61d27b22daa07e5245cb218596b0c69236ec8511",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/home-assistant-2.28.0.zip",
+      "zip_sha256": "5cf8dc81c5a8f311b28764731488a3b45c6045689cecea4ae23ed376986558e9",
       "manifest": {
         "id": "com.whysignage.home-assistant",
         "name": "Home Assistant MQTT Auto-Discovery",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Espone ogni player WhySignage su MQTT con Auto-Discovery Home Assistant (stato, luminosita, screenshot, switch HDMI e alert).",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -250,25 +277,31 @@
           "network.http",
           "events.emit",
           "playlist.switch",
-          "storage.kv"
+          "storage.kv",
+          "mqtt.publish"
         ],
         "layers": {
           "backend_wasm": {
             "entrypoint": "backend/ha_bridge.wasm",
-            "sha256": "219c3ec7e23b7972be5ee2942d7766c7c42d79a148c58d30eafcebdc1cd53a8c",
+            "sha256": "b10a7776bcfe133a781d47bef7b3853abfcb7f6eff3962c93371c2a96b71079b",
             "memory_limit_mb": 64
           },
           "dashboard_ui": {
             "entrypoint": "dashboard/index.html",
             "height_px": 480
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "PgKjDOEAJhcepK6WKn1dNtvM2MhLRP7J5LYhYpYmhT9zuJqD6JV0mmYs2nfMYPtdu/xMLdR5tr01qC+LJQM9Dw=="
         }
       }
     },
     {
       "id": "com.whysignage.n8n",
       "name": "n8n & Node-RED Webhook Triggers",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Trigger bidirectional HMAC-SHA256 con protezione replay per workflow n8n e Node-RED (cambio playlist, alert, eventi touch).",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -277,12 +310,12 @@
         "utilities"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/n8n-1.0.0.zip",
-      "zip_sha256": "5a9a6e1c845895b0f1a3799756d0582716203f717fcbcad081b75f0323d341f7",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/n8n-2.28.0.zip",
+      "zip_sha256": "203ef5f0d7a41710ba540a719f20c8b1fa9a3a753858673e25db2df6c7e458d2",
       "manifest": {
         "id": "com.whysignage.n8n",
         "name": "n8n & Node-RED Webhook Triggers",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Trigger bidirectional HMAC-SHA256 con protezione replay per workflow n8n e Node-RED (cambio playlist, alert, eventi touch).",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -301,20 +334,25 @@
         "layers": {
           "backend_wasm": {
             "entrypoint": "backend/n8n_trigger.wasm",
-            "sha256": "977970052f6bfba4df7f6c9fd068e5c07eb07a74a66ce7b03bada724cd525941",
+            "sha256": "b4920d842903bd7883fb4ed7a0706734e05e0e62b52b27e4fa85305168a424fd",
             "memory_limit_mb": 64
           },
           "dashboard_ui": {
             "entrypoint": "dashboard/index.html",
             "height_px": 420
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "WtQUCHNpAnSX7RkWZ5W5wYzIlaOVEjoDgWohROUwB6K+O1/5r/LR0kQPzuvdgtw1xdVq8/RQrWFrGyfEm30WBA=="
         }
       }
     },
     {
       "id": "com.whysignage.nextcloud",
       "name": "Nextcloud WebDAV Folder Sync",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Sincronizzazione automatica media da cartelle condivise Nextcloud/WebDAV verso la libreria CAS del server.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -323,12 +361,12 @@
         "utilities"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/nextcloud-1.0.0.zip",
-      "zip_sha256": "3903e9ff07b3efaf525c532dd4974e450d54e1e7fb9288e46d490b1162bce580",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/nextcloud-2.28.0.zip",
+      "zip_sha256": "ebed91599feb15b5cac7c5c64977de3d2c97002e892882653a63ad07abaa903b",
       "manifest": {
         "id": "com.whysignage.nextcloud",
         "name": "Nextcloud WebDAV Folder Sync",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Sincronizzazione automatica media da cartelle condivise Nextcloud/WebDAV verso la libreria CAS del server.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -340,25 +378,31 @@
         "permissions": [
           "network.http",
           "storage.kv",
-          "events.emit"
+          "events.emit",
+          "media.ingest"
         ],
         "layers": {
           "backend_wasm": {
             "entrypoint": "backend/nextcloud_sync.wasm",
-            "sha256": "b3a48c5308d85e799ae6f471d7ab7c585e870fa401e76fd34724f7749ac65848",
+            "sha256": "6d5fbe3c795fa62f61f697f42c7e065345754b9022755dc8757f21cdd77884c8",
             "memory_limit_mb": 64
           },
           "dashboard_ui": {
             "entrypoint": "dashboard/index.html",
             "height_px": 420
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "dmBRCJStIjc597sNCVgw/4hX75w4XSfKoIMZOyN6xKrYnVw8XZqdZEI6LLDh6VvNJg2jcnw8xrb+24aeJyrMBg=="
         }
       }
     },
     {
       "id": "com.whysignage.wayfinder",
       "name": "Wayfinder Multi-Floor & Mobile QR",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Mappa interattiva multi-piano con calcolo percorso A*, filtro accessibilita PMR/ascensori e handoff QR verso PWA mobile.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -367,12 +411,12 @@
         "widgets"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/wayfinder-1.0.0.zip",
-      "zip_sha256": "6341b8057328ab6730c3d98a38c8ee05b02b89bf13d72506eb65e3cb5b2653ac",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/wayfinder-2.28.0.zip",
+      "zip_sha256": "5f657e69b107a332a021c8c0946429761c6169d4be34e3b9ed81fb686ff2badb",
       "manifest": {
         "id": "com.whysignage.wayfinder",
         "name": "Wayfinder Multi-Floor & Mobile QR",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Mappa interattiva multi-piano con calcolo percorso A*, filtro accessibilita PMR/ascensori e handoff QR verso PWA mobile.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -395,15 +439,20 @@
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.3.0"
+            "sdk_version": "2.28.0"
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "lo6biiaN1DjNDBKrV3udeZG2EE0VELzqlhbWG3IJ7AsDKiPWQ+YEBQ97TS5279790IBiaH06abmm0UsQp14cDg=="
         }
       }
     },
     {
       "id": "com.whysignage.wordpress",
       "name": "WordPress REST Headlines & Events",
-      "version": "1.0.0",
+      "version": "2.28.0",
       "description": "Importa articoli, avvisi ed eventi da WordPress REST API (/wp-json/wp/v2) con cache locale offline.",
       "author": "WhySignage Team",
       "license": "MIT",
@@ -412,12 +461,12 @@
         "widgets"
       ],
       "verified_official": true,
-      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/wordpress-1.0.0.zip",
-      "zip_sha256": "61418cb4c73ab43b189263bf16b5994da8b5682adc3506a6ef0d0bc3b2b8ca81",
+      "download_url": "https://github.com/whysignage/whysignage-sdk/releases/latest/download/wordpress-2.28.0.zip",
+      "zip_sha256": "b52b33cfc976f8218b930249586c2f697b500531ae928d9f79d783fa885a6a3d",
       "manifest": {
         "id": "com.whysignage.wordpress",
         "name": "WordPress REST Headlines & Events",
-        "version": "1.0.0",
+        "version": "2.28.0",
         "description": "Importa articoli, avvisi ed eventi da WordPress REST API (/wp-json/wp/v2) con cache locale offline.",
         "author": "WhySignage Team",
         "license": "MIT",
@@ -435,8 +484,13 @@
           "client_widget": {
             "entrypoint": "widget/index.html",
             "offline_bundle": true,
-            "sdk_version": "0.3.0"
+            "sdk_version": "2.28.0"
           }
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
+          "signature_b64": "er74bWuMajqVVhSXVbu9FLtRmTMQgrc05+rolfUnD8e6VB9kk393e17LgUrovRWU+ZFfpl1cSTy328yJwutrAg=="
         }
       }
     }

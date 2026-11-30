@@ -42,7 +42,7 @@ describe('v2.26.0 SDK parity, dashboard config bridges, schemas, and real WASM p
 
     try {
       const client = new WhySignageClient();
-      expect(client.version).toBe('2.26.0');
+      expect(client.version).toBe('2.28.0');
       await client.kv.set('k1', 'v1');
       expect(await client.storage.get('k1')).toBe('v1');
       await client.kv.remove('k1');

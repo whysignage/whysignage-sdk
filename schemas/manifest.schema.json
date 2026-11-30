@@ -70,7 +70,13 @@
               "owner_role_id": { "type": "string" },
               "approval_policy": { "type": "string", "enum": ["none", "single", "quorum", "unanimous"] },
               "inactivity_timeout_sec": { "type": "integer", "minimum": 0 },
-              "return_template_id": { "type": "string" }
+              "return_template_id": { "type": "string" },
+              "fit": { "type": "string" },
+              "display_fit": { "type": "string" },
+              "border_radius": { "type": "number", "minimum": 0 },
+              "border_width": { "type": "number", "minimum": 0 },
+              "border_color": { "type": "string" },
+              "opacity": { "type": "number", "minimum": 0, "maximum": 1 }
             }
           }
         }
@@ -245,7 +251,12 @@
           "daily_start_hhmm": { "type": "string" },
           "daily_end_hhmm": { "type": "string" },
           "priority": { "type": "integer", "minimum": 1, "maximum": 5 },
-          "enabled": { "type": "boolean" }
+          "enabled": { "type": "boolean" },
+          "target_device_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "target_tag_expr": { "type": "string" }
         }
       }
     },

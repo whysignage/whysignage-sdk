@@ -30,6 +30,20 @@ if (!fs.existsSync(sdkBundlePath)) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 
+let privKey;
+let pubKey;
+const envPriv = process.env.REGISTRY_ED25519_PRIVATE_KEY_PEM;
+if (envPriv && envPriv.trim()) {
+  privKey = crypto.createPrivateKey(envPriv);
+  pubKey = crypto.createPublicKey(privKey);
+} else {
+  const kp = crypto.generateKeyPairSync('ed25519');
+  privKey = kp.privateKey;
+  pubKey = kp.publicKey;
+}
+const spkiDer = pubKey.export({ type: 'spki', format: 'der' });
+const rawPub = spkiDer.subarray(spkiDer.length - 32);
+
 function copyDirRecursive(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
@@ -102,6 +116,17 @@ try {
       fs.copyFileSync(sdkBundlePath, path.join(targetLayerDir, 'whysignage-sdk.iife.js'));
     }
 
+    const unsignedManifest = { ...manifest };
+    delete unsignedManifest.signature;
+    const canonicalManifest = Buffer.from(JSON.stringify(unsignedManifest), 'utf8');
+    const pluginSig = crypto.sign(null, canonicalManifest, privKey);
+    manifest.signature = {
+      algorithm: 'ed25519',
+      public_key_b64: rawPub.toString('base64'),
+      signature_b64: pluginSig.toString('base64'),
+    };
+    fs.writeFileSync(path.join(stageDir, 'plugin.json'), JSON.stringify(manifest, null, 2));
+
     const zipName = `${slug}-${manifest.version}.zip`;
     const zipPath = path.join(outDir, zipName);
     if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
@@ -148,20 +173,6 @@ const registryJsonPath = path.join(outDir, 'registry.json');
 const registryRaw = Buffer.from(JSON.stringify(doc, null, 2), 'utf8');
 fs.writeFileSync(registryJsonPath, registryRaw);
 
-let privKey;
-let pubKey;
-const envPriv = process.env.REGISTRY_ED25519_PRIVATE_KEY_PEM;
-if (envPriv && envPriv.trim()) {
-  privKey = crypto.createPrivateKey(envPriv);
-  pubKey = crypto.createPublicKey(privKey);
-} else {
-  const kp = crypto.generateKeyPairSync('ed25519');
-  privKey = kp.privateKey;
-  pubKey = kp.publicKey;
-}
-
-const spkiDer = pubKey.export({ type: 'spki', format: 'der' });
-const rawPub = spkiDer.subarray(spkiDer.length - 32);
 const sig = crypto.sign(null, registryRaw, privKey);
 
 const envelope = {
@@ -180,6 +191,24 @@ if (verifyMode) {
     const actualSha = crypto.createHash('sha256').update(fs.readFileSync(zipFile)).digest('hex');
     if (actualSha !== item.zip_sha256) {
       throw new Error(`Zip SHA-256 mismatch for ${item.id}`);
+    }
+    const zippedManifestRaw = execFileSync('unzip', ['-p', zipFile, 'plugin.json'], {
+      encoding: 'utf8',
+    });
+    const zippedManifest = JSON.parse(zippedManifestRaw);
+    if (zippedManifest.signature?.algorithm !== 'ed25519' || !zippedManifest.signature?.signature_b64) {
+      throw new Error(`Missing Ed25519 signature inside ${path.basename(zipFile)} plugin.json`);
+    }
+    const unsigned = { ...zippedManifest };
+    delete unsigned.signature;
+    const pluginSigValid = crypto.verify(
+      null,
+      Buffer.from(JSON.stringify(unsigned), 'utf8'),
+      pubKey,
+      Buffer.from(zippedManifest.signature.signature_b64, 'base64')
+    );
+    if (!pluginSigValid) {
+      throw new Error(`Ed25519 plugin.json signature verification failed for ${item.id}`);
     }
   }
   const ok = crypto.verify(

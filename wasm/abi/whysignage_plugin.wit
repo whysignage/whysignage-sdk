@@ -13,6 +13,8 @@ interface host {
   kv-set: func(key: string, value: string) -> result<_, string>;
   emit-event: func(name: string, payload-json: string) -> result<_, string>;
   http-fetch: func(method: string, url: string, body: string) -> result<string, string>;
+  mqtt-publish: func(broker: string, topic: string, payload: string) -> result<_, string>;
+  ingest-media: func(url: string, title: string) -> result<_, string>;
 }
 
 world guest {

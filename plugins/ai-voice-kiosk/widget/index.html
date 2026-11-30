@@ -11,59 +11,176 @@
       input{flex:1;min-width:160px}
       button{background:#6d28d9;border-color:#6d28d9;color:#ffffff;font-weight:600;cursor:pointer}
       button.alt{background:#0369a1;border-color:#0369a1;color:#ffffff}
+      label{font-size:11px;color:#94a3b8;display:block;margin-bottom:4px}
     </style>
   </head>
   <body>
     <h3>Local AI Voice Assistant (Whisper / Ollama)</h3>
+    <div>
+      <label for="endpointInput">Endpoint Whisper / Ollama Locale (solo loopback o IP LAN RFC1918)</label>
+      <div class="row" style="margin-top:0">
+        <input id="endpointInput" value="http://127.0.0.1:8088/transcribe" placeholder="http://127.0.0.1:8088/transcribe" />
+        <button id="saveEndpointBtn" type="button" class="alt">Salva Endpoint Locale</button>
+      </div>
+    </div>
     <div class="row">
       <input id="intentInput" placeholder="Es. wayfinder:reception oppure locale:en" value="wayfinder:bldg-hq" />
-      <button id="micBtn" type="button" class="alt">Ascolto Vocale Locale</button>
+      <button id="micBtn" type="button" class="alt">Registra Audio Locale</button>
       <button id="sendBtn" type="button">Esegui Comando</button>
     </div>
     <div class="row">
       <button type="button" onclick="quickIntent('wayfinder:reception')">Sala Reception</button>
       <button type="button" onclick="quickIntent('locale:en')">Switch English</button>
       <button type="button" onclick="quickIntent('locale:it')">Passa a Italiano</button>
+      <button type="button" onclick="quickIntent('playlist:default')">Playlist Default</button>
     </div>
     <div id="status" style="font-size:12px;color:#c4b5fd;margin-top:8px"></div>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const endpointInput = document.getElementById('endpointInput');
       const intentInput = document.getElementById('intentInput');
+      const micBtn = document.getElementById('micBtn');
       const statusEl = document.getElementById('status');
+
+      let activeRecorder = null;
+      let activeStream = null;
+
+      function isLocalOnlyEndpoint(rawUrl) {
+        try {
+          const parsed = new URL((rawUrl || '').trim());
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+          const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+          if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return true;
+          const parts = host.split('.').map((n) => Number(n));
+          if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+            return false;
+          }
+          if (parts[0] === 10) return true;
+          if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+          if (parts[0] === 192 && parts[1] === 168) return true;
+          return false;
+        } catch {
+          return false;
+        }
+      }
 
       async function quickIntent(rawIntent) {
         const intent = (rawIntent || '').trim();
         if (!intent) return;
         intentInput.value = intent;
-        await sdk?.ai.emitVoiceIntent({ intent });
+        await sdk?.ai?.emitVoiceIntent({ intent });
         if (intent.startsWith('wayfinder:')) {
-          await sdk?.wayfinder.open(intent.slice('wayfinder:'.length));
+          await sdk?.wayfinder?.open(intent.slice('wayfinder:'.length));
         } else if (intent.startsWith('locale:')) {
-          await sdk?.locale.set(intent.slice('locale:'.length));
+          await sdk?.locale?.set(intent.slice('locale:'.length));
+        } else if (intent.startsWith('playlist:')) {
+          await sdk?.playlist?.switch(intent.slice('playlist:'.length));
         }
-        await sdk?.events.emit('ai.voice.intent_dispatched', { intent });
+        await sdk?.events?.emit('ai.voice.intent_dispatched', { intent });
         statusEl.textContent = `Intent eseguito localmente: ${intent}`;
       }
 
-      document.getElementById('sendBtn').addEventListener('click', () => quickIntent(intentInput.value));
-      document.getElementById('micBtn').addEventListener('click', () => {
-        const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!Rec) {
-          statusEl.textContent = 'Web Speech non disponibile: usa i pulsanti o inserisci il comando locale.';
+      async function mapTextViaLocalOllama(text, baseEndpoint) {
+        const parsed = new URL(baseEndpoint);
+        const prompt = `Convert user kiosk command into one intent token (wayfinder:<poi> | locale:<code> | playlist:<id>): "${text}"`;
+        const resp = await fetch(`${parsed.origin}/api/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model: 'llama3.2:1b', prompt, stream: false }),
+        });
+        if (!resp.ok) return text;
+        const data = await resp.json();
+        return String(data?.response || text).trim().split(/\s+/)[0] || text;
+      }
+
+      async function transcribeAudioLocally(blob) {
+        const endpoint = endpointInput.value.trim();
+        if (!isLocalOnlyEndpoint(endpoint)) {
+          statusEl.textContent = 'Bloccato: consentiti solo endpoint locali (localhost / 127.0.0.1 / LAN RFC1918).';
           return;
         }
-        const rec = new Rec();
-        rec.lang = 'it-IT';
-        rec.onresult = (ev) => {
-          const transcript = ev.results?.[0]?.[0]?.transcript || '';
-          if (transcript) quickIntent(transcript);
-        };
-        rec.start();
-        statusEl.textContent = 'Ascolto locale attivo...';
+        try {
+          const fd = new FormData();
+          fd.append('file', blob, 'kiosk-audio.webm');
+          const resp = await fetch(endpoint, { method: 'POST', body: fd });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const data = await resp.json();
+          const rawText = String(data?.intent || data?.text || '').trim();
+          if (!rawText) {
+            statusEl.textContent = 'Nessun comando riconosciuto localmente; usa i pulsanti touch.';
+            return;
+          }
+          const resolved = rawText.includes(':')
+            ? rawText
+            : await mapTextViaLocalOllama(rawText, endpoint).catch(() => rawText);
+          await quickIntent(resolved);
+        } catch (err) {
+          statusEl.textContent = `Whisper/Ollama locale non raggiungibile (${err?.message || 'offline'}): usa i pulsanti touch.`;
+        }
+      }
+
+      document.getElementById('saveEndpointBtn').addEventListener('click', async () => {
+        const val = endpointInput.value.trim();
+        if (!isLocalOnlyEndpoint(val)) {
+          statusEl.textContent = 'Endpoint rifiutato: usa localhost, 127.0.0.1 o IP LAN RFC1918.';
+          return;
+        }
+        await sdk?.storage?.set('ai.voice.local_endpoint', val);
+        statusEl.textContent = `Endpoint locale salvato: ${val}`;
       });
 
-      sdk?.init({ permissions: ['ai.voice.local', 'wayfinder.open', 'events.emit', 'locale.set'] });
+      document.getElementById('sendBtn').addEventListener('click', () => quickIntent(intentInput.value));
+
+      micBtn.addEventListener('click', async () => {
+        if (activeRecorder && activeRecorder.state === 'recording') {
+          activeRecorder.stop();
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+          statusEl.textContent = 'Microfono o MediaRecorder non disponibile: usa i pulsanti touch.';
+          return;
+        }
+        const endpoint = endpointInput.value.trim();
+        if (!isLocalOnlyEndpoint(endpoint)) {
+          statusEl.textContent = 'Configura un endpoint locale (localhost / LAN) prima della registrazione.';
+          return;
+        }
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          const chunks = [];
+          const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+          activeRecorder = mime ? new MediaRecorder(activeStream, { mimeType: mime }) : new MediaRecorder(activeStream);
+          activeRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+          activeRecorder.onstop = async () => {
+            for (const track of activeStream?.getTracks() || []) track.stop();
+            activeStream = null;
+            micBtn.textContent = 'Registra Audio Locale';
+            const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+            statusEl.textContent = 'Invio audio al servizio Whisper/Ollama locale...';
+            await transcribeAudioLocally(blob);
+          };
+          activeRecorder.start();
+          micBtn.textContent = 'Termina Registrazione';
+          statusEl.textContent = 'Registrazione audio locale in corso (premi per inviare)...';
+        } catch (err) {
+          statusEl.textContent = `Microfono non disponibile (${err?.message || 'permesso negato'}): usa i pulsanti touch.`;
+        }
+      });
+
+      (async () => {
+        sdk?.init({
+          permissions: ['ai.voice.local', 'wayfinder.open', 'events.emit', 'locale.set', 'storage.kv', 'playlist.switch'],
+        });
+        const saved = await sdk?.storage?.get('ai.voice.local_endpoint');
+        if (saved && isLocalOnlyEndpoint(saved)) {
+          endpointInput.value = saved;
+        }
+      })();
     </script>
   </body>
 </html>
