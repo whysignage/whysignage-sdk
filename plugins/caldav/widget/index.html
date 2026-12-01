@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CalDAV Meeting Room Display</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 20px; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; transition: background .25s ease; }
+      body.free { background: #064e3b; }
+      body.busy { background: #7f1d1d; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      h1 { margin: 10px 0 6px; font-size: 28px; }
+      .sub { margin: 0 0 10px; color: #e2e8f0; font-size: 14px; }
+      .agenda { margin: 12px 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+      .agenda li { background: rgba(0, 0, 0, .28); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+      .cfg { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+      input, button { border-radius: 8px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .35); color: #ffffff; padding: 8px 12px; font-size: 13px; }
+      input:first-of-type { min-width: 140px; }
+      input#icsInput { flex: 1; min-width: 180px; }
+      button { background: #ffffff; color: #0f172a; font-weight: 700; cursor: pointer; }
+      input:focus-visible, button:focus-visible { outline: 2px solid #f8fafc; outline-offset: 2px; }
+    </style>
+  </head>
+  <body class="free">
+    <main>
+      <div class="top">
+        <strong id="roomName">Sala Riunioni Alpha</strong>
+        <span id="clock">--:--</span>
+      </div>
+      <h1 id="room-status">SALA DISPONIBILE</h1>
+      <p id="next-event" class="sub">Nessuna riunione imminente</p>
+      <ul id="agenda" class="agenda" aria-label="Prossimi eventi"></ul>
+      <div class="cfg">
+        <input id="roomInput" aria-label="Nome sala" placeholder="Nome sala" />
+        <input id="icsInput" aria-label="URL Feed ICS" placeholder="https://nextcloud.local/remote.php/dav/.../calendar.ics" />
+        <button id="bookBtn" type="button">Prenota Ad-Hoc (30m)</button>
+      </div>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const clockEl = document.getElementById('clock');
+      const statusEl = document.getElementById('room-status');
+      const nextEl = document.getElementById('next-event');
+      const agendaEl = document.getElementById('agenda');
+      const roomEl = document.getElementById('roomName');
+      const roomInput = document.getElementById('roomInput');
+      const icsInput = document.getElementById('icsInput');
+      const bookBtn = document.getElementById('bookBtn');
+      let busyUntil = 0;
+      let parsedEvents = [];
+      let refreshTimer = null;
+
+      function parseIcsDate(rawVal) {
+        if (!rawVal) return null;
+        const clean = String(rawVal).trim().split(':').pop() || '';
+        const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/.exec(clean);
+        if (!m) return null;
+        const yr = Number(m[1]);
+        const mo = Number(m[2]) - 1;
+        const dy = Number(m[3]);
+        const hr = Number(m[4] || 0);
+        const mn = Number(m[5] || 0);
+        const sc = Number(m[6] || 0);
+        if (m[7] === 'Z') {
+          return Date.UTC(yr, mo, dy, hr, mn, sc);
+        }
+        return new Date(yr, mo, dy, hr, mn, sc).getTime();
+      }
+
+      function parseIcsEvents(icsText) {
+        if (!icsText || typeof icsText !== 'string') return [];
+        const unfolded = icsText.replace(/\r?\n[ \t]/g, '');
+        const lines = unfolded.split(/\r?\n/);
+        const events = [];
+        let cur = null;
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (line === 'BEGIN:VEVENT') {
+            cur = { summary: 'Riunione', startMs: 0, endMs: 0 };
+          } else if (line === 'END:VEVENT' && cur) {
+            if (cur.startMs > 0) {
+              if (!cur.endMs || cur.endMs <= cur.startMs) {
+                cur.endMs = cur.startMs + 30 * 60 * 1000;
+              }
+              events.push(cur);
+            }
+            cur = null;
+          } else if (cur) {
+            const colonIdx = line.indexOf(':');
+            if (colonIdx <= 0) continue;
+            const key = line.slice(0, colonIdx).split(';')[0].toUpperCase();
+            const val = line.slice(colonIdx + 1);
+            if (key === 'DTSTART') cur.startMs = parseIcsDate(val) || 0;
+            else if (key === 'DTEND') cur.endMs = parseIcsDate(val) || 0;
+            else if (key === 'SUMMARY') cur.summary = val.trim() || 'Riunione';
+          }
+        }
+        return events.sort((a, b) => a.startMs - b.startMs);
+      }
+
+      function isValidHttpUrl(raw) {
+        try {
+          const parsed = new URL(raw);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      }
+
+      async function syncIcsFeed() {
+        const rawIcs = icsInput.value.trim();
+        if (!rawIcs || !isValidHttpUrl(rawIcs)) return;
+        try {
+          let body = '';
+          if (sdk?.http?.fetch) {
+            const res = await sdk.http.fetch(rawIcs, { method: 'GET' });
+            if (typeof res === 'string') body = res;
+            else if (res && typeof res.body === 'string') body = res.body;
+          }
+          if (!body && typeof fetch === 'function') {
+            const resp = await fetch(rawIcs);
+            if (resp.ok) body = await resp.text();
+          }
+          if (body && body.includes('BEGIN:VEVENT')) {
+            parsedEvents = parseIcsEvents(body);
+          }
+        } catch (_) {
+          // Retain cached events when feed is unreachable offline
+        }
+        updateView();
+      }
+
+      function updateView() {
+        const now = Date.now();
+        clockEl.textContent = new Date(now).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        const currentEv = parsedEvents.find((ev) => ev.startMs <= now && ev.endMs > now);
+        const nextEv = parsedEvents.find((ev) => ev.startMs > now);
+        const adHocBusy = now < busyUntil;
+
+        agendaEl.replaceChildren();
+        for (const ev of parsedEvents.filter((e) => e.endMs > now).slice(0, 3)) {
+          const li = document.createElement('li');
+          const t0 = new Date(ev.startMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          const t1 = new Date(ev.endMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          li.textContent = `${t0}-${t1} • ${ev.summary}`;
+          agendaEl.appendChild(li);
+        }
+
+        if (adHocBusy || currentEv) {
+          document.body.className = 'busy';
+          statusEl.textContent = 'SALA OCCUPATA';
+          const endMs = adHocBusy ? busyUntil : currentEv.endMs;
+          const label = currentEv ? currentEv.summary : 'Prenotazione locale';
+          nextEl.textContent = `${label} • fino alle ${new Date(endMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
+          bookBtn.textContent = adHocBusy ? 'Libera Sala' : 'Estendi Ad-Hoc (30m)';
+        } else {
+          document.body.className = 'free';
+          statusEl.textContent = 'SALA DISPONIBILE';
+          if (nextEv) {
+            const startStr = new Date(nextEv.startMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            nextEl.textContent = `Prossima: ${nextEv.summary} alle ${startStr}`;
+          } else {
+            nextEl.textContent = 'Nessuna riunione imminente';
+          }
+          bookBtn.textContent = 'Prenota Ad-Hoc (30m)';
+        }
+      }
+
+      bookBtn.addEventListener('click', async () => {
+        const rawIcs = icsInput.value.trim();
+        if (rawIcs && !isValidHttpUrl(rawIcs)) {
+          nextEl.textContent = 'URL CalDAV non valido (richiesto http/https)';
+          return;
+        }
+        busyUntil = Date.now() < busyUntil ? 0 : Date.now() + 30 * 60 * 1000;
+        await sdk?.storage.set('caldav.busy_until', String(busyUntil));
+        await sdk?.storage.set('caldav.room_name', roomInput.value.trim() || roomEl.textContent);
+        await sdk?.storage.set('caldav.ics_url', rawIcs);
+        await sdk?.events.emit('caldav.room.updated', { room: roomEl.textContent, busy: busyUntil > Date.now() });
+        await syncIcsFeed();
+        updateView();
+      });
+
+      roomInput.addEventListener('input', () => {
+        roomEl.textContent = roomInput.value.trim() || 'Sala Riunioni Alpha';
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        const savedRoom = await sdk?.storage.get('caldav.room_name');
+        const savedUrl = await sdk?.storage.get('caldav.ics_url');
+        const savedBusy = await sdk?.storage.get('caldav.busy_until');
+        const refreshSec = Math.max(10, Number(await sdk?.storage.get('caldav.refresh_sec')) || 60);
+        if (savedRoom) { roomInput.value = savedRoom; roomEl.textContent = savedRoom; }
+        if (savedUrl) icsInput.value = savedUrl;
+        if (savedBusy) busyUntil = Number(savedBusy) || 0;
+        updateView();
+        await syncIcsFeed();
+        setInterval(updateView, 5000);
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = setInterval(syncIcsFeed, refreshSec * 1000);
+      })();
+    </script>
+  </body>
+</html>

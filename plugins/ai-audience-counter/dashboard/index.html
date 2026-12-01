@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Audience Counter Config</title>
+    <style>
+      body{margin:0;padding:16px;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif}
+      .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+      label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#94a3b8}
+      input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:8px 10px;font-size:13px}
+      button{background:#0369a1;border-color:#0369a1;color:#ffffff;font-weight:600;cursor:pointer}
+    </style>
+  </head>
+  <body>
+    <h4>Soglie Anonime &amp; Dwell Time</h4>
+    <p style="font-size:12px;color:#94a3b8">Solo contatori numerici aggregati locali; nessuna immagine o dato biometrico memorizzato.</p>
+    <form id="aiForm" class="grid">
+      <label>Soglia Presenze <input id="threshold" type="number" min="1" value="5" required /></label>
+      <label>Dwell Minimo (sec) <input id="minDwell" type="number" min="1" value="4" required /></label>
+      <label>Playlist Target Override <input id="playlistId" placeholder="es. pl-promo-high-traffic" /></label>
+      <div style="grid-column:1/-1;display:flex;align-items:center;gap:12px">
+        <button type="submit">Salva Soglie GDPR-Safe</button>
+        <span id="msg" style="font-size:12px;color:#34d399"></span>
+      </div>
+    </form>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const threshEl = document.getElementById('threshold');
+      const dwellEl = document.getElementById('minDwell');
+      const plEl = document.getElementById('playlistId');
+      const msgEl = document.getElementById('msg');
+
+      (async () => {
+        sdk?.init({ permissions: ['ai.vision.anonymous', 'events.emit', 'storage.kv'] });
+        threshEl.value = (await sdk?.storage.get('ai.audience.threshold')) || '5';
+        dwellEl.value = (await sdk?.storage.get('ai.audience.min_dwell_sec')) || '4';
+        plEl.value = (await sdk?.storage.get('ai.audience.target_playlist')) || '';
+      })();
+
+      document.getElementById('aiForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        await sdk?.storage.set('ai.audience.threshold', threshEl.value.trim());
+        await sdk?.storage.set('ai.audience.min_dwell_sec', dwellEl.value.trim());
+        await sdk?.storage.set('ai.audience.target_playlist', plEl.value.trim());
+        await sdk?.events.emit('ai.audience.config.saved', {
+          threshold: Number(threshEl.value) || 5,
+          minDwellSec: Number(dwellEl.value) || 4,
+          targetPlaylistId: plEl.value.trim()
+        });
+        msgEl.textContent = 'Soglie AI salvate.';
+      });
+    </script>
+  </body>
+</html>

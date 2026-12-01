@@ -1,0 +1,28 @@
+{
+  "name": "@whysignage/sdk",
+  "version": "2.28.0",
+  "description": "WhySignage Store-Safe client widget SDK (whysignage-sdk.js)",
+  "type": "module",
+  "main": "./dist/whysignage-sdk.cjs",
+  "module": "./dist/whysignage-sdk.esm.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/whysignage-sdk.esm.js",
+      "require": "./dist/whysignage-sdk.cjs"
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs && tsc --emitDeclarationOnly",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.5"
+  }
+}

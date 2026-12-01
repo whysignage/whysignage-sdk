@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grafana KPI Embed Widget</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #020617; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; height: 100vh; box-sizing: border-box; }
+      .bar { display: flex; gap: 8px; margin-bottom: 12px; }
+      input, button { border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; padding: 8px 12px; font-size: 13px; }
+      input { flex: 1; }
+      input#refreshInput { flex: 0 0 90px; }
+      button { background: #c2410c; border-color: #c2410c; color: #ffffff; font-weight: 600; cursor: pointer; }
+      input:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+      .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .kpi { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 14px; }
+      .val { font-size: 26px; font-weight: 700; color: #38bdf8; margin-top: 6px; }
+      iframe { flex: 1; width: 100%; border: 1px solid #1e293b; border-radius: 10px; background: #0f172a; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="bar">
+        <input id="dashUrl" aria-label="URL Dashboard Grafana o Auth Proxy" placeholder="https://grafana.local/d/kiosk-id?kiosk o /api/v1/device/auth-proxy/..." />
+        <input id="refreshInput" type="number" min="0" value="30" aria-label="Intervallo refresh in secondi" title="Refresh (s)" />
+        <button id="applyBtn" type="button">Applica Dashboard</button>
+      </div>
+      <div id="fallbackCards" class="kpis">
+        <div class="kpi"><div>Uptime Flotta</div><div class="val">99.94%</div></div>
+        <div class="kpi"><div>Latenza Sync NTP</div><div class="val">1.8 ms</div></div>
+        <div class="kpi"><div>Cache Hit Offline</div><div class="val">100%</div></div>
+      </div>
+      <iframe id="frame" title="Grafana Kiosk" class="hidden"></iframe>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const urlEl = document.getElementById('dashUrl');
+      const refreshEl = document.getElementById('refreshInput');
+      const frameEl = document.getElementById('frame');
+      const cardsEl = document.getElementById('fallbackCards');
+      let refreshTimer = null;
+
+      function parseSafeGrafanaTarget(rawUrl) {
+        const clean = (rawUrl || '').trim();
+        if (!clean) return null;
+        if (clean.startsWith('/api/v1/device/auth-proxy/') || clean.startsWith('/auth-proxy/')) {
+          return clean;
+        }
+        try {
+          const parsed = new URL(clean);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function scheduleAutoRefresh(safeTarget, refreshSec) {
+        if (refreshTimer) {
+          clearInterval(refreshTimer);
+          refreshTimer = null;
+        }
+        if (!safeTarget || refreshSec <= 0) return;
+        refreshTimer = setInterval(() => {
+          const sep = safeTarget.includes('?') ? '&' : '?';
+          frameEl.src = `${safeTarget}${sep}_ws_ts=${Date.now()}`;
+        }, refreshSec * 1000);
+      }
+
+      function applyView(rawUrl, refreshSec) {
+        const safeTarget = parseSafeGrafanaTarget(rawUrl);
+        if (safeTarget) {
+          frameEl.src = safeTarget;
+          frameEl.classList.remove('hidden');
+          cardsEl.classList.add('hidden');
+          scheduleAutoRefresh(safeTarget, refreshSec);
+        } else {
+          frameEl.src = 'about:blank';
+          frameEl.classList.add('hidden');
+          cardsEl.classList.remove('hidden');
+          scheduleAutoRefresh(null, 0);
+        }
+      }
+
+      document.getElementById('applyBtn').addEventListener('click', async () => {
+        const val = urlEl.value.trim();
+        const refreshSec = Math.max(0, Number(refreshEl.value) || 0);
+        const safeTarget = parseSafeGrafanaTarget(val);
+        if (val && !safeTarget) {
+          applyView('', 0);
+          return;
+        }
+        await sdk?.storage.set('grafana.kiosk_url', safeTarget || '');
+        await sdk?.storage.set('grafana.refresh_sec', String(refreshSec));
+        applyView(safeTarget || '', refreshSec);
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set'] });
+        const proxyPath = await sdk?.storage.get('grafana.auth_proxy_path');
+        const savedUrl = await sdk?.storage.get('grafana.kiosk_url');
+        const savedRefresh = Math.max(0, Number(await sdk?.storage.get('grafana.refresh_sec')) || 30);
+        const target = (proxyPath && proxyPath.trim()) || (savedUrl && savedUrl.trim()) || '';
+        if (target) urlEl.value = target;
+        refreshEl.value = String(savedRefresh);
+        applyView(target, savedRefresh);
+      })();
+    </script>
+  </body>
+</html>

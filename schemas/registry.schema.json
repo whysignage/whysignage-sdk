@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whysignage.com/schemas/registry.schema.json",
+  "title": "WhySignage Plugin Store Registry",
+  "description": "Canonical catalog document and Ed25519 signed envelope matching whysignage-core/pkg/plugin/registry.go.",
+  "oneOf": [
+    { "$ref": "#/$defs/RegistryDocument" },
+    { "$ref": "#/$defs/SignedRegistryEnvelope" }
+  ],
+  "$defs": {
+    "RegistryDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "generated_at_utc", "plugins"],
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "generated_at_utc": { "type": "string", "format": "date-time" },
+        "plugins": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name",
+              "version",
+              "description",
+              "author",
+              "license",
+              "verified_official",
+              "download_url",
+              "zip_sha256",
+              "manifest"
+            ],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$" },
+              "name": { "type": "string", "minLength": 2 },
+              "version": { "type": "string" },
+              "description": { "type": "string" },
+              "author": { "type": "string" },
+              "license": { "type": "string" },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["widgets", "wayfinder", "integrations", "ai-edge", "utilities"]
+                }
+              },
+              "verified_official": { "type": "boolean" },
+              "changelog": { "type": "string" },
+              "download_url": { "type": "string" },
+              "zip_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "signature_b64": { "type": "string" },
+              "manifest": { "type": "object" }
+            }
+          }
+        }
+      }
+    },
+    "SignedRegistryEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registry_bytes_b64", "signature_b64", "publisher_public_key_b64"],
+      "properties": {
+        "registry_bytes_b64": { "type": "string", "minLength": 4 },
+        "signature_b64": { "type": "string", "minLength": 40 },
+        "publisher_public_key_b64": { "type": "string", "minLength": 40 }
+      }
+    }
+  }
+}

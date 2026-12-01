@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WhySignage Wayfinder Widget</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      .hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+      h1 { margin: 0; font-size: 18px; }
+      .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      input, select, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 8px 12px; font-size: 14px; }
+      input { flex: 1; min-width: 160px; }
+      button { background: #0369a1; border-color: #0369a1; color: #ffffff; font-weight: 600; cursor: pointer; }
+      button.alt { background: #1e293b; border-color: #475569; color: #f8fafc; }
+      button.alt[aria-pressed="true"] { background: #0f766e; border-color: #0d9488; color: #ffffff; }
+      input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+      .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+      .meta { font-size: 12px; color: #cbd5e1; }
+      .status { margin-top: 10px; font-size: 12px; color: #38bdf8; min-height: 16px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="hdr">
+        <h1 id="title">Wayfinder Multi-Piano &amp; Mobile QR</h1>
+        <select id="locale" aria-label="Lingua">
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="pt-PT">Português (PT)</option>
+          <option value="pt-BR">Português (BR)</option>
+          <option value="pl">Polski</option>
+          <option value="ru">Русский</option>
+          <option value="zh">中文</option>
+          <option value="hi">हिन्दी</option>
+          <option value="ja">日本語</option>
+          <option value="ar">العربية</option>
+          <option value="he">עברית</option>
+        </select>
+      </div>
+      <div class="controls">
+        <input id="search" type="search" aria-label="Cerca destinazione" placeholder="Cerca sala, reception, ascensore..." />
+        <button id="pmrBtn" type="button" class="alt" aria-pressed="false">Percorso PMR</button>
+        <button id="openAllBtn" type="button">Apri Mappa Completa</button>
+      </div>
+      <div id="poiGrid" class="grid"></div>
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const DEFAULT_POIS = [
+        { id: 'reception', name: 'Reception Centrale', floor: 'Piano 0', accessible: true },
+        { id: 'sala-conferenze', name: 'Sala Conferenze A', floor: 'Piano 1', accessible: true },
+        { id: 'cafeteria', name: 'Area Ristoro', floor: 'Piano 1', accessible: true },
+        { id: 'terrazza', name: 'Terrazza Panoramica', floor: 'Piano 2', accessible: false }
+      ];
+      const sdk = window.WhySignage;
+      let buildingId = 'bldg-hq';
+      let pmrOnly = false;
+      let activePois = DEFAULT_POIS;
+      const statusEl = document.getElementById('status');
+      const searchEl = document.getElementById('search');
+      const pmrBtn = document.getElementById('pmrBtn');
+      const localeEl = document.getElementById('locale');
+      const poiGrid = document.getElementById('poiGrid');
+
+      function applyDirection(lang) {
+        const rtl = lang === 'ar' || lang === 'he';
+        document.documentElement.lang = lang || 'it';
+        document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+      }
+
+      async function loadDynamicPois() {
+        try {
+          const cachedJson = await sdk?.storage.get('wayfinder.pois_json');
+          if (cachedJson) {
+            const parsed = JSON.parse(cachedJson);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              activePois = parsed;
+              return;
+            }
+          }
+          const endpoint = `/api/v1/device/wayfinder/${encodeURIComponent(buildingId)}`;
+          if (typeof fetch === 'function') {
+            const resp = await fetch(endpoint);
+            if (resp.ok) {
+              const bldg = await resp.json();
+              if (bldg && Array.isArray(bldg.pois) && bldg.pois.length > 0) {
+                const floorNames = new Map((bldg.floors || []).map((f) => [f.id, f.label || `Piano ${f.level}`]));
+                activePois = bldg.pois.map((p) => ({
+                  id: p.id,
+                  name: (p.i18n_names && p.i18n_names[localeEl.value]) || p.name,
+                  floor: floorNames.get(p.floor_id) || p.floor_id || 'Piano 0',
+                  accessible: p.accessible !== false
+                }));
+              }
+            }
+          }
+        } catch (_) {
+          // Retain DEFAULT_POIS when running fully offline
+        }
+      }
+
+      async function init() {
+        sdk?.init({ permissions: ['wayfinder.open', 'locale.set', 'events.emit', 'storage.kv'] });
+        const savedBuilding = await sdk?.storage.get('wayfinder.building_id');
+        if (savedBuilding) buildingId = savedBuilding;
+        const savedLocale = await sdk?.storage.get('wayfinder.default_locale');
+        if (savedLocale) localeEl.value = savedLocale;
+        const savedPmr = await sdk?.storage.get('wayfinder.pmr_default');
+        if (savedPmr === 'true') {
+          pmrOnly = true;
+          pmrBtn.setAttribute('aria-pressed', 'true');
+        }
+        applyDirection(localeEl.value);
+        await loadDynamicPois();
+        renderPois();
+      }
+
+      function renderPois() {
+        const q = (searchEl.value || '').trim().toLowerCase();
+        const filtered = activePois.filter((p) =>
+          (!pmrOnly || p.accessible) && (!q || String(p.name).toLowerCase().includes(q) || String(p.floor).toLowerCase().includes(q))
+        );
+        poiGrid.replaceChildren();
+        for (const poi of filtered) {
+          const card = document.createElement('div');
+          card.className = 'card';
+          const title = document.createElement('strong');
+          title.textContent = poi.name;
+          const meta = document.createElement('span');
+          meta.className = 'meta';
+          meta.textContent = `${poi.floor} • ${poi.accessible ? 'Accessibile PMR' : 'Solo scale'}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Calcola percorso';
+          btn.onclick = () => openDest(poi.id);
+          card.append(title, meta, btn);
+          poiGrid.appendChild(card);
+        }
+      }
+
+      async function openDest(destId) {
+        statusEl.textContent = `Apertura mappa ${buildingId} -> ${destId}`;
+        await sdk?.wayfinder.open(destId, { buildingId });
+        await sdk?.events.emit('wayfinder.poi.selected', { buildingId, destId, accessibleOnly: pmrOnly });
+      }
+
+      searchEl.addEventListener('input', renderPois);
+      pmrBtn.addEventListener('click', () => {
+        pmrOnly = !pmrOnly;
+        pmrBtn.setAttribute('aria-pressed', String(pmrOnly));
+        renderPois();
+      });
+      localeEl.addEventListener('change', async () => {
+        applyDirection(localeEl.value);
+        await sdk?.locale.set(localeEl.value);
+        await loadDynamicPois();
+        renderPois();
+        statusEl.textContent = `Lingua impostata: ${localeEl.value}`;
+      });
+      document.getElementById('openAllBtn').addEventListener('click', () => openDest('all'));
+      init();
+    </script>
+  </body>
+</html>

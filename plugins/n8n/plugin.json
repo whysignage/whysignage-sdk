@@ -1,0 +1,22 @@
+{
+  "id": "com.whysignage.n8n",
+  "name": "n8n & Node-RED Webhook Triggers",
+  "version": "2.28.0",
+  "description": "Trigger bidirectional HMAC-SHA256 con protezione replay per workflow n8n e Node-RED (cambio playlist, alert, eventi touch).",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.3.0",
+  "categories": ["integrations", "utilities"],
+  "permissions": ["events.emit", "playlist.switch", "template.load", "network.http", "storage.kv"],
+  "layers": {
+    "backend_wasm": {
+      "entrypoint": "backend/n8n_trigger.wasm",
+      "sha256": "b4920d842903bd7883fb4ed7a0706734e05e0e62b52b27e4fa85305168a424fd",
+      "memory_limit_mb": 64
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 420
+    }
+  }
+}

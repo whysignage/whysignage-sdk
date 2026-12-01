@@ -1,0 +1,22 @@
+{
+  "id": "com.whysignage.ai-audience-counter",
+  "name": "AI Edge Anonymous Audience & Dwell Counter",
+  "version": "2.28.0",
+  "description": "Conteggio anonimo presenze e dwell-time GDPR-safe tramite ONNX Runtime / OpenCV locale senza salvataggio di immagini o dati biometrici.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": ["ai-edge"],
+  "permissions": ["ai.vision.anonymous", "events.emit", "storage.kv"],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 480
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

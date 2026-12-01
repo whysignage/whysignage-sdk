@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whysignage.com/schemas/plugin.schema.json",
+  "title": "WhySignage Plugin Manifest",
+  "description": "Manifest descriptor for WhySignage Store-Safe plugins (backend WASM, dashboard UI, and client HTML5 widget).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version",
+    "description",
+    "author",
+    "license",
+    "min_core_version",
+    "permissions",
+    "layers"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$",
+      "description": "Reverse-DNS plugin identifier (e.g. com.whysignage.hello-ticker)."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 100
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "min_core_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["widgets", "wayfinder", "integrations", "ai-edge", "utilities"]
+      },
+      "uniqueItems": true
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "playlist.switch",
+          "template.load",
+          "zone.audio",
+          "wayfinder.open",
+          "events.emit",
+          "storage.kv",
+          "network.http",
+          "locale.set",
+          "sensors.read",
+          "sensors.emit",
+          "ai.vision.anonymous",
+          "ai.voice.local",
+          "videowall.sync",
+          "mqtt.publish",
+          "media.ingest"
+        ]
+      }
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "backend_wasm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entrypoint", "sha256", "memory_limit_mb"],
+          "properties": {
+            "entrypoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "memory_limit_mb": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 256
+            }
+          }
+        },
+        "dashboard_ui": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entrypoint", "height_px"],
+          "properties": {
+            "entrypoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "height_px": {
+              "type": "integer",
+              "minimum": 120,
+              "maximum": 2400
+            }
+          }
+        },
+        "client_widget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["entrypoint", "offline_bundle", "sdk_version"],
+          "properties": {
+            "entrypoint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "offline_bundle": {
+              "type": "boolean"
+            },
+            "sdk_version": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "public_key_b64", "signature_b64"],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "ed25519"
+        },
+        "public_key_b64": {
+          "type": "string",
+          "minLength": 40
+        },
+        "signature_b64": {
+          "type": "string",
+          "minLength": 80
+        }
+      }
+    }
+  }
+}

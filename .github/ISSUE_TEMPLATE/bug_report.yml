@@ -1,0 +1,29 @@
+name: Bug Report
+description: Report a bug in @whysignage/sdk, JSON schemas, WASM SDK, or an official plugin
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - "@whysignage/sdk (JS/TS)"
+        - WASM Guest SDK / ABI
+        - JSON Schemas
+        - Official Plugin
+        - Packaging Script
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true

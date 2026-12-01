@@ -1,0 +1,38 @@
+# Changelog — WhySignage Plugin SDK
+
+## v2.28.0 (2026-11-30)
+- Estesa `@whysignage/sdk` a `2.28.0`: RPC nativo `WhySignageBridge` su `storage.*` (`get`, `set`, `remove`, `list`, `clear`), `http.fetch`, `network.http`, `ai.reportPresence`, query live `videowall.syncStatus()` e permessi `mqtt.publish`, `media.ingest`, `sensors.emit`.
+- Estesa ABI Go WebAssembly e WIT con gli import host `ws_mqtt_publish` (`MQTTPublish`) e `ws_ingest_media` (`IngestMedia`), integrati in `ha-bridge` e `nextcloud-sync` e ricompilati i rispettivi `.wasm`.
+- Sostituiti i widget AI stub con stima locale camera/canvas GDPR-safe (`ai-audience-counter`) ed endpoint locale Whisper/Ollama RFC1918/loopback (`ai-voice-kiosk`).
+- Aggiornati `schemas/plugin.schema.json`, `schemas/manifest.schema.json`, tutti i `plugin.json` ufficiali e `scripts/package-plugins.mjs` con firma Ed25519 per singolo `plugin.json` dentro ogni `.zip`.
+
+## v1.6.0 (2026-11-26)
+- Versione `@whysignage/sdk` aggiornata a `1.6.0` in allineamento al rilascio `v1.6.0` di WhySignage Core e Player (server SNTP integrato e OTA A/B end-to-end).
+
+## v1.5.0 (2026-11-26)
+- Aggiornato `schemas/manifest.schema.json` con `bandwidth_policy` (finestre download e rate limit) e `power_schedule` (HDMI-CEC/DDC-CI wake/sleep, giorni e ingresso predefinito).
+- Versione `@whysignage/sdk` aggiornata a `1.5.0`.
+
+## v1.4.0 (2026-11-26)
+- Aggiornato `schemas/manifest.schema.json` con `extra_templates`, `template_schedules` (Template-Switching Dayparting), `playlist.items[].transition` (`fade`, `slide`, `none`) e `device_config.resolution` + `device_config.ntp_server`.
+- Versione `@whysignage/sdk` aggiornata a `1.4.0`.
+
+## v1.3.0 (2026-11-26)
+- Aggiornato `schemas/manifest.schema.json` con `device_config` (incluso `screenshot_interval_sec`, `rotation_degrees`, `master_volume`, `bandwidth_kbps`) e supporto Dayparting `schedule_rule` sugli elementi playlist.
+- Versione `@whysignage/sdk` aggiornata a `1.3.0`.
+
+## v1.2.0 (2026-11-26)
+- Aggiunto packager ufficiale [scripts/package-plugins.mjs](scripts/package-plugins.mjs) per generare pacchetti plugin `.zip` con SHA-256 e catalogo `registry.signed.json` firmato Ed25519 compatibile con `whysignage-core` (`pkg/plugin/registry.go`).
+- Aggiunta pipeline GitHub Actions [release.yml](.github/workflows/release.yml) su tag `v*` con pubblicazione automatica di bundle `.zip` e registry firmato.
+- Versione `@whysignage/sdk` aggiornata a `1.2.0`.
+
+## v1.1.0 (2026-11-26)
+- Aggiunti bundle HTML5 widget/dashboard offline-ready per tutti i 9 plugin ufficiali in `plugins/*`.
+- Generati moduli WebAssembly `.wasm` reali (`plugin_init`, `whysignage.ws_log`, `whysignage.ws_kv_set`) per `home-assistant`, `nextcloud` e `n8n` con hash SHA-256 verificati in `v11_bundles.test.ts`.
+
+## v1.0.0 (2026-11-26)
+- Release stabile v1.0.0 dell'ecosistema SDK (**MIT**).
+- Schemi JSON Draft 2020-12: `plugin.schema.json`, `manifest.schema.json`, `registry.schema.json`, `wayfinder.schema.json`, `edge-sensor-event.schema.json`.
+- Client JS/TS `@whysignage/sdk` (`whysignage-sdk.js` ESM/CJS/IIFE) con bridge `playlist`, `template`, `zone`, `wayfinder`, `events`, `storage`, `locale`, `inactivity`, `ai` (GDPR-safe) e `sensors`.
+- ABI Go WebAssembly (Wazero) sandboxata in `wasm/go`.
+- 9 manifest ufficiali in `plugins/*` (`wayfinder`, `home-assistant`, `wordpress`, `nextcloud`, `n8n`, `grafana`, `caldav`, `ai-audience-counter`, `ai-voice-kiosk`).

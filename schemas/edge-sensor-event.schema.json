@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whysignage.com/schemas/edge-sensor-event.schema.json",
+  "title": "WhySignage GDPR-Safe Edge AI & Sensor Event",
+  "description": "Strictly anonymous on-device vision, local voice intent, and hardware sensor telemetry. PII fields (face images, raw audio, names, identifiers) are forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["device_id", "sensor_kind", "occurred_at_utc"],
+  "properties": {
+    "device_id": { "type": "string", "minLength": 1 },
+    "zone_id": { "type": "string" },
+    "sensor_kind": {
+      "type": "string",
+      "enum": ["vision_anonymous", "voice_local", "proximity", "ambient"]
+    },
+    "occupancy_count": { "type": "integer", "minimum": 0 },
+    "dwell_ms_avg": { "type": "integer", "minimum": 0 },
+    "intent": { "type": "string", "maxLength": 160 },
+    "ambient_lux": { "type": "number", "minimum": 0 },
+    "proximity_cm": { "type": "number", "minimum": 0 },
+    "occurred_at_utc": { "type": "string", "format": "date-time" }
+  }
+}

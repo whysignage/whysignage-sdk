@@ -1,0 +1,22 @@
+{
+  "id": "com.whysignage.home-assistant",
+  "name": "Home Assistant MQTT Auto-Discovery",
+  "version": "2.28.0",
+  "description": "Espone ogni player WhySignage su MQTT con Auto-Discovery Home Assistant (stato, luminosita, screenshot, switch HDMI e alert).",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.3.0",
+  "categories": ["integrations", "utilities"],
+  "permissions": ["network.http", "events.emit", "playlist.switch", "storage.kv", "mqtt.publish"],
+  "layers": {
+    "backend_wasm": {
+      "entrypoint": "backend/ha_bridge.wasm",
+      "sha256": "b10a7776bcfe133a781d47bef7b3853abfcb7f6eff3962c93371c2a96b71079b",
+      "memory_limit_mb": 64
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 480
+    }
+  }
+}

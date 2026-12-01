@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Plugin Discussions
+    url: https://github.com/whysignage/whysignage-sdk/discussions
+    about: Ask SDK, WASM ABI, or plugin development questions.
+  - name: Security Vulnerability Reporting
+    url: https://github.com/whysignage/whysignage-sdk/blob/main/SECURITY.md
+    about: Never open public issues for security vulnerabilities.

@@ -1,0 +1,27 @@
+{
+  "id": "com.whysignage.hello-ticker",
+  "name": "Hello Ticker",
+  "version": "2.28.0",
+  "description": "Widget ticker scorrevole dimostrativo per verificare i tre livelli del Plugin SDK WhySignage.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.1.0",
+  "categories": ["widgets"],
+  "permissions": ["events.emit", "storage.kv"],
+  "layers": {
+    "backend_wasm": {
+      "entrypoint": "backend/plugin.wasm",
+      "sha256": "d4f24a3f7d7b32d9402b216597af86564cf06c214c35c71c172ceb27a863bcf4",
+      "memory_limit_mb": 16
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/config.html",
+      "height_px": 280
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

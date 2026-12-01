@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home Assistant MQTT &amp; REST Bridge</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 720px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      input:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+      .chk { flex-direction: row; align-items: center; gap: 8px; color: #f8fafc; padding-top: 22px; }
+      .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+      button[type="submit"] { background: #0369a1; border-color: #0369a1; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Home Assistant MQTT &amp; REST Bridge</h1>
+      <p class="sub">Collega i player WhySignage a Home Assistant tramite API REST Bearer o auto-discovery MQTT.</p>
+      <form id="haForm" class="grid">
+        <label>URL Home Assistant <input id="haUrl" type="url" placeholder="http://homeassistant.local:8123/api/webhook/whysignage" /></label>
+        <label>Long-Lived Access Token <input id="token" type="password" autocomplete="off" placeholder="eyJhbGci..." /></label>
+        <label>Broker Host:Port <input id="broker" placeholder="127.0.0.1:1883" required /></label>
+        <label>Discovery Prefix <input id="prefix" value="homeassistant" required /></label>
+        <label>Topic Filter <input id="topic" value="whysignage/#" /></label>
+        <label class="chk"><input id="tls" type="checkbox" /> Abilita TLS</label>
+        <div class="actions">
+          <button type="submit">Salva Configurazione Home Assistant</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const haUrlEl = document.getElementById('haUrl');
+      const tokenEl = document.getElementById('token');
+      const brokerEl = document.getElementById('broker');
+      const prefixEl = document.getElementById('prefix');
+      const topicEl = document.getElementById('topic');
+      const tlsEl = document.getElementById('tls');
+      const msgEl = document.getElementById('msg');
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (typeof cfg.ha_url === 'string') haUrlEl.value = cfg.ha_url;
+        if (typeof cfg.token === 'string') tokenEl.value = cfg.token;
+        if (typeof cfg.broker === 'string' && cfg.broker) brokerEl.value = cfg.broker;
+        if (typeof cfg.discovery_prefix === 'string' && cfg.discovery_prefix) prefixEl.value = cfg.discovery_prefix;
+        if (typeof cfg.topic_filter === 'string' && cfg.topic_filter) topicEl.value = cfg.topic_filter;
+        if (typeof cfg.tls_enabled === 'boolean') tlsEl.checked = cfg.tls_enabled;
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (!ev.data || typeof ev.data !== 'object') return;
+        if (ev.data.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce !== qNonce) return;
+          applyConfig(ev.data.config || {});
+        }
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'events.emit', 'playlist.switch', 'storage.kv'] });
+        haUrlEl.value = (await sdk?.storage.get('ha.ha_url')) || '';
+        tokenEl.value = (await sdk?.storage.get('ha.token')) || '';
+        brokerEl.value = (await sdk?.storage.get('ha.broker')) || '127.0.0.1:1883';
+        prefixEl.value = (await sdk?.storage.get('ha.discovery_prefix')) || 'homeassistant';
+        topicEl.value = (await sdk?.storage.get('ha.topic_filter')) || 'whysignage/#';
+        tlsEl.checked = (await sdk?.storage.get('ha.tls_enabled')) === 'true';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
+      })();
+
+      document.getElementById('haForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const config = {
+          ha_url: haUrlEl.value.trim(),
+          token: tokenEl.value.trim(),
+          broker: brokerEl.value.trim(),
+          discovery_prefix: prefixEl.value.trim(),
+          topic_filter: topicEl.value.trim(),
+          tls_enabled: tlsEl.checked
+        };
+        await sdk?.storage.set('ha.ha_url', config.ha_url);
+        await sdk?.storage.set('ha.token', config.token);
+        await sdk?.storage.set('ha.broker', config.broker);
+        await sdk?.storage.set('ha.discovery_prefix', config.discovery_prefix);
+        await sdk?.storage.set('ha.topic_filter', config.topic_filter);
+        await sdk?.storage.set('ha.tls_enabled', String(config.tls_enabled));
+        await sdk?.events.emit('ha.config.saved', config);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
+        msgEl.textContent = 'Bridge Home Assistant salvato.';
+      });
+    </script>
+  </body>
+</html>
