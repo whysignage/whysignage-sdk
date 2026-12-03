@@ -57,5 +57,5 @@ cd wasm/go && go test -v ./...
 - **Control Plane & Server:** [`whysignage/whysignage-core`](https://github.com/whysignage/whysignage-core) (AGPLv3 + Commercial)
 - **Client Player:** [`whysignage/whysignage-player`](https://github.com/whysignage/whysignage-player) (AGPLv3 + Commercial)
 - **Licensing:** **MIT License** ([`LICENSE`](./LICENSE) & [`COMMERCIAL-LICENSE.md`](./COMMERCIAL-LICENSE.md)). Third-party dev tools listed in [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md).
-- **Trademark:** WhySignage name, WS logo, and `/brand/` assets are excluded from MIT — see [`TRADEMARK.md`](./TRADEMARK.md).
+- **Trademark:** WhySignage name, WhySignage logo, and `/brand/` assets are excluded from MIT — see [`TRADEMARK.md`](./TRADEMARK.md).
 - **Contributing & Security:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) | [`SECURITY.md`](./SECURITY.md)
