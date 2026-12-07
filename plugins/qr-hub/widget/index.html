@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dynamic QR Hub Display</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+      .card { width: 100%; max-width: 440px; background: #131821; border: 1px solid #222938; border-radius: 18px; padding: 24px; text-align: center; }
+      h1 { margin: 0 0 6px; font-size: clamp(18px, 3vw, 26px); }
+      p { margin: 0 0 16px; font-size: 13px; color: #94a3b8; }
+      .qr { width: 196px; height: 196px; border-radius: 12px; background: #ffffff; padding: 10px; display: inline-block; }
+      .code { margin-top: 12px; font-family: ui-monospace, monospace; font-size: 12px; color: #cbd5e1; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1 id="qTitle">Dynamic QR Hub</h1>
+      <p id="qSub">Scan with smartphone</p>
+      <img id="qImg" class="qr" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Cpath d='M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z' fill='%230f172a' stroke='none'/%3E%3C/svg%3E" alt="Dynamic QR" />
+      <div id="qUrl" class="code"></div>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      async function refresh() {
+        const code = (await sdk?.storage.get('qrhub.short_code')) || 'lobby-wifi';
+        const server = (await sdk?.storage.get('qrhub.server_url')) || '';
+        const locale = (await sdk?.storage.get('qrhub.locale')) || 'it';
+        const base = (server || window.location.origin).replace(/\/+$/, '');
+        document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';
+        try {
+          const res = await fetch(base + '/api/v1/public/qr/' + encodeURIComponent(code) + '/state?locale=' + encodeURIComponent(locale));
+          if (!res.ok) return;
+          const st = await res.json();
+          document.getElementById('qTitle').textContent = st.display_title || st.name || code;
+          document.getElementById('qSub').textContent = st.display_subtitle || '';
+          document.getElementById('qUrl').textContent = st.short_url || '';
+          document.getElementById('qImg').src = base + '/api/v1/public/qr/' + encodeURIComponent(code) + '/qr.svg?t=' + Date.now();
+        } catch (_) {}
+      }
+      sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+      refresh();
+      setInterval(refresh, 15000);
+    </script>
+  </body>
+</html>

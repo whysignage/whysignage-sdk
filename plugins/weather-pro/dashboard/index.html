@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather Pro Config</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 720px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, select, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+      button[type="submit"] { background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Weather Pro · Free Commercial &amp; BYO API Connectors</h1>
+      <p class="sub">Collega la stazione meteo configurata su WhySignage Core (MET Norway, DWD Bright Sky, NOAA o chiavi esterne).</p>
+      <form id="wForm" class="grid">
+        <label>Slug Stazione Meteo <input id="slugInput" value="milan-lobby" required /></label>
+        <label>Server URL (opzionale) <input id="serverInput" type="url" placeholder="https://signage.example.com" /></label>
+        <label>Layout
+          <select id="layoutInput">
+            <option value="fullscreen">Fullscreen</option>
+            <option value="card">Card</option>
+            <option value="sidebar">Sidebar</option>
+            <option value="ticker">Ticker</option>
+            <option value="forecast-wall">Forecast Wall</option>
+          </select>
+        </label>
+        <label>Lingua / Locale
+          <select id="localeInput">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt-PT">Português (PT)</option>
+            <option value="pt-BR">Português (BR)</option>
+            <option value="pl">Polski</option>
+            <option value="ru">Русский</option>
+            <option value="zh">中文</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ja">日本語</option>
+            <option value="ar">العربية</option>
+            <option value="he">עברית</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit">Salva Configurazione</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const slugEl = document.getElementById('slugInput');
+      const serverEl = document.getElementById('serverInput');
+      const layoutEl = document.getElementById('layoutInput');
+      const localeEl = document.getElementById('localeInput');
+      const msgEl = document.getElementById('msg');
+
+      window.addEventListener('message', (ev) => {
+        if (ev.data?.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+          const c = ev.data.config || {};
+          if (c.config_slug) slugEl.value = c.config_slug;
+          if (c.server_url) serverEl.value = c.server_url;
+          if (c.layout) layoutEl.value = c.layout;
+          if (c.locale) localeEl.value = c.locale;
+        }
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        slugEl.value = (await sdk?.storage.get('weather.config_slug')) || 'milan-lobby';
+        serverEl.value = (await sdk?.storage.get('weather.server_url')) || '';
+        layoutEl.value = (await sdk?.storage.get('weather.layout')) || 'fullscreen';
+        localeEl.value = (await sdk?.storage.get('weather.locale')) || 'it';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
+      })();
+
+      document.getElementById('wForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const config = {
+          config_slug: slugEl.value.trim() || 'milan-lobby',
+          server_url: serverEl.value.trim(),
+          layout: layoutEl.value || 'fullscreen',
+          locale: localeEl.value || 'it'
+        };
+        await sdk?.storage.set('weather.config_slug', config.config_slug);
+        await sdk?.storage.set('weather.server_url', config.server_url);
+        await sdk?.storage.set('weather.layout', config.layout);
+        await sdk?.storage.set('weather.locale', config.locale);
+        await sdk?.events.emit('weather.config.saved', config);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
+        msgEl.textContent = 'Configurazione Weather Pro salvata.';
+      });
+    </script>
+  </body>
+</html>

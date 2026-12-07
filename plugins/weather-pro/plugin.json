@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "id": "com.whysignage.weather-pro",
+  "name": "Weather Pro · Multi-Provider Free & BYO Key",
+  "version": "2.35.0",
+  "description": "Official commercial-friendly Weather Pro plugin supporting free MET Norway (CC BY 4.0), DWD Bright Sky, and NOAA plus BYO API key connectors across 14 languages.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "minCoreVersion": "0.4.0",
+  "categories": ["widgets", "utilities"],
+  "permissions": ["network.http", "storage.kv", "locale.set", "events.emit"],
+  "layers": {
+    "dashboardUI": {
+      "entrypoint": "dashboard/index.html",
+      "heightPx": 540
+    },
+    "clientWidget": {
+      "entrypoint": "widget/index.html",
+      "offlineBundle": true,
+      "sdkVersion": "2.28.0"
+    }
+  }
+}
