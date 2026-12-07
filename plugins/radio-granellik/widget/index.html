@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radio Granellìk — Now Playing</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 14px;
+        background: #0f172a;
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+      }
+      .card {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 18px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+        border: 1px solid #334155;
+      }
+      .left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+      .eq {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 28px;
+        width: 28px;
+        flex: 0 0 auto;
+        padding: 4px;
+        border-radius: 8px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+      }
+      .bar {
+        flex: 1;
+        background: #38bdf8;
+        border-radius: 2px;
+        animation: eqPulse 1.1s ease-in-out infinite alternate;
+      }
+      .bar:nth-child(2) { animation-delay: 0.25s; }
+      .bar:nth-child(3) { animation-delay: 0.55s; }
+      @keyframes eqPulse {
+        from { height: 28%; opacity: 0.7; }
+        to { height: 95%; opacity: 1; }
+      }
+      .meta { min-width: 0; }
+      .badge-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        background: rgba(56, 189, 248, 0.16);
+        color: #7dd3fc;
+        border: 1px solid rgba(56, 189, 248, 0.3);
+      }
+      .title {
+        font-size: 17px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .artist {
+        margin-top: 2px;
+        font-size: 13px;
+        color: #cbd5e1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .qr {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        background: #1e293b;
+        border: 1px solid #334155;
+        font-size: 11px;
+        color: #cbd5e1;
+      }
+      .qr.visible { display: flex; }
+    </style>
+  </head>
+  <body>
+    <section class="card" aria-live="polite">
+      <div class="left">
+        <div class="eq" aria-hidden="true">
+          <div class="bar"></div>
+          <div class="bar"></div>
+          <div class="bar"></div>
+        </div>
+        <div class="meta">
+          <div class="badge-row">
+            <span id="channelBadge" class="badge">Radio Granellìk</span>
+            <span id="modeBadge" class="badge">LIVE</span>
+          </div>
+          <div id="trackTitle" class="title">Radio Granellìk · In-Store</div>
+          <div id="trackArtist" class="artist">In attesa metadati brano...</div>
+        </div>
+      </div>
+      <div id="qrBox" class="qr">
+        <strong id="qrLabel">Scopri di più</strong>
+        <span id="qrUrlText"></span>
+      </div>
+    </section>
+
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      (async () => {
+        const sdk = window.WhySignage;
+        const titleEl = document.getElementById('trackTitle');
+        const artistEl = document.getElementById('trackArtist');
+        const channelEl = document.getElementById('channelBadge');
+        const modeEl = document.getElementById('modeBadge');
+        const qrBox = document.getElementById('qrBox');
+        const qrLabelEl = document.getElementById('qrLabel');
+        const qrUrlEl = document.getElementById('qrUrlText');
+
+        function parseIcy(raw) {
+          const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+          if (!clean) return { artist: '', title: '' };
+          const idx = clean.indexOf(' - ');
+          if (idx > 0 && idx + 3 < clean.length) {
+            return { artist: clean.slice(0, idx).trim(), title: clean.slice(idx + 3).trim() };
+          }
+          return { artist: 'Radio Granellìk', title: clean };
+        }
+
+        function renderTrack(payload) {
+          if (!payload || typeof payload !== 'object') return;
+          let title = typeof payload.title === 'string' ? payload.title.trim() : '';
+          let artist = typeof payload.artist === 'string' ? payload.artist.trim() : '';
+          if ((!title || !artist) && payload.raw_icy_title) {
+            const parsed = parseIcy(payload.raw_icy_title);
+            if (!title) title = parsed.title;
+            if (!artist) artist = parsed.artist;
+          }
+          if (title) titleEl.textContent = title;
+          if (artist) artistEl.textContent = artist;
+          if (payload.channel_id) channelEl.textContent = String(payload.channel_id);
+          if (payload.provider_name) channelEl.textContent = String(payload.provider_name);
+          modeEl.textContent = payload.is_jingle
+            ? 'SPOT'
+            : payload.mode === 'offline_fallback'
+              ? 'OFFLINE'
+              : payload.mode === 'track_by_track'
+                ? 'SMART FEED'
+                : 'LIVE';
+        }
+
+        // Consumes audio.track_changed only from the local AudioEngine bridge (never opens a second stream).
+        sdk?.init({ permissions: ['zone.audio', 'events.emit', 'storage.kv'] });
+        sdk?.audio?.onTrackChanged?.(renderTrack);
+        sdk?.events?.on?.('audio.track_changed', renderTrack);
+
+        const initial = await sdk?.audio?.getNowPlaying?.();
+        if (initial) renderTrack(initial);
+
+        const qrUrl = (await sdk?.storage?.get?.('radio-granellik.qr_url')) || '';
+        const qrLabel = (await sdk?.storage?.get?.('radio-granellik.qr_label')) || 'Info';
+        if (qrUrl.trim()) {
+          qrLabelEl.textContent = qrLabel;
+          qrUrlEl.textContent = qrUrl.trim();
+          qrBox.classList.add('visible');
+        }
+      })();
+    </script>
+  </body>
+</html>

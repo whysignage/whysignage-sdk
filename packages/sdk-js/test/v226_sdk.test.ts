@@ -69,6 +69,7 @@ describe('v2.26.0 SDK parity, dashboard config bridges, schemas, and real WASM p
       'plugins/n8n/dashboard/index.html',
       'plugins/caldav/dashboard/index.html',
       'plugins/grafana/dashboard/index.html',
+      'plugins/radio-granellik/dashboard/index.html',
       'examples/hello-ticker/dashboard/config.html',
     ];
     for (const rel of dashboardFiles) {

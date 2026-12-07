@@ -14,6 +14,7 @@ const plugins = [
   'caldav',
   'ai-audience-counter',
   'ai-voice-kiosk',
+  'radio-granellik',
 ];
 
 describe('v1.1.0 official plugin bundles and WASM guest SHA-256 parity', () => {

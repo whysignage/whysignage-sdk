@@ -3,6 +3,7 @@
 import { DefaultBridgeTransport, encodeDeeplink } from './bridge';
 import {
   AnonymousAudiencePayload,
+  AudioTrackChangedPayload,
   BridgeMessage,
   BridgeTransport,
   HardwareSensorPayload,
@@ -59,17 +60,36 @@ export class WhySignageClient {
   };
 
   private transport: BridgeTransport;
+  private unbindTransportEvents?: () => void;
+  private lastAudioTrack: AudioTrackChangedPayload | null = null;
   private readonly listeners = new Map<string, Set<EventHandler>>();
   private readonly localKv = new Map<string, string>();
 
   constructor(options: WhySignageInitOptions = {}) {
     this.transport = options.transport ?? new DefaultBridgeTransport(options.timeoutMs);
+    this.bindTransportEvents();
     this.init(options);
+  }
+
+  private bindTransportEvents(): void {
+    this.unbindTransportEvents?.();
+    this.unbindTransportEvents = this.transport.onEvent?.((eventName, payload) => {
+      if (eventName === 'audio.track_changed') {
+        this.lastAudioTrack = payload as unknown as AudioTrackChangedPayload;
+      }
+      const handlers = this.listeners.get(eventName);
+      if (handlers) {
+        for (const handler of handlers) {
+          handler(payload);
+        }
+      }
+    });
   }
 
   init(options: WhySignageInitOptions = {}): WhySignageContext {
     if (options.transport) {
       this.transport = options.transport;
+      this.bindTransportEvents();
     }
     const allowed = options.permissions ?? options.context?.allowedPermissions ?? this.context.allowedPermissions;
     this.context = {
@@ -187,6 +207,33 @@ export class WhySignageClient {
       return () => {
         set?.delete(handler);
       };
+    },
+  };
+
+  readonly audio = {
+    onTrackChanged: (handler: (track: AudioTrackChangedPayload) => void): (() => void) => {
+      if (this.lastAudioTrack) {
+        handler(this.lastAudioTrack);
+      }
+      return this.events.on('audio.track_changed', (payload) => {
+        handler(payload as unknown as AudioTrackChangedPayload);
+      });
+    },
+    getNowPlaying: async (): Promise<AudioTrackChangedPayload | null> => {
+      if (this.lastAudioTrack) {
+        return this.lastAudioTrack;
+      }
+      if (
+        this.transport instanceof DefaultBridgeTransport &&
+        this.transport.hasNativeBridgeChannel()
+      ) {
+        const res = await this.transport.sendRequest('audio.getNowPlaying', {}, createMessageId());
+        if (res && typeof res === 'object') {
+          this.lastAudioTrack = res as AudioTrackChangedPayload;
+          return this.lastAudioTrack;
+        }
+      }
+      return null;
     },
   };
 

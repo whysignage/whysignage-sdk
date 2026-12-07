@@ -13,6 +13,8 @@ declare global {
       { resolve: (value: unknown) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }
     >;
     __wsBridgeResolve?: (id: string, err: unknown, result: unknown) => void;
+    __wsBridgeEmit?: (eventName: string, payload?: Record<string, unknown>) => void;
+    __wsBridgeEventSubscribers?: Set<(eventName: string, payload: Record<string, unknown>) => void>;
     __whysignageDeeplinkHandler?: (uri: string) => void;
     WhySignage?: unknown;
   }
@@ -39,6 +41,7 @@ export class DefaultBridgeTransport implements BridgeTransport {
     string,
     { resolve: (value: unknown) => void; reject: (err: Error) => void; timer: ReturnType<typeof setTimeout> }
   >();
+  private readonly eventListeners = new Set<(eventName: string, payload: Record<string, unknown>) => void>();
   private readonly timeoutMs: number;
 
   constructor(timeoutMs = 5000) {
@@ -68,12 +71,39 @@ export class DefaultBridgeTransport implements BridgeTransport {
           }
         };
       }
+      const subscribers = (window.__wsBridgeEventSubscribers ??= new Set());
+      subscribers.add((eventName, payload) => {
+        this.emitInboundEvent(eventName, payload);
+      });
+      if (typeof window.__wsBridgeEmit !== 'function') {
+        window.__wsBridgeEmit = (eventName: string, payload: Record<string, unknown> = {}) => {
+          for (const sub of window.__wsBridgeEventSubscribers ?? []) {
+            sub(eventName, payload);
+          }
+        };
+      }
     }
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('message', (event: MessageEvent) => {
-        const data = event.data as Partial<BridgeMessage> & { ok?: boolean; error?: string; result?: unknown };
-        if (!data || data.type !== 'response' || !data.id) return;
+        const data = event.data as Partial<BridgeMessage> & {
+          ok?: boolean;
+          error?: string;
+          result?: unknown;
+          event?: string;
+          name?: string;
+        };
+        if (!data) return;
+        if (data.type === 'event' || (data.type as string) === 'whysignage:event') {
+          const eventName = data.action || data.event || data.name;
+          if (eventName) {
+            const payload =
+              data.payload && typeof data.payload === 'object' ? (data.payload as Record<string, unknown>) : {};
+            this.emitInboundEvent(eventName, payload);
+          }
+          return;
+        }
+        if (data.type !== 'response' || !data.id) return;
         const entry = this.pending.get(data.id);
         if (!entry) return;
         clearTimeout(entry.timer);
@@ -85,6 +115,19 @@ export class DefaultBridgeTransport implements BridgeTransport {
         }
       });
     }
+  }
+
+  private emitInboundEvent(eventName: string, payload: Record<string, unknown>): void {
+    for (const listener of this.eventListeners) {
+      listener(eventName, payload);
+    }
+  }
+
+  onEvent(listener: (eventName: string, payload: Record<string, unknown>) => void): () => void {
+    this.eventListeners.add(listener);
+    return () => {
+      this.eventListeners.delete(listener);
+    };
   }
 
   hasNativeBridgeChannel(): boolean {

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radio Granellìk In-Store Config</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 760px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; line-height: 1.45; }
+      .section { margin-top: 14px; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; }
+      .section h2 { margin: 0 0 10px; font-size: 14px; color: #7dd3fc; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, select, button { border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+      .disclaimer {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        font-size: 12px;
+        color: #cbd5e1;
+        line-height: 1.45;
+      }
+      .actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+      button[type="submit"] { background: #0369a1; border-color: #0369a1; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Radio Granellìk In-Store</h1>
+      <p class="sub">Configura il canale gratuito Canale Negozi Free o sblocca i canali tematici dedicati e lo Smart Feed Track-by-Track con token partner.</p>
+
+      <form id="radioForm">
+        <div class="section">
+          <h2>Canale Free (Out-of-the-Box)</h2>
+          <div class="grid">
+            <label>Stream URL (Override manuale opzionale)
+              <input id="streamUrl" type="url" value="https://stream.radiogranellik.it/live" required />
+            </label>
+            <label>Endpoint Configurazione Canali
+              <input id="configEndpoint" type="url" value="https://radiogranellik.it/api/whysignage-channels.json" />
+            </label>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Canali Dedicati / Pro &amp; Smart Feed</h2>
+          <div class="grid">
+            <label>Canale attivo
+              <select id="channelId">
+                <option value="main-free">Canale Negozi Free (main-free)</option>
+                <option value="retail-pop">Pro · Retail Pop</option>
+                <option value="chill-spa">Pro · Chill &amp; Spa</option>
+                <option value="lounge-bar">Pro · Lounge Bar</option>
+                <option value="gym-energy">Pro · Gym Energy</option>
+                <option value="restaurant-acoustic">Pro · Restaurant Acoustic</option>
+              </select>
+            </label>
+            <label>API Token / License Key (opzionale)
+              <input id="apiToken" type="password" autocomplete="off" placeholder="Inserisci token Radio Granellìk Pro" />
+            </label>
+            <label>Smart Feed Track-by-Track URL (opzionale)
+              <input id="smartFeedUrl" type="url" placeholder="https://radiogranellik.it/api/smart-feed/lounge-bar.json" />
+            </label>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Widget Visivo Now Playing (opzionale)</h2>
+          <div class="grid">
+            <label>URL QR Code negoziante
+              <input id="qrUrl" type="url" placeholder="https://esempio-negozio.it/promo" />
+            </label>
+            <label>Etichetta QR Code
+              <input id="qrLabel" type="text" placeholder="Scopri le offerte" />
+            </label>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Nota legale provider audio:</strong> WhySignage è esclusivamente il software di riproduzione. I contenuti audio, i flussi radio e le eventuali certificazioni o liberatorie sui diritti d'autore e connessi (es. SIAE, SCF, SGAE) sono forniti e garantiti direttamente dal provider audio scelto (<a href="https://radiogranellik.it/negozi.html" target="_blank" rel="noopener" style="color:#7dd3fc;">Radio Granellìk</a>).
+        </div>
+
+        <div class="actions">
+          <button type="submit">Salva Configurazione Radio</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const streamUrlEl = document.getElementById('streamUrl');
+      const configEndpointEl = document.getElementById('configEndpoint');
+      const channelIdEl = document.getElementById('channelId');
+      const apiTokenEl = document.getElementById('apiToken');
+      const smartFeedUrlEl = document.getElementById('smartFeedUrl');
+      const qrUrlEl = document.getElementById('qrUrl');
+      const qrLabelEl = document.getElementById('qrLabel');
+      const msgEl = document.getElementById('msg');
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (typeof cfg.stream_url === 'string' && cfg.stream_url) streamUrlEl.value = cfg.stream_url;
+        if (typeof cfg.config_endpoint === 'string' && cfg.config_endpoint) configEndpointEl.value = cfg.config_endpoint;
+        if (typeof cfg.channel_id === 'string' && cfg.channel_id) channelIdEl.value = cfg.channel_id;
+        if (typeof cfg.api_token === 'string') apiTokenEl.value = cfg.api_token;
+        if (typeof cfg.smart_feed_url === 'string') smartFeedUrlEl.value = cfg.smart_feed_url;
+        if (typeof cfg.qr_url === 'string') qrUrlEl.value = cfg.qr_url;
+        if (typeof cfg.qr_label === 'string') qrLabelEl.value = cfg.qr_label;
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (!ev.data || typeof ev.data !== 'object') return;
+        if (ev.data.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce !== qNonce) return;
+          applyConfig(ev.data.config || {});
+        }
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['zone.audio', 'events.emit', 'storage.kv', 'network.http'] });
+        streamUrlEl.value = (await sdk?.storage.get('radio-granellik.stream_url')) || 'https://stream.radiogranellik.it/live';
+        configEndpointEl.value = (await sdk?.storage.get('radio-granellik.config_endpoint')) || 'https://radiogranellik.it/api/whysignage-channels.json';
+        channelIdEl.value = (await sdk?.storage.get('radio-granellik.channel_id')) || 'main-free';
+        smartFeedUrlEl.value = (await sdk?.storage.get('radio-granellik.smart_feed_url')) || '';
+        qrUrlEl.value = (await sdk?.storage.get('radio-granellik.qr_url')) || '';
+        qrLabelEl.value = (await sdk?.storage.get('radio-granellik.qr_label')) || '';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
+      })();
+
+      document.getElementById('radioForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const config = {
+          stream_url: streamUrlEl.value.trim(),
+          config_endpoint: configEndpointEl.value.trim(),
+          channel_id: channelIdEl.value.trim() || 'main-free',
+          api_token: apiTokenEl.value.trim(),
+          smart_feed_url: smartFeedUrlEl.value.trim(),
+          qr_url: qrUrlEl.value.trim(),
+          qr_label: qrLabelEl.value.trim(),
+        };
+        await sdk?.storage.set('radio-granellik.stream_url', config.stream_url);
+        await sdk?.storage.set('radio-granellik.config_endpoint', config.config_endpoint);
+        await sdk?.storage.set('radio-granellik.channel_id', config.channel_id);
+        await sdk?.storage.set('radio-granellik.smart_feed_url', config.smart_feed_url);
+        await sdk?.storage.set('radio-granellik.qr_url', config.qr_url);
+        await sdk?.storage.set('radio-granellik.qr_label', config.qr_label);
+        await sdk?.events.emit('radio-granellik.config.saved', { channel_id: config.channel_id });
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
+        msgEl.textContent = 'Configurazione salvata';
+      });
+    </script>
+  </body>
+</html>

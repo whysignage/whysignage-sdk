@@ -5,6 +5,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import {
+  DOMAIN_PLUGIN_V2,
+  PROFILE_HYBRID_V2,
+  decodeBase64UrlStrict,
+  extractEd25519SeedFromPrivateKey,
+  keygenHybridFromSeeds,
+  sha384HexLower,
+  signEnvelopeV2,
+  verifyEnvelopeV2,
+} from './lib/pqc-v2.mjs';
+
 const args = process.argv.slice(2);
 let outDir = path.resolve(process.cwd(), 'dist');
 let verifyMode = false;
@@ -43,6 +54,14 @@ if (envPriv && envPriv.trim()) {
 }
 const spkiDer = pubKey.export({ type: 'spki', format: 'der' });
 const rawPub = spkiDer.subarray(spkiDer.length - 32);
+
+const edSeed = extractEd25519SeedFromPrivateKey(privKey, rawPub);
+const envMlSeedB64u = process.env.REGISTRY_MLDSA65_SEED_B64U?.trim();
+const mlSeed = envMlSeedB64u
+  ? decodeBase64UrlStrict(envMlSeedB64u)
+  : new Uint8Array(crypto.randomBytes(32));
+const registryKeyId = process.env.REGISTRY_KEY_ID?.trim() || 'whysignage_sdk_pub_v2';
+const hybridKp = keygenHybridFromSeeds(registryKeyId, edSeed, mlSeed);
 
 function copyDirRecursive(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
@@ -134,6 +153,24 @@ try {
     execFileSync('zip', ['-r', '-q', zipPath, '.'], { cwd: stageDir });
     const zipBytes = fs.readFileSync(zipPath);
     const zipSha256 = crypto.createHash('sha256').update(zipBytes).digest('hex');
+    const zipSha384 = sha384HexLower(zipBytes);
+    const bundleMetaRaw = Buffer.from(
+      JSON.stringify({
+        id: manifest.id,
+        version: manifest.version,
+        zip_sha256: zipSha256,
+        zip_sha384: zipSha384,
+      }),
+      'utf8',
+    );
+    const bundleEnvelopeV2 = signEnvelopeV2({
+      ed25519Seed: hybridKp.ed25519Seed,
+      mldsa65Seed: hybridKp.mldsa65Seed,
+      keyId: hybridKp.keyId,
+      domainCtx: DOMAIN_PLUGIN_V2,
+      sequenceNumber: registryPlugins.length + 1,
+      rawPayload: bundleMetaRaw,
+    });
 
     if (verifyMode && expectsSdkDirs.length > 0) {
       const zipList = execFileSync('unzip', ['-Z1', zipPath], { encoding: 'utf8' });
@@ -156,6 +193,8 @@ try {
       verified_official: true,
       download_url: `${baseUrl}/${zipName}`,
       zip_sha256: zipSha256,
+      zip_sha384: zipSha384,
+      envelope_v2: bundleEnvelopeV2,
       manifest,
     });
   }
@@ -179,6 +218,15 @@ const envelope = {
   registry_bytes_b64: registryRaw.toString('base64'),
   signature_b64: sig.toString('base64'),
   publisher_public_key_b64: rawPub.toString('base64'),
+  publisher_bundle: hybridKp.publicBundle,
+  envelope_v2: signEnvelopeV2({
+    ed25519Seed: hybridKp.ed25519Seed,
+    mldsa65Seed: hybridKp.mldsa65Seed,
+    keyId: hybridKp.keyId,
+    domainCtx: DOMAIN_PLUGIN_V2,
+    sequenceNumber: 1,
+    rawPayload: registryRaw,
+  }),
 };
 
 const signedPath = path.join(outDir, 'registry.signed.json');
@@ -188,9 +236,28 @@ if (verifyMode) {
   const parsedDoc = JSON.parse(fs.readFileSync(registryJsonPath, 'utf8'));
   for (const item of parsedDoc.plugins) {
     const zipFile = path.join(outDir, `${path.basename(item.download_url)}`);
-    const actualSha = crypto.createHash('sha256').update(fs.readFileSync(zipFile)).digest('hex');
+    const zipDiskBytes = fs.readFileSync(zipFile);
+    const actualSha = crypto.createHash('sha256').update(zipDiskBytes).digest('hex');
     if (actualSha !== item.zip_sha256) {
       throw new Error(`Zip SHA-256 mismatch for ${item.id}`);
+    }
+    const actualSha384 = sha384HexLower(zipDiskBytes);
+    if (actualSha384 !== item.zip_sha384) {
+      throw new Error(`Zip SHA-384 mismatch for ${item.id}`);
+    }
+    const verifiedMetaBytes = verifyEnvelopeV2(item.envelope_v2, hybridKp.publicBundle, {
+      expectedDomainCtx: DOMAIN_PLUGIN_V2,
+      minCryptoProfile: PROFILE_HYBRID_V2,
+      skipReplayCheck: true,
+    });
+    const verifiedMeta = JSON.parse(Buffer.from(verifiedMetaBytes).toString('utf8'));
+    if (
+      verifiedMeta.id !== item.id ||
+      verifiedMeta.version !== item.version ||
+      verifiedMeta.zip_sha256 !== actualSha ||
+      verifiedMeta.zip_sha384 !== actualSha384
+    ) {
+      throw new Error(`Hybrid envelope_v2 payload mismatch for plugin ${item.id}`);
     }
     const zippedManifestRaw = execFileSync('unzip', ['-p', zipFile, 'plugin.json'], {
       encoding: 'utf8',
@@ -219,6 +286,33 @@ if (verifyMode) {
   );
   if (!ok) {
     throw new Error('Ed25519 self-verification of registry.signed.json failed');
+  }
+  const verifiedRegBytes = verifyEnvelopeV2(envelope.envelope_v2, envelope.publisher_bundle, {
+    expectedDomainCtx: DOMAIN_PLUGIN_V2,
+    minCryptoProfile: PROFILE_HYBRID_V2,
+    skipReplayCheck: true,
+  });
+  if (!Buffer.from(verifiedRegBytes).equals(registryRaw)) {
+    throw new Error('PQC v2 hybrid self-verification of registry.signed.json failed');
+  }
+
+  // Fail-closed self-check: flipping 1 char in ML-DSA-65 signature MUST fail
+  const tampered = structuredClone(envelope.envelope_v2);
+  const mlChars = tampered.signatures.mldsa65_b64u.split('');
+  mlChars[1] = mlChars[1] === 'A' ? 'B' : 'A';
+  tampered.signatures.mldsa65_b64u = mlChars.join('');
+  let tamperedRejected = false;
+  try {
+    verifyEnvelopeV2(tampered, envelope.publisher_bundle, {
+      expectedDomainCtx: DOMAIN_PLUGIN_V2,
+      minCryptoProfile: PROFILE_HYBRID_V2,
+      skipReplayCheck: true,
+    });
+  } catch {
+    tamperedRejected = true;
+  }
+  if (!tamperedRejected) {
+    throw new Error('Fail-closed check failed: tampered ML-DSA-65 signature was accepted');
   }
 }
 
