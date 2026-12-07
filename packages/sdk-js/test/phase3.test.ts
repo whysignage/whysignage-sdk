@@ -30,6 +30,7 @@ describe('Phase 3 SDK schemas and official plugin manifests', () => {
     'n8n',
     'grafana',
     'caldav',
+    'radio-granellik',
   ];
 
   it.each(officialPluginDirs)('validates plugins/%s/plugin.json against plugin.schema.json', (dir) => {

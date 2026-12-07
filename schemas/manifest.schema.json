@@ -302,6 +302,132 @@
     "has_location": {
       "type": "boolean"
     },
+    "device_mode": {
+      "type": "string",
+      "enum": ["signage", "hybrid", "audio_only"]
+    },
+    "audio_layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "master_volume": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "target_lufs": { "type": "number" },
+        "video_zone_ducking": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "duck_level_percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "fade_ms": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "dayparting_schedules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "days_of_week", "start_time", "end_time", "source"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "days_of_week": {
+                "type": "array",
+                "items": { "type": "integer", "minimum": 0, "maximum": 6 }
+              },
+              "start_time": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+              "end_time": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" },
+              "volume_percent": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": { "type": "string", "enum": ["plugin_stream", "stream", "smart_feed", "offline_playlist"] },
+                  "plugin_id": { "type": "string" },
+                  "channel_id": { "type": "string" },
+                  "stream_url": { "type": "string" },
+                  "smart_feed_url": { "type": "string" },
+                  "api_token": { "type": "string" },
+                  "mode": { "type": "string", "enum": ["icy_live", "track_by_track", "offline_fallback"] }
+                }
+              }
+            }
+          }
+        },
+        "jingle_rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "asset_id", "sha256", "url", "trigger", "transition"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "asset_id": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "url": { "type": "string", "minLength": 1 },
+              "duration_ms": { "type": "integer", "minimum": 0 },
+              "loudness_lufs": { "type": "number" },
+              "trigger": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": { "type": "string", "enum": ["interval", "fixed_time"] },
+                  "every_minutes": { "type": "integer", "minimum": 1 },
+                  "active_window": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" }
+                  },
+                  "times": {
+                    "type": "array",
+                    "items": { "type": "string", "pattern": "^\\d{2}:\\d{2}$" }
+                  }
+                }
+              },
+              "transition": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["strategy"],
+                "properties": {
+                  "strategy": { "type": "string", "enum": ["ducking", "crossfade", "icy_boundary_timeshift"] },
+                  "max_wait_timeout_sec": { "type": "integer", "minimum": 0 },
+                  "fallback_strategy": { "type": "string", "enum": ["ducking", "crossfade"] },
+                  "fade_out_ms": { "type": "integer", "minimum": 0 },
+                  "fade_in_ms": { "type": "integer", "minimum": 0 },
+                  "duck_level_percent": { "type": "integer", "minimum": 0, "maximum": 100 }
+                }
+              }
+            }
+          }
+        },
+        "offline_fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "trigger_after_offline_sec": { "type": "integer", "minimum": 1 },
+            "recovery_stable_sec": { "type": "integer", "minimum": 1 },
+            "shuffle": { "type": "boolean" },
+            "tracks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["asset_id", "sha256", "url"],
+                "properties": {
+                  "asset_id": { "type": "string", "minLength": 1 },
+                  "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+                  "url": { "type": "string", "minLength": 1 },
+                  "duration_ms": { "type": "integer", "minimum": 0 },
+                  "loudness_lufs": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "display_outputs": {
       "type": "array",
       "items": {

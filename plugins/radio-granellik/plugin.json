@@ -1,0 +1,63 @@
+{
+  "id": "com.whysignage.radio-granellik",
+  "name": "Radio Granellìk In-Store",
+  "version": "2.28.0",
+  "description": "Official free In-Store Radio integration for Radio Granellìk (Canale Negozi Free + Pro channels & Track-by-Track Smart Feed) with live Now Playing widget.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": ["audio", "widgets", "integrations"],
+  "permissions": [
+    "zone.audio",
+    "events.emit",
+    "storage.kv",
+    "network.http"
+  ],
+  "layers": {
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 640
+    }
+  },
+  "audio_source": {
+    "provider_name": "Radio Granellìk",
+    "provider_url": "https://radiogranellik.it/negozi.html",
+    "default_channel_id": "main-free",
+    "default_stream_url": "https://stream.radiogranellik.it/live",
+    "config_endpoint": "https://radiogranellik.it/api/whysignage-channels.json",
+    "supports_smart_feed": true,
+    "pro_channels": [
+      {
+        "id": "retail-pop",
+        "name": "Retail Pop",
+        "description": "Upbeat curated retail pop without speaker interruptions"
+      },
+      {
+        "id": "chill-spa",
+        "name": "Chill & Spa",
+        "description": "Relaxing ambient and wellness soundscapes"
+      },
+      {
+        "id": "lounge-bar",
+        "name": "Lounge Bar",
+        "description": "Warm downtempo and lounge sets for hospitality"
+      },
+      {
+        "id": "gym-energy",
+        "name": "Gym Energy",
+        "description": "High-tempo workout and fitness tracks"
+      },
+      {
+        "id": "restaurant-acoustic",
+        "name": "Restaurant Acoustic",
+        "description": "Acoustic jazz, bossa and dinner background"
+      }
+    ],
+    "legal_disclaimer": "WhySignage is exclusively playback software. All audio streams, music content, and any applicable copyright or neighboring-rights clearances (such as SIAE, SCF, or SGAE) are supplied and warranted directly by the selected audio provider (Radio Granellìk)."
+  }
+}

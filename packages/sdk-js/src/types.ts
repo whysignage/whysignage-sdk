@@ -55,6 +55,19 @@ export interface BridgeMessage {
 export interface BridgeTransport {
   readonly kind: TransportKind;
   send(message: BridgeMessage, deeplinkUri?: string): Promise<unknown>;
+  onEvent?(listener: (eventName: string, payload: Record<string, unknown>) => void): () => void;
+}
+
+export interface AudioTrackChangedPayload {
+  title: string;
+  artist: string;
+  raw_icy_title?: string;
+  source_id?: string;
+  channel_id?: string;
+  provider_name?: string;
+  mode?: 'icy_live' | 'track_by_track' | 'offline_fallback';
+  is_jingle?: boolean;
+  started_at_utc?: string;
 }
 
 export interface WhySignageInitOptions {

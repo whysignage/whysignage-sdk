@@ -92,6 +92,7 @@ describe('v2.24 SDK enhancements, canonical schemas, and official HTML5 plugins'
       'caldav',
       'ai-audience-counter',
       'ai-voice-kiosk',
+      'radio-granellik',
     ];
     for (const slug of widgetPlugins) {
       const html = fs.readFileSync(path.join(repoRoot, 'plugins', slug, 'widget/index.html'), 'utf8');
@@ -99,7 +100,7 @@ describe('v2.24 SDK enhancements, canonical schemas, and official HTML5 plugins'
       expect(html).toContain('WhySignage');
     }
 
-    const dashPlugins = ['wayfinder', 'home-assistant', 'nextcloud', 'ai-audience-counter'];
+    const dashPlugins = ['wayfinder', 'home-assistant', 'nextcloud', 'ai-audience-counter', 'radio-granellik'];
     for (const slug of dashPlugins) {
       const html = fs.readFileSync(path.join(repoRoot, 'plugins', slug, 'dashboard/index.html'), 'utf8');
       expect(html).toContain('./whysignage-sdk.iife.js');
