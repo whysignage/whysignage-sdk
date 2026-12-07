@@ -1,5 +1,10 @@
 # Changelog — WhySignage Plugin SDK
 
+## v2.30.0 (2026-12-07)
+- **Radio Granellìk In-Store (`plugins/radio-granellik`):** 10° plugin ufficiale gratuito MIT (`com.whysignage.radio-granellik`) con canale gratuito `main-free` 1-click, canali Pro a tema, client Smart Feed Track-by-Track (`smart-feed-client.ts`, `source-provider.ts`), dashboard di configurazione e widget `Now Playing`.
+- **Audio & Radio Bridge + Schemas (`packages/sdk-js/`, `schemas/`):** API `WhySignage.audio` (`onTrackChanged` / `audio.track_changed`) ed estensione di `manifest.schema.json`, `plugin.schema.json` e `registry.schema.json` per canali audio in-store e firme PQC.
+- **Hybrid PQC v2 Signing (`scripts/lib/pqc-v2.mjs`, `scripts/package-plugins.mjs`):** Firma doppia `Ed25519 + ML-DSA-65` (FIPS 204) per manifest e registry del Plugin Store, insieme ai vettori crittografici cross-lingua condivisi (`crypto-test-vectors-v2.json`).
+
 ## v2.28.0 (2026-11-30)
 - Estesa `@whysignage/sdk` a `2.28.0`: RPC nativo `WhySignageBridge` su `storage.*` (`get`, `set`, `remove`, `list`, `clear`), `http.fetch`, `network.http`, `ai.reportPresence`, query live `videowall.syncStatus()` e permessi `mqtt.publish`, `media.ingest`, `sensors.emit`.
 - Estesa ABI Go WebAssembly e WIT con gli import host `ws_mqtt_publish` (`MQTTPublish`) e `ws_ingest_media` (`IngestMedia`), integrati in `ha-bridge` e `nextcloud-sync` e ricompilati i rispettivi `.wasm`.
