@@ -1,0 +1,22 @@
+{
+  "id": "com.whysignage.queue",
+  "name": "Smart Queue & QR Ticket",
+  "version": "2.32.0",
+  "description": "Professional QR Queue Management display widget and dashboard configuration with real-time SSE, Web Audio chime, TTS announcements, and 14-language RTL/LTR support.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": ["widgets", "utilities"],
+  "permissions": ["events.emit", "storage.kv", "network.http", "locale.set"],
+  "layers": {
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.30.0"
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 520
+    }
+  }
+}

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="it" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Queue &amp; QR Display</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #07090d; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+      .wrap { display: flex; flex-direction: column; justify-content: space-between; height: 100vh; padding: 18px; gap: 12px; }
+      .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #20293a; padding-bottom: 10px; }
+      .now { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #111620; border: 1px solid #20293a; border-radius: 16px; padding: 16px; }
+      .code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(54px, 12vw, 120px); font-weight: 800; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
+      .counter { display: inline-block; padding: 8px 20px; border-radius: 999px; background: #2563eb; font-weight: 700; font-size: clamp(16px, 2.4vw, 28px); }
+      .foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #111620; border: 1px solid #20293a; border-radius: 14px; padding: 12px; }
+      .qr { width: 88px; height: 88px; background: #ffffff; border-radius: 10px; padding: 5px; flex-shrink: 0; }
+      .recent { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #cbd5e1; }
+      .pill { background: #0c1018; border: 1px solid #20293a; padding: 5px 10px; border-radius: 8px; font-family: ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <strong id="locName">Smart Queue</strong>
+        <span id="waitLabel">0 waiting</span>
+      </header>
+      <section class="now">
+        <div id="nowLabel" style="font-size:14px;color:#93c5fd;text-transform:uppercase;letter-spacing:.08em">Now Serving</div>
+        <div id="ticketCode" class="code">---</div>
+        <div id="counterBadge" class="counter" style="display:none"></div>
+      </section>
+      <footer class="foot">
+        <img id="qrImg" class="qr" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Cpath d='M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z' fill='%230f172a' stroke='none'/%3E%3C/svg%3E" alt="QR Code" />
+        <div style="flex:1;min-width:0">
+          <div id="scanLabel" style="font-weight:700;font-size:14px;margin-bottom:6px">Scan QR to join the queue</div>
+          <div id="recentList" class="recent"></div>
+        </div>
+      </footer>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const LABELS = {
+        it: { now: 'Ora allo sportello', waiting: 'in attesa', scan: 'Scansiona per metterti in coda' },
+        en: { now: 'Now serving', waiting: 'waiting', scan: 'Scan QR to join the queue' },
+        es: { now: 'Turno actual', waiting: 'en espera', scan: 'Escanea para pedir turno' },
+        fr: { now: 'Appel en cours', waiting: 'en attente', scan: 'Scannez pour rejoindre la file' },
+        de: { now: 'Aktueller Aufruf', waiting: 'wartend', scan: 'QR scannen zum Einreihen' },
+        'pt-PT': { now: 'Atendimento atual', waiting: 'em espera', scan: 'Leia o QR para entrar na fila' },
+        'pt-BR': { now: 'Chamada atual', waiting: 'aguardando', scan: 'Escaneie o QR para entrar na fila' },
+        pl: { now: 'Teraz obsługiwany', waiting: 'oczekujących', scan: 'Zeskanuj QR, aby dołączyć' },
+        ru: { now: 'Сейчас вызывается', waiting: 'в очереди', scan: 'Сканируйте QR для записи' },
+        zh: { now: '当前叫号', waiting: '人等待', scan: '扫码加入排队' },
+        hi: { now: 'वर्तमान कॉल', waiting: 'प्रतीक्षा में', scan: 'कतार में जुड़ने के लिए स्कैन करें' },
+        ja: { now: '現在のお呼び出し', waiting: '組待ち', scan: 'QRを読み取って順番待ち' },
+        ar: { now: 'النداء الحالي', waiting: 'في الانتظار', scan: 'امسح الرمز للانضمام للدور' },
+        he: { now: 'קריאה נוכחית', waiting: 'ממתינים', scan: 'סרוק להצטרפות לתור' }
+      };
+
+      let slug = 'main-desk';
+      let baseUrl = window.location.origin;
+      let locale = 'it';
+
+      function applyLocale(loc) {
+        const l = LABELS[loc] ? loc : 'en';
+        document.documentElement.lang = l;
+        document.documentElement.dir = (l === 'ar' || l === 'he') ? 'rtl' : 'ltr';
+        document.getElementById('nowLabel').textContent = LABELS[l].now;
+        document.getElementById('scanLabel').textContent = LABELS[l].scan;
+      }
+
+      async function syncState() {
+        const cleanBase = baseUrl.replace(/\/+$/, '');
+        document.getElementById('qrImg').src = cleanBase + '/api/v1/public/queue/' + encodeURIComponent(slug) + '/qr.svg?t=' + Math.floor(Date.now() / 60000);
+        try {
+          const resp = await fetch(cleanBase + '/api/v1/public/queue/' + encodeURIComponent(slug) + '/state');
+          if (!resp.ok) return;
+          const st = await resp.json();
+          const l = LABELS[locale] ? locale : 'en';
+          document.getElementById('locName').textContent = (st.location && st.location.name) || slug;
+          document.getElementById('waitLabel').textContent = String(st.total_waiting || 0) + ' ' + LABELS[l].waiting;
+          const cur = st.current_call;
+          if (cur) {
+            document.getElementById('ticketCode').textContent = cur.ticket_code;
+            const b = document.getElementById('counterBadge');
+            b.textContent = cur.counter_name || '';
+            b.style.display = cur.counter_name ? 'inline-block' : 'none';
+          } else {
+            document.getElementById('ticketCode').textContent = '---';
+            document.getElementById('counterBadge').style.display = 'none';
+          }
+          const recEl = document.getElementById('recentList');
+          recEl.replaceChildren();
+          for (const item of (st.recent_calls || []).slice(0, 4)) {
+            const sp = document.createElement('span');
+            sp.className = 'pill';
+            sp.textContent = item.ticket_code + ' → ' + (item.counter_name || '');
+            recEl.appendChild(sp);
+          }
+        } catch {}
+      }
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        const savedSlug = await sdk?.storage.get('queue.location_slug');
+        const savedServer = await sdk?.storage.get('queue.server_url');
+        const savedLocale = await sdk?.storage.get('queue.locale');
+        if (savedSlug) slug = savedSlug;
+        if (savedServer) baseUrl = savedServer;
+        if (savedLocale) locale = savedLocale;
+        applyLocale(locale);
+        await syncState();
+        setInterval(syncState, 5000);
+      })();
+    </script>
+  </body>
+</html>
