@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="it" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Digital Menu &amp; QR Board</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+      .wrap { display: flex; flex-direction: column; justify-content: space-between; height: 100vh; padding: 18px; gap: 12px; }
+      .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222938; padding-bottom: 10px; }
+      .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; background: #131821; border: 1px solid #222938; border-radius: 16px; padding: 18px; min-height: 0; }
+      .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #2563eb; font-weight: 700; font-size: 12px; width: max-content; }
+      .title { font-size: clamp(24px, 4.5vw, 44px); font-weight: 800; line-height: 1.1; }
+      .desc { font-size: clamp(13px, 1.8vw, 18px); color: #cbd5e1; }
+      .price { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(24px, 4vw, 42px); font-weight: 800; color: #34d399; font-variant-numeric: tabular-nums; }
+      .old { font-size: clamp(14px, 2vw, 22px); color: #94a3b8; text-decoration: line-through; margin-inline-end: 10px; }
+      .foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #131821; border: 1px solid #222938; border-radius: 14px; padding: 12px; }
+      .qr { width: 88px; height: 88px; background: #ffffff; border-radius: 10px; padding: 5px; flex-shrink: 0; }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <strong id="venueName">Smart Menu</strong>
+        <span id="promoText" style="font-size:13px;color:#fbbf24;font-weight:700"></span>
+      </header>
+      <section class="hero">
+        <span id="featBadge" class="badge">In evidenza</span>
+        <div id="dishName" class="title">Menu del Giorno</div>
+        <div id="dishDesc" class="desc"></div>
+        <div id="dishPrice" class="price"></div>
+      </section>
+      <footer class="foot">
+        <img id="qrImg" class="qr" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Cpath d='M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z' fill='%230f172a' stroke='none'/%3E%3C/svg%3E" alt="Menu QR Code" />
+        <div style="flex:1;min-width:0">
+          <div id="scanLabel" style="font-weight:700;font-size:14px">Scansiona il QR per menu e ordini al tavolo</div>
+        </div>
+      </footer>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const LABELS = {
+        it: { featured: 'In evidenza', scan: 'Scansiona il QR per menu e ordini al tavolo' },
+        en: { featured: 'Featured', scan: 'Scan QR for full menu & table ordering' },
+        es: { featured: 'Destacado', scan: 'Escanea el QR para ver la carta y pedir' },
+        fr: { featured: 'À la une', scan: 'Scannez le QR pour consulter et commander' },
+        de: { featured: 'Empfohlen', scan: 'QR scannen für Speisekarte & Bestellung' },
+        'pt-PT': { featured: 'Destaque', scan: 'Leia o QR para ver a ementa e pedir' },
+        'pt-BR': { featured: 'Destaque', scan: 'Escaneie o QR para abrir o cardápio e pedir' },
+        pl: { featured: 'Polecane', scan: 'Zeskanuj kod QR, aby zobaczyć menu i zamówić' },
+        ru: { featured: 'Рекомендуем', scan: 'Сканируйте QR для меню и заказа к столу' },
+        zh: { featured: '主厨推荐', scan: '扫码浏览完整菜单并点餐' },
+        hi: { featured: 'विशेष आकर्षण', scan: 'मेनू देखने और ऑर्डर करने के लिए QR स्कैन करें' },
+        ja: { featured: 'おすすめ', scan: 'QRを読み取ってメニュー閲覧・注文' },
+        ar: { featured: 'أطباق مميزة', scan: 'امسح الرمز لتصفح القائمة والطلب' },
+        he: { featured: 'מומלצים', scan: 'סרקו את ה-QR לתפריט והזמנה לשולחן' }
+      };
+
+      let slug = 'bistro-centrale';
+      let baseUrl = window.location.origin;
+      let locale = 'it';
+      let items = [];
+      let currency = 'EUR';
+      let spotIdx = 0;
+
+      function fmt(c) { return ((c || 0) / 100).toFixed(2) + ' ' + currency; }
+      function applyLocale(loc) {
+        const l = LABELS[loc] ? loc : 'en';
+        document.documentElement.lang = l;
+        document.documentElement.dir = (l === 'ar' || l === 'he') ? 'rtl' : 'ltr';
+        document.getElementById('featBadge').textContent = LABELS[l].featured;
+        document.getElementById('scanLabel').textContent = LABELS[l].scan;
+      }
+
+      function renderSlide() {
+        if (!items.length) return;
+        const l = LABELS[locale] ? locale : 'en';
+        const it = items[spotIdx % items.length];
+        spotIdx++;
+        const ep = (it.promo_price_cents > 0 && it.promo_price_cents < it.price_cents) ? it.promo_price_cents : it.price_cents;
+        document.getElementById('featBadge').textContent = it.promo_label || LABELS[l].featured;
+        document.getElementById('dishName').textContent = it.name || '';
+        document.getElementById('dishDesc').textContent = it.description || '';
+        const pEl = document.getElementById('dishPrice');
+        pEl.replaceChildren();
+        if (ep < it.price_cents) {
+          const old = document.createElement('span');
+          old.className = 'old';
+          old.textContent = fmt(it.price_cents);
+          pEl.appendChild(old);
+        }
+        pEl.appendChild(document.createTextNode(fmt(ep)));
+      }
+
+      async function syncState() {
+        const cleanBase = baseUrl.replace(/\/+$/, '');
+        document.getElementById('qrImg').src = cleanBase + '/api/v1/public/menu/' + encodeURIComponent(slug) + '/qr.svg?t=' + Math.floor(Date.now() / 60000);
+        try {
+          const resp = await fetch(cleanBase + '/api/v1/public/menu/' + encodeURIComponent(slug) + '/state');
+          if (!resp.ok) return;
+          const st = await resp.json();
+          currency = (st.venue && st.venue.currency) || 'EUR';
+          document.getElementById('venueName').textContent = (st.venue && st.venue.name) || slug;
+          document.getElementById('promoText').textContent = (st.promotions && st.promotions[0]) ? st.promotions[0].name : '';
+          items = (st.featured_items && st.featured_items.length ? st.featured_items : st.items) || [];
+          renderSlide();
+        } catch {}
+      }
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        const savedSlug = await sdk?.storage.get('menu.venue_slug');
+        const savedServer = await sdk?.storage.get('menu.server_url');
+        const savedLocale = await sdk?.storage.get('menu.locale');
+        if (savedSlug) slug = savedSlug;
+        if (savedServer) baseUrl = savedServer;
+        if (savedLocale) locale = savedLocale;
+        applyLocale(locale);
+        await syncState();
+        setInterval(renderSlide, 7000);
+        setInterval(syncState, 15000);
+      })();
+    </script>
+  </body>
+</html>

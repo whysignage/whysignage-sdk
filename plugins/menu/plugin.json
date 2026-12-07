@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "id": "com.whysignage.menu",
+  "name": "Smart Digital Menu & Table Ordering",
+  "version": "2.33.0",
+  "description": "Official Smart Digital Menu display widget for WhySignage: showcases featured dishes & active offers on screens with a live scannable QR code in all 14 languages.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "minCoreVersion": "0.4.0",
+  "categories": ["widgets", "utilities", "hospitality"],
+  "permissions": ["network.http", "storage.kv", "locale.set", "events.emit"],
+  "layers": {
+    "dashboardUI": {
+      "entrypoint": "dashboard/index.html",
+      "heightPx": 560
+    },
+    "clientWidget": {
+      "entrypoint": "widget/index.html",
+      "offlineBundle": true,
+      "sdkVersion": "2.28.0"
+    }
+  }
+}
