@@ -28,7 +28,7 @@
 | :--- | :--- |
 | [`schemas/`](./schemas) | Canonical JSON Schemas Draft 2020-12 (`plugin`, `manifest`, `registry`, `wayfinder`, `edge-sensor-event`), including In-Store Radio audio fields and Hybrid PQC v2 signatures |
 | [`packages/sdk-js/`](./packages/sdk-js) | Zero-dependency `@whysignage/sdk` (`whysignage-sdk.js`) with `WhySignageBridge`, `audio.onTrackChanged`, `postMessage`, `whysignage://` deeplinks, `storage.list`, `network.http`, `videowall.syncStatus`, GDPR-safe `ai` / `sensors` APIs & PQC v2 cross-language test vectors (`@noble/post-quantum` + `@noble/curves`) |
-| [`plugins/`](./plugins) | 16 official MIT-licensed Store plugins: **AI Creative Studio** (`com.whysignage.ai-studio` — BYO OAuth/API/Local-GPU Text2Img & Img2Img for signage ratios), **Dynamic QR Hub** (`com.whysignage.qr-hub`), **Weather Pro** (`com.whysignage.weather-pro`), **Airport FIDS & Solari Split-Flap** (`com.whysignage.airport-fids`), **Smart Digital Menu & Table Ordering** (`com.whysignage.menu` — QR menu, featured monitor board & table orders), **Smart Queue & QR Ticket** (`com.whysignage.queue` — multi-location QR queue display & check-in), **Radio Granellìk In-Store** (`com.whysignage.radio-granellik` — 1-click free channel + Pro channels & Track-by-Track Smart Feed + Now Playing widget), **Wayfinder**, **Home Assistant**, **WordPress**, **Nextcloud**, **n8n**, **Grafana**, **CalDAV**, **AI Audience Counter** (local GDPR-safe), and **Local AI Voice Assistant** (Whisper/Ollama) |
+| [`plugins/`](./plugins) | 24 official MIT-licensed Store plugins: **Operational 8-Plugin Suite** (**Live Sheets & CSV** `com.whysignage.sheets-sync`, **Authenticated Dashboard Proxy** `com.whysignage.auth-dashboard-proxy`, **Meeting Room Signage** `com.whysignage.room-signage`, **Emergency Override** `com.whysignage.emergency-override`, **Quick Storefront Remote** `com.whysignage.quick-store-remote`, **Social Reviews** `com.whysignage.social-reviews`, **Sponsor SoV** `com.whysignage.sponsor-sov`, **Weather Triggers** `com.whysignage.weather-triggers` — all with declarative `features[]` & `settings_schema[]` Easy/Pro tags), plus **AI Creative Studio** (`com.whysignage.ai-studio`), **Dynamic QR Hub**, **Weather Pro**, **Airport FIDS & Solari Split-Flap**, **Smart Digital Menu**, **Smart Queue**, **Radio Granellìk In-Store**, **Wayfinder**, **Home Assistant**, **WordPress**, **Nextcloud**, **n8n**, **Grafana**, **CalDAV**, **AI Audience Counter**, and **Local AI Voice Assistant** |
 | [`wasm/`](./wasm) | WebAssembly (Wazero) ABI specification (`ws_log`, `ws_kv_*`, `ws_emit_event`, `ws_http_fetch_ex`, `ws_mqtt_publish`, `ws_ingest_media`) + pure-Go guest SDK |
 | [`examples/`](./examples) | Reference plugin (`hello-ticker`) and Hybrid PQC v2 (`Ed25519 + ML-DSA-65`) signed `registry.json` packaging workflow (`scripts/lib/pqc-v2.mjs`) |
 
@@ -43,7 +43,7 @@ cd whysignage-sdk
 # Build & test @whysignage/sdk
 cd packages/sdk-js && npm ci && npm run typecheck && npm run build && npm test
 
-# Verify & package all 15 official plugins + schemas (16 total with reference example)
+# Verify & package all 24 official plugins + schemas (25 total with reference example)
 cd ../.. && node scripts/package-plugins.mjs --verify
 
 # Test Go WASM guest SDK

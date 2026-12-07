@@ -1,0 +1,92 @@
+{
+  "id": "com.whysignage.sponsor-sov",
+  "name": "Sponsor Slots & Advertiser Reports (DOOH SoV)",
+  "version": "2.38.0",
+  "description": "Share-of-Voice DOOH advertiser monetization powered by Proof-of-Play telemetry with under-delivery alerts and tokenized CSV/printable PDF sponsor portals.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "marketing",
+    "operations"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv"
+  ],
+  "features": [
+    {
+      "key": "sponsor-sov:basic_tagging",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Sponsor campaign tagging and internal Proof-of-Play dashboard counts."
+    },
+    {
+      "key": "sponsor-sov:client_portal_and_pdf",
+      "default_self_hosted": true,
+      "min_cloud_tier": "enterprise",
+      "addon_key": "addon_dooh_sponsor",
+      "description": "White-label tokenized advertiser portal, CSV/PDF export, and delivery alerts."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "sponsor_name",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Sponsor Name",
+      "required": true,
+      "feature_key": "sponsor-sov:basic_tagging"
+    },
+    {
+      "key": "campaign_tag",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Campaign Tag",
+      "required": true
+    },
+    {
+      "key": "guaranteed_plays_per_hour",
+      "type": "number",
+      "tier_ui": "easy",
+      "label": "Guaranteed Plays/Hr",
+      "default": 6,
+      "min": 1,
+      "max": 300
+    },
+    {
+      "key": "sov_weight_pct",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "SoV Weight %",
+      "default": 20,
+      "min": 1,
+      "max": 100
+    },
+    {
+      "key": "white_label_brand",
+      "type": "text",
+      "tier_ui": "pro",
+      "label": "White-Label Brand",
+      "feature_key": "sponsor-sov:client_portal_and_pdf"
+    },
+    {
+      "key": "alert_under_delivery",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Under-Delivery Alert",
+      "default": true
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}
