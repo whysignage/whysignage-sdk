@@ -66,6 +66,24 @@
       let currency = 'EUR';
       let spotIdx = 0;
 
+      function getScreenId() {
+        try {
+          var q = new URLSearchParams(window.location.search).get('screen_id');
+          if (q) return q;
+          var k = 'ws_screen_id_menu_' + slug;
+          var s = sessionStorage.getItem(k);
+          if (!s) {
+            s = (crypto && crypto.randomUUID ? crypto.randomUUID() : ('scr-' + Math.random().toString(36).slice(2) + Date.now()));
+            sessionStorage.setItem(k, s);
+          }
+          return s;
+        } catch (e) { return 'scr-' + Math.random().toString(36).slice(2); }
+      }
+      function refreshMenuQR(cleanBase) {
+        var sid = getScreenId();
+        document.getElementById('qrImg').src = cleanBase + '/api/v1/public/menu/' + encodeURIComponent(slug) + '/qr.svg?screen_id=' + encodeURIComponent(sid) + '&t=' + Date.now();
+      }
+
       function fmt(c) { return ((c || 0) / 100).toFixed(2) + ' ' + currency; }
       function applyLocale(loc) {
         const l = LABELS[loc] ? loc : 'en';
@@ -97,7 +115,7 @@
 
       async function syncState() {
         const cleanBase = baseUrl.replace(/\/+$/, '');
-        document.getElementById('qrImg').src = cleanBase + '/api/v1/public/menu/' + encodeURIComponent(slug) + '/qr.svg?t=' + Math.floor(Date.now() / 60000);
+        refreshMenuQR(cleanBase);
         try {
           const resp = await fetch(cleanBase + '/api/v1/public/menu/' + encodeURIComponent(slug) + '/state');
           if (!resp.ok) return;
@@ -120,6 +138,16 @@
         if (savedLocale) locale = savedLocale;
         applyLocale(locale);
         await syncState();
+        if (window.EventSource) {
+          var cleanBase = baseUrl.replace(/\/+$/, '');
+          var es = new EventSource(cleanBase + '/api/v1/public/qr-security/stream/menu_order/' + encodeURIComponent(slug));
+          es.addEventListener('qr_rotated', function(e) {
+            try {
+              var ev = JSON.parse(e.data || '{}');
+              if (!ev.screen_id || ev.screen_id === getScreenId()) refreshMenuQR(cleanBase);
+            } catch (_) { refreshMenuQR(cleanBase); }
+          });
+        }
         setInterval(renderSlide, 7000);
         setInterval(syncState, 15000);
       })();

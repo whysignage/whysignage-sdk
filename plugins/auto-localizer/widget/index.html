@@ -27,10 +27,36 @@
           });
       }
       function render(d){var tr=(d&&d.translations)||{};var loc=(d&&d.active_override_locale)||(d&&d.source_locale)||'en';var item=tr[loc]||Object.values(tr)[0]||{title:'Welcome',body:'Scan QR to switch language'};document.getElementById('out').innerHTML='<div style="padding:16px;border-radius:12px;background:#0f172a"><h2>'+item.title+'</h2><p>'+item.body+'</p><small>Locale: '+loc+'</small></div>';}
+      function getLocalizerScreenId(slug) {
+        var q = new URLSearchParams(window.location.search).get('screen_id');
+        if (q) return q;
+        var k = 'ws_screen_id_loc_' + slug;
+        try {
+          var v = localStorage.getItem(k);
+          if (!v) { v = 'scr-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem(k, v); }
+          return v;
+        } catch (e) { return 'scr-' + Math.random().toString(36).slice(2, 10); }
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
-        fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(cfg.slide_slug||'lobby-welcome')+'/data','ws_sdk_loc_'+(cfg.slide_slug||'lobby-welcome'),render);
+        var slug = cfg.slide_slug || 'lobby-welcome';
+        var base = ((cfg.server_url) || window.location.origin).replace(/\/+$/, '');
+        var sid = getLocalizerScreenId(slug);
+        fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(slug)+'/data?screen_id='+encodeURIComponent(sid),'ws_sdk_loc_'+slug,render);
+        if (window.EventSource && !window.__locQrEs) {
+          window.__locQrEs = new EventSource(base + '/api/v1/public/qr-security/stream/localizer_switch/' + encodeURIComponent(slug));
+          window.__locQrEs.addEventListener('qr_rotated', function(e) {
+            try {
+              var ev = JSON.parse(e.data || '{}');
+              if (!ev.screen_id || ev.screen_id === sid) {
+                fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(slug)+'/data?screen_id='+encodeURIComponent(sid),'ws_sdk_loc_'+slug,render);
+              }
+            } catch (err) {
+              fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(slug)+'/data?screen_id='+encodeURIComponent(sid),'ws_sdk_loc_'+slug,render);
+            }
+          });
+        }
       }
       window.addEventListener('whysignage:ready', boot);
       boot();

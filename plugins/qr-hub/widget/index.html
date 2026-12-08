@@ -24,12 +24,38 @@
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function getScreenId(code) {
+        try {
+          var q = new URLSearchParams(window.location.search).get('screen_id');
+          if (q) return q;
+          var k = 'ws_screen_id_qr_' + code;
+          var s = sessionStorage.getItem(k);
+          if (!s) {
+            s = (crypto && crypto.randomUUID ? crypto.randomUUID() : ('scr-' + Math.random().toString(36).slice(2) + Date.now()));
+            sessionStorage.setItem(k, s);
+          }
+          return s;
+        } catch (e) { return 'scr-' + Math.random().toString(36).slice(2); }
+      }
+      var activeEs = null;
       async function refresh() {
         const code = (await sdk?.storage.get('qrhub.short_code')) || 'lobby-wifi';
         const server = (await sdk?.storage.get('qrhub.server_url')) || '';
         const locale = (await sdk?.storage.get('qrhub.locale')) || 'it';
         const base = (server || window.location.origin).replace(/\/+$/, '');
+        const sid = getScreenId(code);
         document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';
+        if (window.EventSource && !activeEs) {
+          activeEs = new EventSource(base + '/api/v1/public/qr-security/stream/qr_campaign/' + encodeURIComponent(code));
+          activeEs.addEventListener('qr_rotated', function(e) {
+            try {
+              var ev = JSON.parse(e.data || '{}');
+              if (!ev.screen_id || ev.screen_id === sid) {
+                document.getElementById('qImg').src = base + '/api/v1/public/qr/' + encodeURIComponent(code) + '/qr.svg?screen_id=' + encodeURIComponent(sid) + '&t=' + Date.now();
+              }
+            } catch (_) {}
+          });
+        }
         try {
           const res = await fetch(base + '/api/v1/public/qr/' + encodeURIComponent(code) + '/state?locale=' + encodeURIComponent(locale));
           if (!res.ok) return;
@@ -37,7 +63,7 @@
           document.getElementById('qTitle').textContent = st.display_title || st.name || code;
           document.getElementById('qSub').textContent = st.display_subtitle || '';
           document.getElementById('qUrl').textContent = st.short_url || '';
-          document.getElementById('qImg').src = base + '/api/v1/public/qr/' + encodeURIComponent(code) + '/qr.svg?t=' + Date.now();
+          document.getElementById('qImg').src = base + '/api/v1/public/qr/' + encodeURIComponent(code) + '/qr.svg?screen_id=' + encodeURIComponent(sid) + '&t=' + Date.now();
         } catch (_) {}
       }
       sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
