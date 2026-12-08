@@ -49,7 +49,12 @@
       var hidLastKeyMs = 0;
       var inputBound = false;
       function formatMoney(cents, cur) {
-        return (Number(cents || 0) / 100).toFixed(2) + ' ' + esc(cur || currency || 'EUR');
+        var code = String(cur || currency || 'EUR').toUpperCase();
+        var val = Number(cents || 0) / 100;
+        if (code === 'JPY') {
+          return '¥' + Math.round(val).toLocaleString('ja-JP');
+        }
+        return val.toFixed(2) + ' ' + esc(code);
       }
       function localCrossSell(prod) {
         if (!prod) return [];
