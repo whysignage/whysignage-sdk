@@ -1,0 +1,97 @@
+{
+  "id": "com.whysignage.sheets-sync",
+  "name": "Live Sheets & CSV Table",
+  "version": "2.38.0",
+  "description": "Official Google Sheets, Excel XLSX and CSV live table sync with out-of-stock filtering, SHA-256 delta detection, conditional row highlighting, and offline cache.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "data_automation"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "sheets-sync:base",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Public CSV/Google Sheet sync up to 200 rows with out-of-stock filter."
+    },
+    {
+      "key": "sheets-sync:private_oauth_and_rules",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Private token/OAuth feeds, conditional rules, and multi-slide pagination."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "source_url",
+      "type": "url",
+      "tier_ui": "easy",
+      "label": "Sheet / CSV URL",
+      "required": true,
+      "feature_key": "sheets-sync:base"
+    },
+    {
+      "key": "theme_preset",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Theme Preset",
+      "default": "clean_light",
+      "options": [
+        "clean_light",
+        "retail_price",
+        "restaurant_menu",
+        "gym_schedule"
+      ]
+    },
+    {
+      "key": "hide_out_of_stock",
+      "type": "boolean",
+      "tier_ui": "easy",
+      "label": "Hide Out of Stock",
+      "default": true
+    },
+    {
+      "key": "refresh_interval_sec",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Refresh Interval (sec)",
+      "default": 300,
+      "min": 30,
+      "max": 86400
+    },
+    {
+      "key": "column_mapping_json",
+      "type": "json",
+      "tier_ui": "pro",
+      "label": "Column Mapping JSON",
+      "feature_key": "sheets-sync:private_oauth_and_rules"
+    },
+    {
+      "key": "custom_css",
+      "type": "code_css",
+      "tier_ui": "pro",
+      "label": "Custom CSS",
+      "feature_key": "sheets-sync:private_oauth_and_rules"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

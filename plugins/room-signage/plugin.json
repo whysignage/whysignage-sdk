@@ -1,0 +1,96 @@
+{
+  "id": "com.whysignage.room-signage",
+  "name": "Meeting Room Signage & QR Booking",
+  "version": "2.38.0",
+  "description": "ICS/CalDAV meeting room status signage evaluating real-time Free/Busy transitions offline from local clock + 24h signed timeline and QR instant booking.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "hospitality"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "room-signage:ics_standard",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Standard ICS/CalDAV 24h timeline with offline local-clock Free/Busy state."
+    },
+    {
+      "key": "room-signage:qr_instant_book",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "QR 15/30/60m instant booking and privacy title masking."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "room_name",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Room Name",
+      "required": true,
+      "feature_key": "room-signage:ics_standard"
+    },
+    {
+      "key": "ics_url",
+      "type": "url",
+      "tier_ui": "easy",
+      "label": "ICS Calendar URL"
+    },
+    {
+      "key": "theme",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Theme",
+      "default": "classic_green_red",
+      "options": [
+        "classic_green_red",
+        "dark_modern"
+      ]
+    },
+    {
+      "key": "privacy_mode",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Privacy Mode",
+      "default": false,
+      "feature_key": "room-signage:qr_instant_book"
+    },
+    {
+      "key": "qr_instant_book",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Enable QR Instant Book",
+      "default": true,
+      "feature_key": "room-signage:qr_instant_book"
+    },
+    {
+      "key": "auto_release_min",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Auto Release (min)",
+      "default": 10,
+      "min": 5,
+      "max": 60
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

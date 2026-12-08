@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Sheets & CSV Table</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 6px 8px; border-bottom: 1px solid #1e293b; text-align: left; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main><div id="out">Loading...</div></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      
+      function draw(d){
+        var rows=(d&&d.rows)||[];var el=document.getElementById('out');
+        if(!rows.length){el.textContent='No cached rows';return;}
+        var cols=Object.keys(rows[0]).filter(function(k){return k[0]!=='_';});
+        el.innerHTML='<table><thead><tr>'+cols.map(function(c){return'<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>'+rows.slice(0,12).map(function(r){return'<tr>'+cols.map(function(c){return'<td>'+(r[c]||'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+      }
+      function sync(cfg){
+        var slug=(cfg&&cfg.feed_slug)||'menu-bar-live';
+        var base=((cfg&&cfg.server_url)||window.location.origin).replace(/\/+$/,'');
+        var k='ws_sdk_sheets_'+slug;
+        fetch(base+'/api/v1/public/ops/sheets/'+encodeURIComponent(slug)+'/data').then(function(r){return r.json();}).then(function(d){
+          try{localStorage.setItem(k,JSON.stringify(d));}catch(e){}
+          draw(d);
+        }).catch(function(){try{draw(JSON.parse(localStorage.getItem(k)||'{}'));}catch(e){}});
+      }
+      function boot() {
+        sdk?.init({ permissions: ["events.emit", "storage.kv", "network.http", "locale.set"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        sync(cfg);
+      }
+      window.addEventListener('whysignage:ready', boot);
+      boot();
+    </script>
+  </body>
+</html>
