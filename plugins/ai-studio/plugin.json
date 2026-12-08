@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "id": "com.whysignage.ai-studio",
+  "name": "AI Creative Studio (BYO Account / OAuth / API)",
+  "version": "2.37.0",
+  "description": "Official AI Creative Studio plugin for WhySignage: lets companies generate signage graphics (16:9, 9:16, 1:1, 4:3, 3:4, 21:9, 32:9) via Text-to-Image or Image-to-Image using their existing OpenAI, Google Vertex/Gemini, Azure, FLUX, Ideogram, Recraft, Stability, OpenRouter or Local GPU accounts with zero credit markup.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "minCoreVersion": "0.4.0",
+  "categories": ["widgets", "utilities", "ai"],
+  "permissions": ["network.http", "storage.kv", "locale.set", "events.emit"],
+  "layers": {
+    "dashboardUI": {
+      "entrypoint": "dashboard/index.html",
+      "heightPx": 560
+    },
+    "clientWidget": {
+      "entrypoint": "widget/index.html",
+      "offlineBundle": true,
+      "sdkVersion": "2.28.0"
+    }
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "id": "com.whysignage.emergency-override",
+  "name": "Emergency Alerts & Instant Override",
+  "version": "2.38.0",
+  "description": "Priority 999 full-fleet emergency screen and Radio In-Store mute override via double-confirm dashboard trigger, HMAC-SHA256 webhook, CAP XML, or MQTT.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "operations",
+    "security"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "playlist.switch",
+    "zone.audio",
+    "mqtt.publish"
+  ],
+  "features": [
+    {
+      "key": "emergency-override:manual_and_webhook",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Double-confirm manual emergency trigger and HMAC webhook."
+    },
+    {
+      "key": "emergency-override:cap_mqtt_multizone",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "CAP XML/ATOM feeds, MQTT broker routing, multi-zone targeting, and audit logs."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "headline",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Alert Headline",
+      "required": true,
+      "feature_key": "emergency-override:manual_and_webhook"
+    },
+    {
+      "key": "severity",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Severity",
+      "default": "Extreme",
+      "options": [
+        "Extreme",
+        "Severe",
+        "Moderate"
+      ]
+    },
+    {
+      "key": "mute_radio",
+      "type": "boolean",
+      "tier_ui": "easy",
+      "label": "Mute In-Store Radio",
+      "default": true
+    },
+    {
+      "key": "cap_feed_url",
+      "type": "url",
+      "tier_ui": "pro",
+      "label": "CAP XML Feed URL",
+      "feature_key": "emergency-override:cap_mqtt_multizone"
+    },
+    {
+      "key": "mqtt_topic",
+      "type": "text",
+      "tier_ui": "pro",
+      "label": "MQTT Topic",
+      "feature_key": "emergency-override:cap_mqtt_multizone"
+    },
+    {
+      "key": "auto_expire_min",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Auto Expire (min)",
+      "default": 60,
+      "min": 5,
+      "max": 1440
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}
