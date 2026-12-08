@@ -14,7 +14,8 @@
     "events.emit",
     "storage.kv",
     "network.http",
-    "sensors.read"
+    "sensors.read",
+    "locale.set"
   ],
   "features": [
     {
@@ -31,6 +32,13 @@
     }
   ],
   "settings_schema": [
+    {
+      "key": "timezone",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "IANA Timezone",
+      "default": "Europe/Rome"
+    },
     {
       "key": "open_time",
       "type": "string",
@@ -84,6 +92,29 @@
       "label": "Energy Tariff (EUR/kWh)",
       "default": 0.28,
       "feature_key": "eco-power-cec:esg_carbon_report"
+    },
+    {
+      "key": "locale",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Language (14 languages)",
+      "default": "it",
+      "options": [
+        "it",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt-PT",
+        "pt-BR",
+        "pl",
+        "ru",
+        "zh",
+        "hi",
+        "ja",
+        "ar",
+        "he"
+      ]
     }
   ],
   "layers": {

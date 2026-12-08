@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Eco-Power CEC &amp; Green Signage</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
       .eco-shell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid rgba(16,185,129,0.28); border-radius: 18px; padding: 20px; background: radial-gradient(circle at top right, rgba(16,185,129,0.16), transparent 55%), #0f172a; box-sizing: border-box; }
       .eco-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .eco-title { font-size: 1.25rem; font-weight: 700; margin: 0; color: #f8fafc; }
@@ -29,10 +29,45 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" style="height:100%">Loading Eco-Power telemetry...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Caricamento telemetria Eco-Power...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento telemetria Eco-Power...', profile: 'Profilo Eco-Power', protocol: 'Protocollo', active: 'ATTIVO', nightDim: 'RIDUZIONE NOTTURNA', standby: 'STANDBY', brightness: 'Luminosità', schedule: 'Finestra Oraria', sun: 'Alba / Tramonto', overlay: 'Oscuramento Overlay', saved: 'risparmiato', energySaved: 'Energia Risparmiata', costAvoided: 'Spesa Evitata', co2Avoided: 'CO2 Evitata', trees: 'alberi', autoSunset: 'Tramonto NOAA', on: 'ON', off: 'OFF', updated: 'Aggiornato' },
+        en: { loading: 'Loading Eco-Power telemetry...', profile: 'Eco-Power Display Profile', protocol: 'Protocol', active: 'ACTIVE', nightDim: 'NIGHT DIM', standby: 'STANDBY', brightness: 'Brightness', schedule: 'Schedule Window', sun: 'Sunrise / Sunset', overlay: 'Overlay Dim Alpha', saved: 'saved', energySaved: 'Energy Saved', costAvoided: 'Cost Avoided', co2Avoided: 'CO2 Avoided', trees: 'trees', autoSunset: 'Auto-Sunset NOAA', on: 'ON', off: 'OFF', updated: 'Updated' },
+        es: { loading: 'Cargando telemetría Eco-Power...', profile: 'Perfil Eco-Power', protocol: 'Protocolo', active: 'ACTIVO', nightDim: 'ATENUACIÓN NOCTURNA', standby: 'ESPERA', brightness: 'Brillo', schedule: 'Horario de Apertura', sun: 'Amanecer / Ocaso', overlay: 'Atenuación Overlay', saved: 'ahorrado', energySaved: 'Energía Ahorrada', costAvoided: 'Coste Evitado', co2Avoided: 'CO2 Evitado', trees: 'árboles', autoSunset: 'Ocaso NOAA', on: 'ON', off: 'OFF', updated: 'Actualizado' },
+        fr: { loading: 'Chargement télémétrie Eco-Power...', profile: 'Profil Eco-Power', protocol: 'Protocole', active: 'ACTIF', nightDim: 'VEILLE NOCTURNE', standby: 'VEILLE', brightness: 'Luminosité', schedule: 'Plage Horaire', sun: 'Lever / Coucher', overlay: 'Atténuation Overlay', saved: 'économisé', energySaved: 'Énergie Économisée', costAvoided: 'Coût Évité', co2Avoided: 'CO2 Évité', trees: 'arbres', autoSunset: 'Coucher NOAA', on: 'ON', off: 'OFF', updated: 'Mis à jour' },
+        de: { loading: 'Eco-Power-Telemetrie wird geladen...', profile: 'Eco-Power Display-Profil', protocol: 'Protokoll', active: 'AKTIV', nightDim: 'NACHTDIMMUNG', standby: 'STANDBY', brightness: 'Helligkeit', schedule: 'Betriebszeit', sun: 'Sonnenauf-/untergang', overlay: 'Overlay-Dimmung', saved: 'gespart', energySaved: 'Energie gespart', costAvoided: 'Kosten gespart', co2Avoided: 'CO2 vermieden', trees: 'Bäume', autoSunset: 'NOAA-Sonnenuntergang', on: 'EIN', off: 'AUS', updated: 'Aktualisiert' },
+        'pt-PT': { loading: 'A carregar telemetria Eco-Power...', profile: 'Perfil Eco-Power', protocol: 'Protocolo', active: 'ATIVO', nightDim: 'REDUÇÃO NOTURNA', standby: 'STANDBY', brightness: 'Brilho', schedule: 'Janela Horária', sun: 'Nascer / Pôr do Sol', overlay: 'Atenuação Overlay', saved: 'poupado', energySaved: 'Energia Poupada', costAvoided: 'Custo Evitado', co2Avoided: 'CO2 Evitado', trees: 'árvores', autoSunset: 'Pôr do Sol NOAA', on: 'ON', off: 'OFF', updated: 'Atualizado' },
+        'pt-BR': { loading: 'Carregando telemetria Eco-Power...', profile: 'Perfil Eco-Power', protocol: 'Protocolo', active: 'ATIVO', nightDim: 'REDUÇÃO NOTURNA', standby: 'STANDBY', brightness: 'Brilho', schedule: 'Janela de Horário', sun: 'Nascer / Pôr do Sol', overlay: 'Atenuação Overlay', saved: 'economizado', energySaved: 'Energia Economizada', costAvoided: 'Custo Evitado', co2Avoided: 'CO2 Evitado', trees: 'árvores', autoSunset: 'Pôr do Sol NOAA', on: 'ON', off: 'OFF', updated: 'Atualizado' },
+        pl: { loading: 'Ładowanie telemetrii Eco-Power...', profile: 'Profil Eco-Power', protocol: 'Protokół', active: 'AKTYWNY', nightDim: 'ŚCIEMNIENIE NOCNE', standby: 'CZUWANIE', brightness: 'Jasność', schedule: 'Harmonogram', sun: 'Wschód / Zachód', overlay: 'Przezroczystość', saved: 'zaoszczędzono', energySaved: 'Zaoszczędzona energia', costAvoided: 'Oszczędność kosztów', co2Avoided: 'Uniknięte CO2', trees: 'drzew', autoSunset: 'Zachód NOAA', on: 'WŁ.', off: 'WYŁ.', updated: 'Zaktualizowano' },
+        ru: { loading: 'Загрузка телеметрии Eco-Power...', profile: 'Профиль Eco-Power', protocol: 'Протокол', active: 'АКТИВЕН', nightDim: 'НОЧНОЕ ЗАТЕМНЕНИЕ', standby: 'ОЖИДАНИЕ', brightness: 'Яркость', schedule: 'Расписание', sun: 'Восход / Закат', overlay: 'Затемнение Overlay', saved: 'сэкономлено', energySaved: 'Сэкономлено энергии', costAvoided: 'Экономия затрат', co2Avoided: 'Снижение CO2', trees: 'деревьев', autoSunset: 'Закат NOAA', on: 'ВКЛ', off: 'ВЫКЛ', updated: 'Обновлено' },
+        zh: { loading: '正在加载 Eco-Power 能耗遥测...', profile: 'Eco-Power 节能配置', protocol: '控制协议', active: '运行中', nightDim: '夜间调光', standby: '待机', brightness: '亮度', schedule: '营业时段', sun: '日出 / 日落', overlay: '遮罩调光系数', saved: '已节省', energySaved: '累计节电', costAvoided: '节省电费', co2Avoided: '减少碳排', trees: '棵树', autoSunset: 'NOAA 日落调光', on: '开启', off: '关闭', updated: '更新于' },
+        hi: { loading: 'Eco-Power टेलीमेट्री लोड हो रही है...', profile: 'Eco-Power प्रोफ़ाइल', protocol: 'प्रोटोकॉल', active: 'सक्रिय', nightDim: 'रात्रि डिम', standby: 'स्टैंडबाय', brightness: 'चमक', schedule: 'समय विंडो', sun: 'सूर्योदय / सूर्यास्त', overlay: 'ओवरले डिम', saved: 'बचत', energySaved: 'ऊर्जा बचत', costAvoided: 'लागत बचत', co2Avoided: 'CO2 बचत', trees: 'पेड़', autoSunset: 'NOAA सूर्यास्त', on: 'चालू', off: 'बंद', updated: 'अपडेट' },
+        ja: { loading: 'Eco-Power 省エネデータを読み込み中...', profile: 'Eco-Power 省エネ設定', protocol: '制御プロトコル', active: '稼働中', nightDim: '夜間減光', standby: 'スタンバイ', brightness: '輝度', schedule: '稼働スケジュール', sun: '日の出 / 日の入り', overlay: '減光オーバーレイ', saved: '削減', energySaved: '節電量', costAvoided: 'コスト削減', co2Avoided: 'CO2 削減量', trees: '本相当', autoSunset: 'NOAA 日没自動減光', on: 'ON', off: 'OFF', updated: '更新' },
+        ar: { loading: 'جارٍ تحميل بيانات Eco-Power...', profile: 'ملف توفير الطاقة Eco-Power', protocol: 'البروتوكول', active: 'نشط', nightDim: 'تعتيم ليلي', standby: 'استعداد', brightness: 'السطوع', schedule: 'فترة التشغيل', sun: 'الشروق / الغروب', overlay: 'نسبة التعتيم', saved: 'تم توفير', energySaved: 'الطاقة الموفرة', costAvoided: 'التكلفة الموفرة', co2Avoided: 'انبعاثات CO2 المتجنبة', trees: 'أشجار', autoSunset: 'الغروب الفلكي NOAA', on: 'تشغيل', off: 'إيقاف', updated: 'آخر تحديث' },
+        he: { loading: 'טוען נתוני Eco-Power...', profile: 'פרופיל חיסכון Eco-Power', protocol: 'פרוטוקול', active: 'פעיל', nightDim: 'עמעום לילה', standby: 'המתנה', brightness: 'בהירות', schedule: 'חלון פעילות', sun: 'זריחה / שקיעה', overlay: 'שקיפות עמעום', saved: 'נחסך', energySaved: 'אנרגיה שנחסכה', costAvoided: 'חיסכון בעלויות', co2Avoided: 'מניעת CO2', trees: 'עצים', autoSunset: 'שקיעת NOAA', on: 'פעיל', off: 'כבוי', updated: 'עודכן' }
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      var activeLocale = normLocale(new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+      function getLabels() { return LABELS[activeLocale] || LABELS.en; }
+      function applyDocLocale(loc) {
+        var norm = normLocale(loc);
+        if (norm) activeLocale = norm;
+        document.documentElement.lang = activeLocale;
+        document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function computeDimOpacity(brightnessPct){var b=Math.max(0,Math.min(100,Number(brightnessPct)||100));return (100-b)/100;}
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
@@ -53,8 +88,9 @@
       var lastData = {};
       function render(data) {
         lastData = Object.assign({}, lastData, data || {});
+        var L = getLabels();
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
-        var name = lastData.name || cfg.name || 'Eco-Power Display Profile';
+        var name = lastData.name || cfg.name || L.profile;
         var bright = Number(lastData.target_brightness_pct != null ? lastData.target_brightness_pct : (lastData.night_dim_pct || cfg.night_dim_pct || 100));
         bright = Math.max(0, Math.min(100, bright));
         var mode = String(lastData.mode || (bright === 0 ? 'standby' : bright < 85 ? 'dimmed' : 'active')).toLowerCase();
@@ -68,11 +104,14 @@
         var trees = lastData.trees_equivalent != null ? Number(lastData.trees_equivalent) : (co2 / 21.77);
         var proto = lastData.protocol || cfg.protocol || 'auto';
         var pillClass = mode === 'standby' || mode === 'blackout' ? 'standby' : (mode === 'dimmed' ? 'dimmed' : '');
-        var pillLabel = mode === 'standby' || mode === 'blackout' ? 'STANDBY' : (mode === 'dimmed' ? 'NIGHT DIM' : 'ACTIVE');
+        var pillLabel = mode === 'standby' || mode === 'blackout' ? L.standby : (mode === 'dimmed' ? L.nightDim : L.active);
+        var sunriseStr = lastData.sunrise_local || lastData.sunrise_utc || '--:--';
+        var sunsetStr = lastData.sunset_local || lastData.sunset_utc || '--:--';
+        var tzLabel = lastData.timezone || cfg.timezone || 'UTC';
         document.getElementById('out').innerHTML =
           '<section class="eco-shell">' +
             '<div class="eco-head">' +
-              '<div><h1 class="eco-title">' + esc(name) + '</h1><div style="font-size:0.78rem;color:#94a3b8">Protocol: ' + esc(proto.toUpperCase()) + ' · ' + esc(lastData.panel_wattage || cfg.panel_wattage || 65) + 'W</div></div>' +
+              '<div><h1 class="eco-title">' + esc(name) + '</h1><div style="font-size:0.78rem;color:#94a3b8">' + esc(L.protocol) + ': ' + esc(proto.toUpperCase()) + ' · ' + esc(lastData.panel_wattage || cfg.panel_wattage || 65) + 'W</div></div>' +
               '<span class="eco-pill ' + pillClass + '">' + esc(pillLabel) + '</span>' +
             '</div>' +
             '<div class="eco-center">' +
@@ -81,20 +120,20 @@
                   '<circle cx="66" cy="66" r="' + radius + '" fill="none" stroke="#1e293b" stroke-width="12"/>' +
                   '<circle cx="66" cy="66" r="' + radius + '" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dash.toFixed(1) + '" transform="rotate(-90 66 66)"/>' +
                 '</svg>' +
-                '<div class="eco-gauge-val">' + Math.round(bright) + '%<small>Brightness</small></div>' +
+                '<div class="eco-gauge-val">' + Math.round(bright) + '%<small>' + esc(L.brightness) + '</small></div>' +
               '</div>' +
               '<div class="eco-solar">' +
-                '<div class="eco-meta-row"><span>Schedule Window</span><strong>' + esc(lastData.open_time || cfg.open_time || '08:30') + ' - ' + esc(lastData.close_time || cfg.close_time || '20:30') + '</strong></div>' +
-                '<div class="eco-meta-row"><span>NOAA Sun (UTC)</span><strong>' + esc(lastData.sunrise_utc || '--:--') + ' / ' + esc(lastData.sunset_utc || '--:--') + '</strong></div>' +
-                '<div class="eco-meta-row"><span>Overlay Dim Alpha</span><strong>' + op.toFixed(2) + ' (' + Math.max(0, 100 - Math.round(bright)) + '% saved)</strong></div>' +
+                '<div class="eco-meta-row"><span>' + esc(L.schedule) + ' (' + esc(tzLabel) + ')</span><strong>' + esc(lastData.open_time || cfg.open_time || '08:30') + ' - ' + esc(lastData.close_time || cfg.close_time || '20:30') + '</strong></div>' +
+                '<div class="eco-meta-row"><span>' + esc(L.sun) + '</span><strong>' + esc(sunriseStr) + ' / ' + esc(sunsetStr) + '</strong></div>' +
+                '<div class="eco-meta-row"><span>' + esc(L.overlay) + '</span><strong>' + op.toFixed(2) + ' (' + Math.max(0, 100 - Math.round(bright)) + '% ' + esc(L.saved) + ')</strong></div>' +
               '</div>' +
             '</div>' +
             '<div class="eco-kpis">' +
-              '<div class="eco-kpi"><div class="eco-kpi-lbl">Energy Saved</div><div class="eco-kpi-num">' + kwh.toFixed(2) + ' kWh</div></div>' +
-              '<div class="eco-kpi"><div class="eco-kpi-lbl">Cost Avoided</div><div class="eco-kpi-num eur">EUR ' + eur.toFixed(2) + '</div></div>' +
-              '<div class="eco-kpi"><div class="eco-kpi-lbl">CO2 Avoided (' + trees.toFixed(1) + ' trees)</div><div class="eco-kpi-num co2">' + co2.toFixed(2) + ' kg</div></div>' +
+              '<div class="eco-kpi"><div class="eco-kpi-lbl">' + esc(L.energySaved) + '</div><div class="eco-kpi-num">' + kwh.toFixed(2) + ' kWh</div></div>' +
+              '<div class="eco-kpi"><div class="eco-kpi-lbl">' + esc(L.costAvoided) + '</div><div class="eco-kpi-num eur">EUR ' + eur.toFixed(2) + '</div></div>' +
+              '<div class="eco-kpi"><div class="eco-kpi-lbl">' + esc(L.co2Avoided) + ' (' + trees.toFixed(1) + ' ' + esc(L.trees) + ')</div><div class="eco-kpi-num co2">' + co2.toFixed(2) + ' kg</div></div>' +
             '</div>' +
-            '<div class="eco-foot"><span>Auto-Sunset NOAA: ' + (lastData.auto_sunset_dim === false ? 'OFF' : 'ON') + '</span><span>Updated ' + new Date().toLocaleTimeString() + '</span></div>' +
+            '<div class="eco-foot"><span>' + esc(L.autoSunset) + ': ' + esc(lastData.auto_sunset_dim === false ? L.off : L.on) + '</span><span>' + esc(L.updated) + ' ' + new Date().toLocaleTimeString(activeLocale) + '</span></div>' +
           '</section>';
       }
       var refreshTimer = null;
@@ -104,9 +143,13 @@
         var slug = cfg.eco_slug || cfg.slug || 'default';
         fetchJsonWithCache('/api/v1/public/adv/eco-power/' + encodeURIComponent(slug) + '/status', 'ws_sdk_eco_' + slug, render);
       }
-      function boot() {
-        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read"] });
+      async function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var storedLoc = await sdk?.storage?.get?.('eco-power-cec.locale');
+        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
+        document.getElementById('out').textContent = getLabels().loading;
         render(cfg);
         loadStatus();
         if (refreshTimer) clearInterval(refreshTimer);
@@ -117,6 +160,7 @@
           sdk.events.on('eco.power_state', function(ev) {
             render({ mode: ev.mode, target_brightness_pct: ev.brightness_pct != null ? ev.brightness_pct : undefined });
           });
+          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); render(); });
           sdk.events.on('config', function() { loadStatus(); });
         }
       }

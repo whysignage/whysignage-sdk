@@ -67,6 +67,29 @@
       "label": "Aggregate Multiple Nearby Stops",
       "default": true,
       "feature_key": "transit-departures:multi_stop_and_alerts"
+    },
+    {
+      "key": "locale",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Language (14 languages)",
+      "default": "it",
+      "options": [
+        "it",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt-PT",
+        "pt-BR",
+        "pl",
+        "ru",
+        "zh",
+        "hi",
+        "ja",
+        "ar",
+        "he"
+      ]
     }
   ],
   "layers": {

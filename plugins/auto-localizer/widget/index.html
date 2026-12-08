@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +10,7 @@
       .loc-wrap { height: 100%; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: stretch; border-radius: 18px; padding: 22px; background: linear-gradient(145deg, #0f172a, #111827); border: 1px solid #1e293b; box-sizing: border-box; }
       .loc-main { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
       .loc-langs { display: flex; flex-wrap: wrap; gap: 8px; }
-      .loc-pill { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+      .loc-pill { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
       .loc-pill.active { background: #2563eb; color: #fff; border-color: #60a5fa; }
       .loc-pill.override { background: #059669; color: #fff; border-color: #34d399; }
       .loc-title { font-size: clamp(1.4rem, 3vw, 2.35rem); font-weight: 800; margin: 12px 0; line-height: 1.15; }
@@ -22,10 +22,46 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" style="height:100%">Loading localized slide...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Caricamento slide multilingua...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento slide multilingua...', qrCta: 'Scansiona il QR per la tua lingua', qrOverride: 'Lingua da QR', activeLoc: 'Lingua attiva', autoRot: 'Rotazione' },
+        en: { loading: 'Loading localized slide...', qrCta: 'Scan QR for your language', qrOverride: 'QR Override', activeLoc: 'Active locale', autoRot: 'Auto-rotation' },
+        es: { loading: 'Cargando diapositiva...', qrCta: 'Escanea el QR para cambiar idioma', qrOverride: 'Idioma por QR', activeLoc: 'Idioma activo', autoRot: 'Rotación' },
+        fr: { loading: 'Chargement de la diapositive...', qrCta: 'Scannez le QR pour votre langue', qrOverride: 'Langue QR', activeLoc: 'Langue active', autoRot: 'Rotation' },
+        de: { loading: 'Mehrsprachige Folie wird geladen...', qrCta: 'QR für Ihre Sprache scannen', qrOverride: 'QR-Auswahl', activeLoc: 'Aktive Sprache', autoRot: 'Wechsel' },
+        'pt-PT': { loading: 'A carregar diapositivo...', qrCta: 'Leia o QR para o seu idioma', qrOverride: 'Idioma QR', activeLoc: 'Idioma ativo', autoRot: 'Rotação' },
+        'pt-BR': { loading: 'Carregando slide...', qrCta: 'Escaneie o QR para seu idioma', qrOverride: 'Idioma QR', activeLoc: 'Idioma ativo', autoRot: 'Rotação' },
+        pl: { loading: 'Ładowanie slajdu...', qrCta: 'Zeskanuj QR, aby wybrać język', qrOverride: 'Język z QR', activeLoc: 'Aktywny język', autoRot: 'Zmiana co' },
+        ru: { loading: 'Загрузка слайда...', qrCta: 'Отсканируйте QR для выбора языка', qrOverride: 'Выбор по QR', activeLoc: 'Язык', autoRot: 'Смена' },
+        zh: { loading: '正在加载多语言幻灯片...', qrCta: '扫码切换您的语言', qrOverride: '扫码切换中', activeLoc: '当前语言', autoRot: '自动轮播' },
+        hi: { loading: 'बहुभाषी स्लाइड लोड हो रही है...', qrCta: 'अपनी भाषा के लिए QR स्कैन करें', qrOverride: 'QR भाषा', activeLoc: 'सक्रिय भाषा', autoRot: 'बदलाव' },
+        ja: { loading: '多言語スライドを読み込み中...', qrCta: 'QR をスキャンして言語を切り替え', qrOverride: 'QR 切替中', activeLoc: '表示言語', autoRot: '自動切替' },
+        ar: { loading: 'جارٍ تحميل الشريحة المترجمة...', qrCta: 'امسح QR لاختيار لغتك', qrOverride: 'تبديل QR', activeLoc: 'اللغة النشطة', autoRot: 'تبديل تلقائي' },
+        he: { loading: 'טוען שקופית מתורגמת...', qrCta: 'סרוק QR לבחירת שפה', qrOverride: 'בחירת QR', activeLoc: 'שפה פעילה', autoRot: 'סבב כל' }
+      };
+      var LOCALE_NATIVE_LABELS = {
+        it: 'Italiano', en: 'English', es: 'Español', fr: 'Français', de: 'Deutsch',
+        'pt-PT': 'Português (PT)', 'pt-BR': 'Português (BR)', pl: 'Polski', ru: 'Русский',
+        zh: '中文', hi: 'हिन्दी', ja: '日本語', ar: 'العربية', he: 'עברית'
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      function formatLocaleLabel(code) {
+        var norm = normLocale(code);
+        return (norm && LOCALE_NATIVE_LABELS[norm]) ? LOCALE_NATIVE_LABELS[norm] : String(code || '').trim();
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
@@ -43,28 +79,6 @@
       var rotIdx = 0;
       var pollTimer = null;
       var rotateTimer = null;
-      var LOCALE_NATIVE_LABELS = {
-        it: 'Italiano',
-        en: 'English',
-        es: 'Español',
-        fr: 'Français',
-        de: 'Deutsch',
-        'pt-PT': 'Português (PT)',
-        'pt-BR': 'Português (BR)',
-        pl: 'Polski',
-        ru: 'Русский',
-        zh: '中文',
-        hi: 'हिन्दी',
-        ja: '日本語',
-        ar: 'العربية',
-        he: 'עברית'
-      };
-      function formatLocaleLabel(code) {
-        var c = String(code || '').trim();
-        var lower = c.toLowerCase();
-        if (lower === 'ja-jp' || lower === 'ja') return LOCALE_NATIVE_LABELS.ja;
-        return LOCALE_NATIVE_LABELS[c] || LOCALE_NATIVE_LABELS[lower] || c;
-      }
       function orderedLocales(d) {
         var tr = (d && d.translations) || {};
         var keys = Object.keys(tr);
@@ -77,23 +91,25 @@
         var locales = orderedLocales(d);
         var overrideLoc = (d.active_override_locale || '').trim();
         var activeLoc = overrideLoc && tr[overrideLoc] ? overrideLoc : locales[rotIdx % locales.length];
-        var item = tr[activeLoc] || Object.values(tr)[0] || { title: d.source_title || 'Welcome', body: d.source_body || 'Scan QR to switch language', cta: d.source_cta || '' };
-        var dirAttr = (activeLoc === 'ar' || activeLoc === 'he') ? 'dir="rtl"' : 'dir="ltr"';
+        var norm = normLocale(activeLoc) || 'en';
+        var L = LABELS[norm] || LABELS.en;
+        var item = tr[activeLoc] || Object.values(tr)[0] || { title: d.source_title || '', body: d.source_body || '', cta: d.source_cta || '' };
+        var dirAttr = (norm === 'ar' || norm === 'he') ? 'dir="rtl"' : 'dir="ltr"';
         var pills = locales.map(function(l) {
           var cls = l === activeLoc ? (overrideLoc === l ? 'loc-pill override' : 'loc-pill active') : 'loc-pill';
           return '<span class="' + cls + '">' + esc(formatLocaleLabel(l)) + '</span>';
         }).join('');
         var qrBlock = (d.qr_switcher_enabled && d.qr_svg)
-          ? '<div class="loc-qr">' + d.qr_svg + '<small>' + esc(item.cta || 'Scan QR for your language') + '</small></div>'
+          ? '<div class="loc-qr">' + d.qr_svg + '<small>' + esc(item.cta || L.qrCta) + '</small></div>'
           : '';
         document.getElementById('out').innerHTML =
           '<section class="loc-wrap" ' + dirAttr + '>' +
             '<div class="loc-main">' +
-              '<div class="loc-langs">' + pills + (overrideLoc ? '<span class="loc-pill override">QR Override</span>' : '') + '</div>' +
+              '<div class="loc-langs">' + pills + (overrideLoc ? '<span class="loc-pill override">' + esc(L.qrOverride) + '</span>' : '') + '</div>' +
               '<div><h1 class="loc-title">' + esc(item.title || '') + '</h1><p class="loc-body">' + esc(item.body || '') + '</p>' +
                 (item.cta ? '<div class="loc-cta">' + esc(item.cta) + '</div>' : '') +
               '</div>' +
-              '<div style="font-size:0.78rem;color:#64748b">Active locale: ' + esc(formatLocaleLabel(activeLoc)) + ' (' + esc(activeLoc) + ') · Auto-rotation ' + esc(d.rotation_sec || 8) + 's</div>' +
+              '<div style="font-size:0.78rem;color:#64748b">' + esc(L.activeLoc) + ': ' + esc(formatLocaleLabel(activeLoc)) + ' (' + esc(activeLoc) + ') · ' + esc(L.autoRot) + ' ' + esc(d.rotation_sec || 8) + 's</div>' +
             '</div>' +
             qrBlock +
           '</section>';
@@ -137,7 +153,10 @@
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var slug = cfg.slide_slug || 'lobby-welcome';
         var base = ((cfg.server_url) || window.location.origin).replace(/\/+$/, '');
-        var sid = getLocalizerScreenId(slug);
+        var initLoc = normLocale(cfg.locale || cfg.source_locale || new URLSearchParams(window.location.search).get('lang') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+        document.documentElement.lang = initLoc;
+        document.documentElement.dir = (initLoc === 'ar' || initLoc === 'he') ? 'rtl' : 'ltr';
+        document.getElementById('out').textContent = (LABELS[initLoc] || LABELS.en).loading;
         refreshData();
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(refreshData, Math.max(10, Number(cfg.refresh_sec || 30)) * 1000);
@@ -146,12 +165,8 @@
           window.__locQrEs.addEventListener('qr_rotated', function(e) {
             try {
               var ev = JSON.parse(e.data || '{}');
-              if (!ev.screen_id || ev.screen_id === sid) {
-                refreshData();
-              }
-            } catch (err) {
-              refreshData();
-            }
+              if (!ev.screen_id || ev.screen_id === getLocalizerScreenId(slug)) refreshData();
+            } catch (_) { refreshData(); }
           });
         }
       }

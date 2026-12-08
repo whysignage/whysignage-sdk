@@ -73,6 +73,29 @@
       "label": "Enable QR Mobile Language Switcher",
       "default": true,
       "feature_key": "auto-localizer:qr_interactive_and_glossary"
+    },
+    {
+      "key": "locale",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Language (14 languages)",
+      "default": "it",
+      "options": [
+        "it",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt-PT",
+        "pt-BR",
+        "pl",
+        "ru",
+        "zh",
+        "hi",
+        "ja",
+        "ar",
+        "he"
+      ]
     }
   ],
   "layers": {

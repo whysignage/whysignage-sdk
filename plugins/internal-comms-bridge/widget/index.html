@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Internal Comms Bridge (Slack / Teams / SharePoint)</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+      html, body { margin: 0; width: 100%; height: 100%; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; overflow: hidden; }
       .cb-stage { width: 100%; height: 100%; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(135deg, #090d16 0%, #111b2e 100%); color: #f8fafc; }
       .cb-stage.corporate_light { background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%); color: #0f172a; }
       .cb-stage.executive_blue { background: linear-gradient(135deg, #0a192f 0%, #1e3a8a 100%); color: #f8fafc; }
@@ -30,10 +30,45 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" style="height:100%">Loading corporate feed...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Caricamento comunicazioni aziendali...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento comunicazioni aziendali...', title: 'Comunicazioni Aziendali', emptyTitle: 'Nessuna comunicazione approvata', emptySub: 'In attesa di aggiornamenti da Slack / Teams / SharePoint', syncActive: 'Sincronizzazione automatica attiva', items: 'elementi', authorFallback: 'Comunicazioni Interne', msgTitle: 'Annuncio', slide: 'Slide' },
+        en: { loading: 'Loading corporate feed...', title: 'Corporate Announcements', emptyTitle: 'No approved announcements', emptySub: 'Waiting for Slack / Teams / SharePoint updates', syncActive: 'Auto-sync active', items: 'items', authorFallback: 'Internal Comms', msgTitle: 'Announcement', slide: 'Slide' },
+        es: { loading: 'Cargando comunicados internos...', title: 'Anuncios Corporativos', emptyTitle: 'Sin comunicados aprobados', emptySub: 'Esperando novedades de Slack / Teams / SharePoint', syncActive: 'Sincronización automática activa', items: 'elementos', authorFallback: 'Comunicación Interna', msgTitle: 'Comunicado', slide: 'Diapositiva' },
+        fr: { loading: 'Chargement des annonces internes...', title: 'Annonces d’Entreprise', emptyTitle: 'Aucune annonce approuvée', emptySub: 'En attente de messages Slack / Teams / SharePoint', syncActive: 'Synchronisation auto active', items: 'éléments', authorFallback: 'Comms Internes', msgTitle: 'Annonce', slide: 'Diapositive' },
+        de: { loading: 'Unternehmensmeldungen werden geladen...', title: 'Unternehmensmitteilungen', emptyTitle: 'Keine freigegebenen Meldungen', emptySub: 'Warte auf Slack / Teams / SharePoint-Updates', syncActive: 'Auto-Sync aktiv', items: 'Einträge', authorFallback: 'Interne Komm.', msgTitle: 'Mitteilung', slide: 'Folie' },
+        'pt-PT': { loading: 'A carregar comunicados internos...', title: 'Comunicados Corporativos', emptyTitle: 'Sem comunicados aprovados', emptySub: 'A aguardar atualizações do Slack / Teams / SharePoint', syncActive: 'Sincronização automática ativa', items: 'itens', authorFallback: 'Comunicação Interna', msgTitle: 'Comunicado', slide: 'Slide' },
+        'pt-BR': { loading: 'Carregando comunicados internos...', title: 'Comunicados Corporativos', emptyTitle: 'Nenhum comunicado aprovado', emptySub: 'Aguardando atualizações do Slack / Teams / SharePoint', syncActive: 'Sincronização automática ativa', items: 'itens', authorFallback: 'Comunicação Interna', msgTitle: 'Comunicado', slide: 'Slide' },
+        pl: { loading: 'Ładowanie komunikatów firmowych...', title: 'Komunikaty Firmowe', emptyTitle: 'Brak zatwierdzonych komunikatów', emptySub: 'Oczekiwanie na aktualizacje ze Slacka / Teams / SharePointa', syncActive: 'Auto-synchronizacja aktywna', items: 'elementów', authorFallback: 'Komunikacja Wewnętrzna', msgTitle: 'Ogłoszenie', slide: 'Slajd' },
+        ru: { loading: 'Загрузка корпоративных новостей...', title: 'Корпоративные объявления', emptyTitle: 'Нет одобренных объявлений', emptySub: 'Ожидание сообщений из Slack / Teams / SharePoint', syncActive: 'Автосинхронизация активна', items: 'записей', authorFallback: 'Внутренние коммуникации', msgTitle: 'Объявление', slide: 'Слайд' },
+        zh: { loading: '正在加载企业内部公告...', title: '企业内部公告', emptyTitle: '暂无已批准公告', emptySub: '等待 Slack / Teams / SharePoint 更新', syncActive: '自动同步已启用', items: '条', authorFallback: '内部沟通', msgTitle: '公告', slide: '幻灯片' },
+        hi: { loading: 'कॉर्पोरेट सूचनाएं लोड हो रही हैं...', title: 'कॉर्पोरेट घोषणाएं', emptyTitle: 'कोई स्वीकृत घोषणा नहीं', emptySub: 'Slack / Teams / SharePoint अपडेट की प्रतीक्षा', syncActive: 'ऑटो-सिंक सक्रिय', items: 'आइटम', authorFallback: 'आंतरिक संवाद', msgTitle: 'सूचना', slide: 'स्लाइड' },
+        ja: { loading: '社内お知らせを読み込み中...', title: '社内アナウンス', emptyTitle: '承認済みのお知らせはありません', emptySub: 'Slack / Teams / SharePoint からの更新を待機中', syncActive: '自動同期稼働中', items: '件', authorFallback: '社内広報', msgTitle: 'お知らせ', slide: 'スライド' },
+        ar: { loading: 'جارٍ تحميل إعلانات الشركة...', title: 'إعلانات الشركة الداخلية', emptyTitle: 'لا توجد إعلانات معتمدة', emptySub: 'بانتظار تحديثات Slack / Teams / SharePoint', syncActive: 'المزامنة التلقائية نشطة', items: 'عناصر', authorFallback: 'التواصل الداخلي', msgTitle: 'إعلان', slide: 'شريحة' },
+        he: { loading: 'טוען הודעות ארגוניות...', title: 'הודעות פנים-ארגוניות', emptyTitle: 'אין הודעות מאושרות', emptySub: 'ממתין לעדכונים מ-Slack / Teams / SharePoint', syncActive: 'סנכרון אוטומטי פעיל', items: 'פריטים', authorFallback: 'תקשורת פנים', msgTitle: 'הודעה', slide: 'שקופית' }
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      var activeLocale = normLocale(new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+      function getLabels() { return LABELS[activeLocale] || LABELS.en; }
+      function applyDocLocale(loc) {
+        var norm = normLocale(loc);
+        if (norm) activeLocale = norm;
+        document.documentElement.lang = activeLocale;
+        document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
@@ -60,11 +95,12 @@
       }
       function renderSlide() {
         var el = document.getElementById('out');
+        var L = getLabels();
         var msgs = feedState.messages || [];
         var theme = esc(feedState.theme_preset || 'corporate_dark');
-        var header = '<div class="cb-header"><div class="cb-brand"><span class="cb-badge">' + esc(providerLabel(feedState.provider)) + '</span><span>' + esc(feedState.name || 'Corporate Announcements') + '</span></div><span>' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span></div>';
+        var header = '<div class="cb-header"><div class="cb-brand"><span class="cb-badge">' + esc(providerLabel(feedState.provider)) + '</span><span>' + esc(feedState.name || L.title) + '</span></div><span>' + new Date().toLocaleTimeString(activeLocale, { hour: '2-digit', minute: '2-digit' }) + '</span></div>';
         if (!msgs.length) {
-          el.innerHTML = '<section class="cb-stage ' + theme + '">' + header + '<div style="margin:auto;text-align:center;opacity:0.75"><h2>No approved announcements</h2><p>Waiting for Slack / Teams / SharePoint updates</p></div><div class="cb-footer"><span>Auto-sync active</span><span>0 items</span></div></section>';
+          el.innerHTML = '<section class="cb-stage ' + theme + '">' + header + '<div style="margin:auto;text-align:center;opacity:0.75"><h2>' + esc(L.emptyTitle) + '</h2><p>' + esc(L.emptySub) + '</p></div><div class="cb-footer"><span>' + esc(L.syncActive) + '</span><span>0 ' + esc(L.items) + '</span></div></section>';
           return;
         }
         if (activeIdx >= msgs.length) activeIdx = 0;
@@ -77,14 +113,14 @@
             header +
             '<div class="cb-card ' + (hasImg ? 'with-img' : '') + '">' +
               '<div>' +
-                '<div style="font-size:0.85rem;font-weight:700;color:#38bdf8;margin-bottom:6px">' + esc(m.channel_name || '#general') + ' · ' + esc(m.author_name || 'Internal Comms') + '</div>' +
-                '<h1 class="cb-title">' + esc(m.title || 'Announcement') + '</h1>' +
+                '<div style="font-size:0.85rem;font-weight:700;color:#38bdf8;margin-bottom:6px">' + esc(m.channel_name || '#general') + ' · ' + esc(m.author_name || L.authorFallback) + '</div>' +
+                '<h1 class="cb-title">' + esc(m.title || L.msgTitle) + '</h1>' +
                 '<p class="cb-body">' + esc(m.body_text || '') + '</p>' +
                 (tags ? '<div class="cb-tags">' + tags + '</div>' : '') +
               '</div>' +
-              (hasImg ? '<img id="cb-slide-img" class="cb-img" alt="' + esc(m.title || 'Slide') + '"/>' : '') +
+              (hasImg ? '<img id="cb-slide-img" class="cb-img" alt="' + esc(m.title || L.slide) + '"/>' : '') +
             '</div>' +
-            '<div class="cb-footer"><div class="cb-dots">' + dots + '</div><span>Slide ' + (activeIdx + 1) + ' / ' + msgs.length + '</span></div>' +
+            '<div class="cb-footer"><div class="cb-dots">' + dots + '</div><span>' + esc(L.slide) + ' ' + (activeIdx + 1) + ' / ' + msgs.length + '</span></div>' +
           '</section>';
         if (hasImg) {
           var imgEl = document.getElementById('cb-slide-img');
@@ -112,9 +148,16 @@
         var slug = cfg.bridge_slug || 'ops-slack';
         fetchJsonWithCache('/api/v1/public/adv/comms/' + encodeURIComponent(slug) + '/feed', 'ws_sdk_comms_' + slug, onFeedLoaded);
       }
-      function boot() {
-        sdk?.init({ permissions: ["events.emit","storage.kv","network.http"] });
+      async function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var storedLoc = await sdk?.storage?.get?.('internal-comms-bridge.locale');
+        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
+        document.getElementById('out').textContent = getLabels().loading;
+        if (sdk && sdk.events) {
+          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); renderSlide(); });
+        }
         loadFeed();
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(loadFeed, Math.max(10, Number(cfg.refresh_sec || 30)) * 1000);

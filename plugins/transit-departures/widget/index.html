@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Transit Departures (GTFS &amp; GTFS-RT)</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 16px; box-sizing: border-box; overflow: hidden; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; padding: 16px; box-sizing: border-box; overflow: hidden; }
       .tr-shell { height: 100%; display: flex; flex-direction: column; gap: 10px; border: 1px solid #1e293b; border-radius: 16px; background: #0f172a; padding: 16px; box-sizing: border-box; }
       .tr-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; padding-bottom: 10px; }
       .tr-alerts { background: rgba(239,68,68,0.16); border: 1px solid rgba(248,113,113,0.45); color: #fecaca; border-radius: 10px; padding: 8px 12px; font-size: 0.86rem; font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
@@ -19,10 +19,45 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" style="height:100%">Loading live departures...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Caricamento partenze trasporto pubblico...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento partenze trasporto pubblico...', title: 'Partenze Trasporto Pubblico', mode: 'Modalità', mode_realtime: 'Tempo reale', mode_static_gtfs: 'Orario GTFS', mode_static_fallback: 'Locale', now: 'ORA', min: 'min', live: 'LIVE', alert: 'Avviso', noDeps: 'Nessuna partenza in arrivo' },
+        en: { loading: 'Loading live departures...', title: 'Live Transit Departures', mode: 'Mode', mode_realtime: 'Realtime', mode_static_gtfs: 'GTFS Schedule', mode_static_fallback: 'Static', now: 'NOW', min: 'min', live: 'LIVE', alert: 'Alert', noDeps: 'No departures in window' },
+        es: { loading: 'Cargando salidas en tiempo real...', title: 'Salidas de Transporte Público', mode: 'Modo', mode_realtime: 'Tiempo real', mode_static_gtfs: 'Horario GTFS', mode_static_fallback: 'Estático', now: 'AHORA', min: 'min', live: 'VIVO', alert: 'Aviso', noDeps: 'Sin salidas próximas' },
+        fr: { loading: 'Chargement des prochains départs...', title: 'Départs Transports en Commun', mode: 'Mode', mode_realtime: 'Temps réel', mode_static_gtfs: 'Horaire GTFS', mode_static_fallback: 'Statique', now: 'IMM.', min: 'min', live: 'DIRECT', alert: 'Alerte', noDeps: 'Aucun départ prévu' },
+        de: { loading: 'Abfahrten werden geladen...', title: 'ÖPNV-Abfahrten Live', mode: 'Modus', mode_realtime: 'Echtzeit', mode_static_gtfs: 'GTFS-Fahrplan', mode_static_fallback: 'Statisch', now: 'SOFORT', min: 'Min.', live: 'LIVE', alert: 'Meldung', noDeps: 'Keine Abfahrten im Zeitfenster' },
+        'pt-PT': { loading: 'A carregar partidas em tempo real...', title: 'Partidas de Transportes Públicos', mode: 'Modo', mode_realtime: 'Tempo real', mode_static_gtfs: 'Horário GTFS', mode_static_fallback: 'Estático', now: 'AGORA', min: 'min', live: 'DIRETO', alert: 'Aviso', noDeps: 'Sem partidas na janela' },
+        'pt-BR': { loading: 'Carregando partidas em tempo real...', title: 'Partidas de Transporte Público', mode: 'Modo', mode_realtime: 'Tempo real', mode_static_gtfs: 'Horário GTFS', mode_static_fallback: 'Estático', now: 'AGORA', min: 'min', live: 'AO VIVO', alert: 'Alerta', noDeps: 'Nenhuma partida na janela' },
+        pl: { loading: 'Ładowanie odjazdów na żywo...', title: 'Odjazdy Komunikacji Miejskiej', mode: 'Tryb', mode_realtime: 'Na żywo', mode_static_gtfs: 'Rozkład GTFS', mode_static_fallback: 'Statyczny', now: 'TERAZ', min: 'min', live: 'LIVE', alert: 'Alert', noDeps: 'Brak odjazdów w oknie' },
+        ru: { loading: 'Загрузка отправлений...', title: 'Отправления транспорта', mode: 'Режим', mode_realtime: 'Онлайн', mode_static_gtfs: 'Расписание GTFS', mode_static_fallback: 'Локально', now: 'СЕЙЧАС', min: 'мин', live: 'LIVE', alert: 'Внимание', noDeps: 'Нет ближайших рейсов' },
+        zh: { loading: '正在加载实时公交与地铁班次...', title: '实时公共交通出发时刻', mode: '模式', mode_realtime: '实时', mode_static_gtfs: 'GTFS 时刻表', mode_static_fallback: '静态', now: '即将进站', min: '分钟', live: '实时', alert: '通知', noDeps: '当前时段暂无班次' },
+        hi: { loading: 'लाइव प्रस्थान लोड हो रहा है...', title: 'लाइव ट्रांज़िट प्रस्थान', mode: 'मोड', mode_realtime: 'रियल-टाइम', mode_static_gtfs: 'GTFS समय-सारणी', mode_static_fallback: 'स्थिर', now: 'अभी', min: 'मिनट', live: 'लाइव', alert: 'सूचना', noDeps: 'इस अवधि में कोई प्रस्थान नहीं' },
+        ja: { loading: '時刻表・運行情報を読み込み中...', title: '公共交通機関 発車案内', mode: 'モード', mode_realtime: 'リアルタイム', mode_static_gtfs: 'GTFS 時刻表', mode_static_fallback: 'ローカル', now: 'まもなく', min: '分後', live: 'LIVE', alert: '運行情報', noDeps: '直近の発車予定はありません' },
+        ar: { loading: 'جارٍ تحميل مواعيد المغادرة المباشرة...', title: 'مغادرات النقل العام المباشرة', mode: 'الوضع', mode_realtime: 'مباشر', mode_static_gtfs: 'جدول GTFS', mode_static_fallback: 'ثابت', now: 'الآن', min: 'د', live: 'مباشر', alert: 'تنبيه', noDeps: 'لا توجد رحلات في هذه الفترة' },
+        he: { loading: 'טוען יציאות בזמן אמת...', title: 'יציאות תחבורה ציבורית', mode: 'מצב', mode_realtime: 'זמן אמת', mode_static_gtfs: 'לו״ז GTFS', mode_static_fallback: 'סטטי', now: 'עכשיו', min: 'דק׳', live: 'LIVE', alert: 'התראה', noDeps: 'אין יציאות קרובות' }
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      var activeLocale = normLocale(new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+      function getLabels() { return LABELS[activeLocale] || LABELS.en; }
+      function applyDocLocale(loc) {
+        var norm = normLocale(loc);
+        if (norm) activeLocale = norm;
+        document.documentElement.lang = activeLocale;
+        document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function normColor(hex) {
         var clean = String(hex || '').replace(/[^0-9a-fA-F]/g, '');
@@ -67,6 +102,7 @@
       }
       function render() {
         var d = boardData;
+        var L = getLabels();
         var el = document.getElementById('out');
         var snap = d && d.snapshot;
         var deps = (snap && snap.departures) || [];
@@ -81,22 +117,24 @@
           visibleCount++;
           var bg = normColor(x.route_color);
           var fg = textOnColor(bg);
-          var etaTxt = mins <= 0 ? 'NOW' : (mins + ' min');
+          var etaTxt = mins <= 0 ? L.now : (mins + ' ' + L.min);
           rowsHtml += '<div class="tr-row">' +
             '<span class="tr-line" style="background:' + bg + ';color:' + fg + '">' + esc(x.route_short || 'LINE') + '</span>' +
             '<div style="min-width:0"><div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.headsign || '') + '</div><div style="font-size:0.76rem;color:#94a3b8">' + esc(x.stop_name || '') + ' · ' + esc(x.departure || '') + '</div></div>' +
-            '<div>' + (x.delay_minutes > 0 ? '<span class="tr-delay">+' + esc(x.delay_minutes) + 'm</span>' : (x.realtime ? '<span class="tr-live">LIVE</span>' : '')) + '</div>' +
+            '<div>' + (x.delay_minutes > 0 ? '<span class="tr-delay">+' + esc(x.delay_minutes) + 'm</span>' : (x.realtime ? '<span class="tr-live">' + esc(L.live) + '</span>' : '')) + '</div>' +
             '<div class="tr-min">' + esc(etaTxt) + '</div>' +
           '</div>';
         }
         var alertsHtml = alerts.length
-          ? '<div class="tr-alerts">' + alerts.slice(0, 3).map(function(a) { return '<div>Alert: ' + esc(a) + '</div>'; }).join('') + '</div>'
+          ? '<div class="tr-alerts">' + alerts.slice(0, 3).map(function(a) { return '<div>' + esc(L.alert) + ': ' + esc(a) + '</div>'; }).join('') + '</div>'
           : '';
+        var rawMode = (snap && snap.mode) || 'static_fallback';
+        var modeTxt = L['mode_' + rawMode] || rawMode;
         el.innerHTML =
           '<section class="tr-shell">' +
-            '<div class="tr-head"><div><strong style="font-size:1.1rem">' + esc((d && d.name) || 'Live Transit Departures') + '</strong><div style="font-size:0.75rem;color:#94a3b8">Mode: ' + esc((snap && snap.mode) || 'static') + '</div></div><span style="font-weight:700;font-size:0.9rem">' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
+            '<div class="tr-head"><div><strong style="font-size:1.1rem">' + esc((d && d.name) || L.title) + '</strong><div style="font-size:0.75rem;color:#94a3b8">' + esc(L.mode) + ': ' + esc(modeTxt) + '</div></div><span style="font-weight:700;font-size:0.9rem">' + new Date().toLocaleTimeString(activeLocale, { hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
             alertsHtml +
-            '<div class="tr-list">' + (rowsHtml || '<div style="margin:auto;color:#94a3b8">No departures in window</div>') + '</div>' +
+            '<div class="tr-list">' + (rowsHtml || '<div style="margin:auto;color:#94a3b8">' + esc(L.noDeps) + '</div>') + '</div>' +
           '</section>';
       }
       function loadBoard() {
@@ -107,9 +145,16 @@
           render();
         });
       }
-      function boot() {
+      async function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var storedLoc = await sdk?.storage?.get?.('transit-departures.locale');
+        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
+        document.getElementById('out').textContent = getLabels().loading;
+        if (sdk && sdk.events) {
+          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); render(); });
+        }
         loadBoard();
         if (pollTimer) clearInterval(pollTimer);
         if (tickTimer) clearInterval(tickTimer);

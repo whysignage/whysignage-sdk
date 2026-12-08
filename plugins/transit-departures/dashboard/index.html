@@ -32,7 +32,7 @@
     </main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      const SCHEMA = [{"key":"board_slug","type":"string","tier_ui":"easy","label":"Transit Board Slug","default":"hotel-duomo-transit","required":true,"feature_key":"transit-departures:gtfs_standard"},{"key":"radius_meters","type":"number","tier_ui":"easy","label":"Search Radius (meters)","default":500,"min":100,"max":5000},{"key":"min_walk_minutes","type":"number","tier_ui":"pro","label":"Walking Time Cutoff (min)","default":2,"min":0,"max":30,"feature_key":"transit-departures:multi_stop_and_alerts"},{"key":"multi_stop","type":"boolean","tier_ui":"pro","label":"Aggregate Multiple Nearby Stops","default":true,"feature_key":"transit-departures:multi_stop_and_alerts"}];
+      const SCHEMA = [{"key":"board_slug","type":"string","tier_ui":"easy","label":"Transit Board Slug","default":"hotel-duomo-transit","required":true,"feature_key":"transit-departures:gtfs_standard"},{"key":"radius_meters","type":"number","tier_ui":"easy","label":"Search Radius (meters)","default":500,"min":100,"max":5000},{"key":"min_walk_minutes","type":"number","tier_ui":"pro","label":"Walking Time Cutoff (min)","default":2,"min":0,"max":30,"feature_key":"transit-departures:multi_stop_and_alerts"},{"key":"multi_stop","type":"boolean","tier_ui":"pro","label":"Aggregate Multiple Nearby Stops","default":true,"feature_key":"transit-departures:multi_stop_and_alerts"},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
       let currentMode = 'easy';
@@ -48,9 +48,10 @@
           let inp;
           if (f.type === 'select' && Array.isArray(f.options)) {
             inp = document.createElement('select');
+            const LOC_NAMES = {it:"Italiano",en:"English",es:"Español",fr:"Français",de:"Deutsch","pt-PT":"Português (PT)","pt-BR":"Português (BR)",pl:"Polski",ru:"Русский",zh:"中文",hi:"हिन्दी",ja:"日本語",ar:"العربية",he:"עברית"};
             f.options.forEach(function(opt) {
               const o = document.createElement('option');
-              o.value = opt; o.textContent = opt;
+              o.value = opt; o.textContent = (f.key === 'locale' && LOC_NAMES[opt]) ? LOC_NAMES[opt] : opt;
               inp.appendChild(o);
             });
           } else if (f.type === 'boolean') {
@@ -85,6 +86,7 @@
       };
       document.getElementById('btnSave').onclick = async function() {
         await sdk?.storage.set('transit-departures.config', JSON.stringify(values));
+        if (values.locale) { await sdk?.storage.set('transit-departures.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
         await sdk?.events.emit('transit-departures.saved', values);
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
