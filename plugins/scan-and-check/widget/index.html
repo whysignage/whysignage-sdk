@@ -3,21 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Scan & Check Retail Kiosk (HID / NFC)</title>
+    <title>Scan &amp; Check Retail Kiosk (HID / NFC)</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      .sk-shell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; border-radius: 18px; padding: 22px; background: linear-gradient(145deg, #0f172a, #111827); border: 1px solid #1e293b; box-sizing: border-box; }
+      .sk-idle { margin: auto; text-align: center; max-width: 480px; }
+      .sk-idle h1 { font-size: 2rem; margin: 0 0 8px 0; }
+      .sk-prod { display: flex; flex-direction: column; gap: 14px; }
+      .sk-price-row { display: flex; align-items: baseline; gap: 14px; }
+      .sk-price { font-size: 2.6rem; font-weight: 900; color: #34d399; }
+      .sk-strike { font-size: 1.3rem; color: #94a3b8; text-decoration: line-through; }
+      .sk-related { border-top: 1px solid #1e293b; padding-top: 12px; }
+      .sk-rel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+      .sk-rel-card { border-radius: 10px; padding: 10px; background: rgba(2,6,23,0.72); border: 1px solid #1e293b; }
     </style>
   </head>
   <body>
-    <main><div id="out">Loading...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Loading Scan &amp; Check catalog...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { return r.json(); })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function(d) {
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
@@ -27,11 +38,183 @@
           });
       }
       function lookupOfflineCatalog(catalogMap, code){if(!code||!catalogMap)return null;return catalogMap[String(code).trim()]||null;}
-      function render(d){var prods=(d&&d.products)||[];document.getElementById('out').innerHTML='<div style="padding:16px;border-radius:12px;background:#0f172a"><strong>Scan & Check Ready</strong><p>Cached offline catalog: '+prods.length+' SKUs</p></div>';}
+      var catalogMap = {};
+      var catalogList = [];
+      var currency = 'EUR';
+      var timeoutSec = 12;
+      var activeScan = null;
+      var idleTimer = null;
+      var catalogTimer = null;
+      var hidBuffer = '';
+      var hidLastKeyMs = 0;
+      var inputBound = false;
+      function formatMoney(cents, cur) {
+        return (Number(cents || 0) / 100).toFixed(2) + ' ' + esc(cur || currency || 'EUR');
+      }
+      function localCrossSell(prod) {
+        if (!prod) return [];
+        var out = [];
+        var seen = {};
+        seen[prod.barcode] = true;
+        var explicit = prod.cross_sell_barcodes || [];
+        for (var i = 0; i < explicit.length; i++) {
+          var hit = lookupOfflineCatalog(catalogMap, explicit[i]);
+          if (hit && !seen[hit.barcode]) { seen[hit.barcode] = true; out.push(hit); }
+        }
+        for (var j = 0; j < catalogList.length && out.length < 3; j++) {
+          var cand = catalogList[j];
+          if (!seen[cand.barcode]) { seen[cand.barcode] = true; out.push(cand); }
+        }
+        return out.slice(0, 3);
+      }
+      function render() {
+        var el = document.getElementById('out');
+        if (!activeScan) {
+          el.innerHTML =
+            '<section class="sk-shell"><div class="sk-idle">' +
+              '<h1>Scan Barcode or Tap NFC</h1>' +
+              '<p style="color:#94a3b8">Hold any product label under the scanner or tap the NFC reader to check live price, stock availability, and suggestions.</p>' +
+              '<p style="font-size:0.85rem;color:#38bdf8;margin-top:16px">Offline instant catalog ready: ' + catalogList.length + ' SKUs</p>' +
+            '</div><div style="font-size:0.75rem;color:#64748b;display:flex;justify-content:space-between"><span>HID / NFC / Native Bridge active</span><span>Updated ' + new Date().toLocaleTimeString() + '</span></div></section>';
+          return;
+        }
+        if (!activeScan.found || !activeScan.product) {
+          el.innerHTML =
+            '<section class="sk-shell"><div class="sk-idle">' +
+              '<h1 style="color:#fbbf24">Product Not Found</h1>' +
+              '<p style="color:#94a3b8">Barcode: ' + esc(activeScan.barcode) + '</p>' +
+              '<p style="color:#cbd5e1">Please ask store staff for assistance.</p>' +
+            '</div></section>';
+          return;
+        }
+        var p = activeScan.product;
+        var hasPromo = Number(p.promo_price_cents || 0) > 0 && Number(p.promo_price_cents) < Number(p.price_cents || 0);
+        var rel = activeScan.related_products && activeScan.related_products.length ? activeScan.related_products : localCrossSell(p);
+        var relHtml = rel.length
+          ? '<div class="sk-related"><div style="font-size:0.78rem;text-transform:uppercase;color:#94a3b8;font-weight:700">Related Suggestions</div><div class="sk-rel-grid">' +
+            rel.slice(0, 3).map(function(r) {
+              var rp = (r.promo_price_cents > 0 ? r.promo_price_cents : r.price_cents);
+              return '<div class="sk-rel-card"><div style="font-weight:700;font-size:0.9rem">' + esc(r.name) + '</div><div style="color:#34d399;font-weight:800;margin-top:4px">' + formatMoney(rp, activeScan.currency) + '</div></div>';
+            }).join('') + '</div></div>'
+          : '';
+        el.innerHTML =
+          '<section class="sk-shell">' +
+            '<div class="sk-prod">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.8rem;color:#38bdf8;font-weight:700">SKU ' + esc(p.sku || p.barcode) + '</span><span style="font-size:0.78rem;color:#94a3b8">' + esc(activeScan.source_mode || 'offline') + '</span></div>' +
+              '<h1 style="margin:0;font-size:clamp(1.5rem,3vw,2.3rem)">' + esc(p.name) + '</h1>' +
+              (p.description ? '<p style="margin:0;color:#cbd5e1">' + esc(p.description) + '</p>' : '') +
+              '<div class="sk-price-row">' +
+                '<span class="sk-price">' + formatMoney(hasPromo ? p.promo_price_cents : p.price_cents, activeScan.currency) + '</span>' +
+                (hasPromo ? '<span class="sk-strike">' + formatMoney(p.price_cents, activeScan.currency) + '</span>' : '') +
+              '</div>' +
+              '<div style="font-size:0.95rem;color:' + ((p.stock_qty || 0) > 0 ? '#34d399' : '#f87171') + ';font-weight:700">' + ((p.stock_qty || 0) > 0 ? ('In stock: ' + p.stock_qty + ' units') : 'Currently out of stock') + '</div>' +
+            '</div>' +
+            relHtml +
+          '</section>';
+      }
+      function handleBarcode(rawCode) {
+        var code = String(rawCode || '').trim();
+        if (!code) return;
+        var hit = lookupOfflineCatalog(catalogMap, code);
+        activeScan = {
+          barcode: code,
+          found: Boolean(hit),
+          product: hit,
+          related_products: localCrossSell(hit),
+          source_mode: hit ? 'offline_cache' : 'not_found',
+          currency: currency
+        };
+        render();
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(function() { activeScan = null; render(); }, Math.max(3, Number(timeoutSec || 12)) * 1000);
+
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.kiosk_slug || 'grocery-1';
+        var base = (cfg.server_url || window.location.origin).replace(/\/+$/, '');
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        fetch(base + '/api/v1/public/adv/scan/' + encodeURIComponent(slug) + '/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ barcode: code, device_id: ctx.deviceId || 'web' })
+        })
+          .then(function(r) { return r.json(); })
+          .then(function(live) {
+            if (activeScan && activeScan.barcode === code && live && typeof live === 'object') {
+              if (live.product) activeScan.product = live.product;
+              activeScan.found = Boolean(live.found);
+              if (Array.isArray(live.related_products)) activeScan.related_products = live.related_products;
+              if (live.source_mode) activeScan.source_mode = live.source_mode;
+              if (live.currency) activeScan.currency = live.currency;
+              render();
+            }
+          })
+          .catch(function() {});
+      }
+      function bindScannerInputs() {
+        if (inputBound) return;
+        inputBound = true;
+        window.addEventListener('keydown', function(ev) {
+          var now = Date.now();
+          if (hidLastKeyMs > 0 && now - hidLastKeyMs > 80) hidBuffer = '';
+          hidLastKeyMs = now;
+          if (ev.key === 'Enter') {
+            var code = hidBuffer.trim();
+            hidBuffer = '';
+            if (code.length >= 4) handleBarcode(code);
+          } else if (ev.key && ev.key.length === 1) {
+            hidBuffer += ev.key;
+          }
+        });
+        window.addEventListener('message', function(ev) {
+          var d = ev && ev.data;
+          if (!d || typeof d !== 'object') return;
+          if (d.type === 'whysignage:barcode_scanned' || d.type === 'whysignage:scan_result') {
+            var p = d.payload || {};
+            if (p.barcode) handleBarcode(p.barcode);
+          }
+        });
+        if (sdk && sdk.events) {
+          sdk.events.on('barcode_scanned', function(p) { if (p && p.barcode) handleBarcode(p.barcode); });
+          sdk.events.on('scan_result', function(p) { if (p && p.barcode) handleBarcode(p.barcode); });
+        }
+        if (typeof window.NDEFReader === 'function') {
+          try {
+            var ndef = new window.NDEFReader();
+            ndef.scan().then(function() {
+              ndef.addEventListener('reading', function(ev) {
+                var code = ev.serialNumber || '';
+                if (!code && ev.message && ev.message.records && ev.message.records.length) {
+                  try { code = new TextDecoder().decode(ev.message.records[0].data); } catch (e) {}
+                }
+                if (code) handleBarcode(code);
+              });
+            }).catch(function() {});
+          } catch (e) {}
+        }
+      }
+      function onCatalog(d) {
+        var prods = (d && d.products) || [];
+        catalogList = prods;
+        catalogMap = {};
+        for (var i = 0; i < prods.length; i++) {
+          var key = String(prods[i].barcode || '').trim();
+          if (key) catalogMap[key] = prods[i];
+        }
+        if (d && d.currency) currency = d.currency;
+        if (d && d.display_timeout_sec) timeoutSec = Number(d.display_timeout_sec);
+        render();
+      }
+      function loadCatalog() {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.kiosk_slug || 'grocery-1';
+        fetchJsonWithCache('/api/v1/public/adv/scan/' + encodeURIComponent(slug) + '/catalog', 'ws_sdk_scan_' + slug, onCatalog);
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read"] });
-        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
-        fetchJsonWithCache('/api/v1/public/adv/scan/'+encodeURIComponent(cfg.kiosk_slug||'grocery-1')+'/catalog','ws_sdk_scan_'+(cfg.kiosk_slug||'grocery-1'),render);
+        bindScannerInputs();
+        loadCatalog();
+        if (catalogTimer) clearInterval(catalogTimer);
+        catalogTimer = setInterval(loadCatalog, 120000);
       }
       window.addEventListener('whysignage:ready', boot);
       boot();

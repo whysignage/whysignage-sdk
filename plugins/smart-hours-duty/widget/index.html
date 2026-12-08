@@ -3,21 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smart Opening Hours & On-Duty Roster</title>
+    <title>Smart Opening Hours &amp; On-Duty Roster</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      .hr-shell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border-radius: 18px; padding: 20px; background: #0f172a; border: 1px solid #1e293b; box-sizing: border-box; }
+      .hr-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .hr-badge { padding: 6px 14px; border-radius: 999px; font-weight: 800; letter-spacing: 0.05em; font-size: 0.88rem; }
+      .hr-badge.open { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(52,211,153,0.45); }
+      .hr-badge.closed { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(248,113,113,0.45); }
+      .hr-mid { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
+      .hr-qr { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+      .hr-qr svg { width: 124px; height: 124px; display: block; }
+      .hr-shifts { border-top: 1px solid #1e293b; padding-top: 10px; }
+      .hr-shift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+      .hr-shift { background: rgba(2,6,23,0.68); border: 1px solid #1e293b; border-radius: 10px; padding: 8px 10px; font-size: 0.78rem; }
     </style>
   </head>
   <body>
-    <main><div id="out">Loading...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Loading opening hours &amp; duty roster...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { return r.json(); })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function(d) {
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
@@ -27,11 +39,55 @@
           });
       }
       function evaluateHoursDutyState(cfg, hhmm, dayKey, dateISO){var hol=cfg.holidays||[];if(hol.indexOf(dateISO)>=0)return {is_open:false,reason:'public_holiday'};var slot=(cfg.weekly_hours||{})[dayKey];if(!slot||slot.closed||!slot.open||!slot.close)return {is_open:false,reason:'weekly_closed'};return (hhmm>=slot.open&&hhmm<slot.close)?{is_open:true,reason:'open_regular_hours'}:{is_open:false,reason:'outside_opening_hours'};}
-      function render(d){var badge=(d&&d.is_open)?'OPEN':'CLOSED';var venue=d&&d.duty_venue;document.getElementById('out').innerHTML='<div style="padding:16px;border-radius:12px;background:#0f172a"><strong>'+badge+'</strong><h3>'+(d&&d.name||'Store Hours')+'</h3>'+(venue&&!d.is_open?'<p>'+(d.closed_headline||'On Duty')+': '+venue.venue_name+' ('+venue.address+')</p>'+(d.qr_svg||''):'')+'</div>';}
+      var lastPlaylistId = '';
+      var pollTimer = null;
+      function render(d) {
+        var badge = (d && d.is_open) ? 'OPEN' : 'CLOSED';
+        var venue = d && d.duty_venue;
+        var shifts = (d && d.upcoming_shifts) || [];
+        var qrSvg = (d && (d.offline_qr_svg || d.qr_svg)) || '';
+        if (d && d.active_playlist_id && d.active_playlist_id !== lastPlaylistId) {
+          lastPlaylistId = d.active_playlist_id;
+          var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+          if (sdk && sdk.playlist && typeof sdk.playlist.switch === 'function') {
+            sdk.playlist.switch(ctx.zoneId || 'main', d.active_playlist_id).catch(function() {});
+          }
+        }
+        var dutyHtml = (!d.is_open && venue)
+          ? '<div class="hr-mid">' +
+              '<div>' +
+                '<div style="font-size:0.86rem;color:#fbbf24;font-weight:700">' + esc(d.closed_headline || 'On Duty') + (d.holiday_name ? ' · ' + esc(d.holiday_name) : '') + '</div>' +
+                '<h2 style="margin:6px 0">' + esc(venue.venue_name || '') + '</h2>' +
+                '<div style="color:#cbd5e1">' + esc(venue.address || '') + '</div>' +
+                (venue.phone ? '<div style="color:#38bdf8;margin-top:4px;font-weight:700">' + esc(venue.phone) + '</div>' : '') +
+              '</div>' +
+              (qrSvg ? '<div class="hr-qr">' + qrSvg + '<small style="margin-top:6px;font-weight:700;font-size:0.7rem">Offline vCard &amp; Geo QR</small></div>' : '') +
+            '</div>'
+          : '<div style="padding:10px 0;color:#cbd5e1">Regular opening hours active (' + esc(d.local_time || '') + ')</div>';
+        var shiftsHtml = shifts.length
+          ? '<div class="hr-shifts"><div style="font-size:0.75rem;color:#94a3b8;text-transform:uppercase;font-weight:700">Upcoming Duty Shifts</div><div class="hr-shift-grid">' +
+            shifts.slice(0, 3).map(function(s) {
+              return '<div class="hr-shift"><strong style="color:#38bdf8">' + esc(s.duty_date) + '</strong><div style="margin-top:2px;font-weight:600">' + esc(s.venue_name) + '</div><div style="color:#94a3b8">' + esc(s.open_hours || '24h') + '</div></div>';
+            }).join('') + '</div></div>'
+          : '';
+        document.getElementById('out').innerHTML =
+          '<section class="hr-shell">' +
+            '<div class="hr-top"><div><h1 style="margin:0;font-size:1.35rem">' + esc((d && d.name) || 'Store Hours') + '</h1><div style="font-size:0.78rem;color:#94a3b8">' + esc((d && d.reason) || '') + '</div></div><span class="hr-badge ' + (d && d.is_open ? 'open' : 'closed') + '">' + badge + '</span></div>' +
+            dutyHtml +
+            shiftsHtml +
+          '</section>';
+      }
+      function loadState() {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.hours_slug || 'farmacia-centrale';
+        fetchJsonWithCache('/api/v1/public/adv/hours-duty/' + encodeURIComponent(slug) + '/state', 'ws_sdk_hours_' + slug, render);
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","playlist.switch"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
-        fetchJsonWithCache('/api/v1/public/adv/hours-duty/'+encodeURIComponent(cfg.hours_slug||'farmacia-centrale')+'/state','ws_sdk_hours_'+(cfg.hours_slug||'farmacia-centrale'),render);
+        loadState();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(loadState, Math.max(15, Number(cfg.refresh_sec || 30)) * 1000);
       }
       window.addEventListener('whysignage:ready', boot);
       boot();
