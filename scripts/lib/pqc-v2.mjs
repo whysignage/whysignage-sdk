@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { ed25519 } from '../../packages/sdk-js/node_modules/@noble/curves/esm/ed25519.js';
+import { ed25519 } from '../../packages/sdk-js/node_modules/@noble/curves/ed25519.js';
 import { ml_dsa65 } from '../../packages/sdk-js/node_modules/@noble/post-quantum/ml-dsa.js';
 
 export const PQC_ENVELOPE_VERSION_V2 = 2;
