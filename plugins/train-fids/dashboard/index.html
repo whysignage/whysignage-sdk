@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Train FIDS Config</title>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f1f5f9;padding:16px;margin:0}
+  label{display:block;font-size:12px;color:#94a3b8;margin-top:10px;margin-bottom:4px}
+  input,select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;box-sizing:border-box}
+  button{margin-top:14px;padding:10px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<h3 style="margin:0 0 8px">Train Station FIDS &amp; Solari Split-Flap</h3>
+<div class="tabs">
+  <button type="button" id="m-easy" style="margin-top:0">Easy Mode</button>
+  <button type="button" id="m-pro" style="margin-top:0;background:#334155">Pro Mode</button>
+</div>
+<label for="f_slug">Slug Tabellone Stazione</label>
+<input id="f_slug" placeholder="hotel-centrale" />
+<label for="f_server">URL Server Core (opzionale)</label>
+<input id="f_server" placeholder="https://signage.example.com" />
+<div id="pro-pane" style="display:none">
+  <label for="f_style">Stile Visualizzazione</label>
+  <select id="f_style">
+    <option value="splitflap">Solari Split-Flap (Lettere Rotanti)</option>
+    <option value="modern-rail">Modern Rail</option>
+    <option value="hotel-concierge">Hotel Concierge + Navetta</option>
+    <option value="compact">Compact</option>
+  </select>
+  <label for="f_locale">Lingua / Locale</label>
+  <select id="f_locale">
+    <option value="it">Italiano</option><option value="en">English</option><option value="es">Español</option>
+    <option value="fr">Français</option><option value="de">Deutsch</option><option value="pt-PT">Português (PT)</option>
+    <option value="pt-BR">Português (BR)</option><option value="pl">Polski</option><option value="ru">Русский</option>
+    <option value="zh">中文</option><option value="hi">हिन्दी</option><option value="ja">日本語</option>
+    <option value="ar">العربية</option><option value="he">עברית</option>
+  </select>
+</div>
+<button id="save">Salva Configurazione</button>
+<script src="./whysignage-sdk.iife.js"></script>
+<script>
+const ws = window.WhySignage;
+const cfg = (ws && ws.getConfig && ws.getConfig()) || {};
+document.getElementById('f_slug').value = cfg.board_slug || 'hotel-centrale';
+document.getElementById('f_server').value = cfg.server_url || '';
+document.getElementById('f_style').value = cfg.display_style || 'splitflap';
+document.getElementById('f_locale').value = cfg.locale || 'it';
+document.getElementById('m-easy').onclick = () => { document.getElementById('pro-pane').style.display = 'none'; };
+document.getElementById('m-pro').onclick = () => { document.getElementById('pro-pane').style.display = 'block'; };
+document.getElementById('save').onclick = () => {
+  const next = {
+    board_slug: document.getElementById('f_slug').value || 'hotel-centrale',
+    server_url: document.getElementById('f_server').value || '',
+    display_style: document.getElementById('f_style').value || 'splitflap',
+    locale: document.getElementById('f_locale').value || 'it',
+  };
+  if (ws && ws.storage && ws.storage.setConfig) ws.storage.setConfig(next);
+};
+</script>
+</body>
+</html>
