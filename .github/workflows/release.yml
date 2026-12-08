@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -33,6 +33,6 @@ jobs:
           REGISTRY_ED25519_PRIVATE_KEY_PEM: ${{ secrets.REGISTRY_ED25519_PRIVATE_KEY_PEM }}
         run: |
           node scripts/package-plugins.mjs --out dist-release --verify --base-url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}"
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: dist-release/*
