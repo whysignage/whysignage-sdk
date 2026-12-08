@@ -16,11 +16,19 @@
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
-      
+
+      function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
       function draw(d){
         var el=document.getElementById('out');
         var revs=(d&&d.reviews)||[];
-        el.innerHTML='<div style="font-size:20px;font-weight:700;color:#fbbf24">'+(d.average_rating||5).toFixed(1)+' ★ ('+revs.length+')</div>'+revs.slice(0,3).map(function(r){return'<p><strong>'+r.author_name+'</strong>: '+r.comment+'</p>';}).join('');
+        var cnt=(d&&typeof d.total_count==='number')?d.total_count:revs.length;
+        var ctxLoc=String((sdk&&sdk.getContext&&sdk.getContext().locale)||navigator.language||'en').toLowerCase();
+        var emptyTxt=ctxLoc.indexOf('it')===0?'Nessuna recensione':'No reviews yet';
+        if(cnt<=0){
+          el.innerHTML='<div style="font-size:16px;color:#94a3b8">'+esc(emptyTxt)+'</div>';
+          return;
+        }
+        el.innerHTML='<div style="font-size:20px;font-weight:700;color:#fbbf24">'+(Number(d.average_rating)||0).toFixed(1)+' ★ ('+cnt+')</div>'+revs.slice(0,3).map(function(r){return'<p><strong>'+esc(r.author_name)+'</strong>: '+esc(r.comment)+'</p>';}).join('');
       }
       function sync(cfg){
         var slug=(cfg&&cfg.source_slug)||'google-reception';

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WhySignage Wayfinder Widget</title>
     <style>
+      *, *::before, *::after { box-sizing: border-box; }
       :root { color-scheme: dark; }
       body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
       .hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -85,19 +86,25 @@
               return;
             }
           }
-          const endpoint = `/api/v1/device/wayfinder/${encodeURIComponent(buildingId)}`;
+          const endpoints = [
+            `/api/v1/public/wayfinder/${encodeURIComponent(buildingId)}`,
+            `/api/v1/device/wayfinder/${encodeURIComponent(buildingId)}`
+          ];
           if (typeof fetch === 'function') {
-            const resp = await fetch(endpoint);
-            if (resp.ok) {
-              const bldg = await resp.json();
-              if (bldg && Array.isArray(bldg.pois) && bldg.pois.length > 0) {
-                const floorNames = new Map((bldg.floors || []).map((f) => [f.id, f.label || `Piano ${f.level}`]));
-                activePois = bldg.pois.map((p) => ({
-                  id: p.id,
-                  name: (p.i18n_names && p.i18n_names[localeEl.value]) || p.name,
-                  floor: floorNames.get(p.floor_id) || p.floor_id || 'Piano 0',
-                  accessible: p.accessible !== false
-                }));
+            for (const endpoint of endpoints) {
+              const resp = await fetch(endpoint).catch(() => null);
+              if (resp && resp.ok) {
+                const bldg = await resp.json();
+                if (bldg && Array.isArray(bldg.pois) && bldg.pois.length > 0) {
+                  const floorNames = new Map((bldg.floors || []).map((f) => [f.id, f.label || `Piano ${f.level}`]));
+                  activePois = bldg.pois.map((p) => ({
+                    id: p.id,
+                    name: (p.i18n_names && p.i18n_names[localeEl.value]) || p.name,
+                    floor: floorNames.get(p.floor_id) || p.floor_id || 'Piano 0',
+                    accessible: p.accessible !== false
+                  }));
+                  break;
+                }
               }
             }
           }

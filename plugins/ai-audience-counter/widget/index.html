@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Edge Audience Counter</title>
+    <title>AI Edge Anonymous Footfall Estimator</title>
     <style>
+      *,*::before,*::after{box-sizing:border-box}
       body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif}
       .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
       .tile{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px}
@@ -16,16 +17,16 @@
     </style>
   </head>
   <body>
-    <h3>AI Edge Anonymous Audience Counter (GDPR-Safe)</h3>
-    <p style="font-size:12px;color:#94a3b8;margin:4px 0 0">Analisi locale in RAM 320×240 senza salvataggio fotogrammi o dati biometrici.</p>
+    <h3>AI Edge Stima Anonima Affluenza (GDPR-Safe)</h3>
+    <p style="font-size:12px;color:#94a3b8;margin:4px 0 0">Stima locale in RAM 320×240 (sottrazione adattiva dello sfondo + clustering) o da sensore edge locale, senza salvataggio fotogrammi o dati biometrici.</p>
     <div class="grid">
-      <div class="tile"><div>Presenze Rilevate</div><div id="occ" class="num">0</div></div>
+      <div class="tile"><div>Affluenza Stimata</div><div id="occ" class="num">0</div></div>
       <div class="tile"><div>Dwell Medio (ms)</div><div id="dwell" class="num">0</div></div>
       <div class="tile"><div>Soglia Trigger</div><div id="thresh" class="num">5</div></div>
     </div>
     <div class="row">
       <button id="camBtn" type="button" class="alt">Avvia Analisi Camera Locale</button>
-      <input id="occInput" type="number" min="0" value="4" aria-label="Presenze" style="width:90px" />
+      <input id="occInput" type="number" min="0" value="4" aria-label="Affluenza stimata" style="width:90px" />
       <input id="dwellInput" type="number" min="0" value="3500" aria-label="Dwell ms" style="width:110px" />
       <button id="sendBtn" type="button">Invia Telemetria Anonima</button>
     </div>
@@ -45,8 +46,8 @@
 
       const FRAME_W = 320;
       const FRAME_H = 240;
-      const GRID_COLS = 4;
-      const GRID_ROWS = 3;
+      const GRID_COLS = 16;
+      const GRID_ROWS = 12;
       const canvas = document.createElement('canvas');
       canvas.width = FRAME_W;
       canvas.height = FRAME_H;
@@ -55,8 +56,8 @@
       let mediaStream = null;
       let sampleTimer = null;
       let reportTimer = null;
-      let prevLuma = null;
-      const zoneActiveSince = new Float64Array(GRID_COLS * GRID_ROWS);
+      let bgModel = null;
+      let blobAge = {};
       let lastEstimatedCount = 0;
       let lastEstimatedDwellMs = 0;
 
@@ -77,7 +78,7 @@
             dwellMsAvg: cleanDwell,
           });
         }
-        logEl.textContent = `Telemetria anonima (${sourceLabel}): ${cleanCount} presenze, dwell ${cleanDwell} ms`;
+        logEl.textContent = `Telemetria anonima (${sourceLabel}): affluenza stimata ${cleanCount}, dwell ${cleanDwell} ms`;
       }
 
       async function reportManual() {
@@ -90,46 +91,76 @@
         if (!ctx || videoEl.readyState < 2) return;
         ctx.drawImage(videoEl, 0, 0, FRAME_W, FRAME_H);
         const rgba = ctx.getImageData(0, 0, FRAME_W, FRAME_H).data;
-        const currLuma = new Uint8Array(FRAME_W * FRAME_H);
-        for (let i = 0, p = 0; i < currLuma.length; i++, p += 4) {
-          currLuma[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
-        }
-        if (!prevLuma) {
-          prevLuma = currLuma;
+        if (!bgModel) {
+          bgModel = new Float32Array(FRAME_W * FRAME_H);
+          for (let i = 0, p = 0; i < bgModel.length; i++, p += 4) {
+            bgModel[i] = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
+          }
           return;
         }
 
         const cellW = FRAME_W / GRID_COLS;
         const cellH = FRAME_H / GRID_ROWS;
-        const cellMotion = new Uint32Array(GRID_COLS * GRID_ROWS);
+        const cellHits = new Uint16Array(GRID_COLS * GRID_ROWS);
         for (let y = 0; y < FRAME_H; y += 2) {
           const rowIdx = Math.min(GRID_ROWS - 1, Math.floor(y / cellH));
           for (let x = 0; x < FRAME_W; x += 2) {
             const idx = y * FRAME_W + x;
-            if (Math.abs(currLuma[idx] - prevLuma[idx]) > 22) {
+            const p = idx * 4;
+            const luma = (rgba[p] * 77 + rgba[p + 1] * 150 + rgba[p + 2] * 29) >> 8;
+            if (Math.abs(luma - bgModel[idx]) > 20) {
               const colIdx = Math.min(GRID_COLS - 1, Math.floor(x / cellW));
-              cellMotion[rowIdx * GRID_COLS + colIdx]++;
+              cellHits[rowIdx * GRID_COLS + colIdx]++;
+            }
+            bgModel[idx] = bgModel[idx] * 0.92 + luma * 0.08;
+          }
+        }
+
+        const thresh = ((cellW * cellH) / 4) * 0.14;
+        const active = new Uint8Array(GRID_COLS * GRID_ROWS);
+        for (let z = 0; z < active.length; z++) {
+          if (cellHits[z] > thresh) active[z] = 1;
+        }
+
+        const visited = new Uint8Array(GRID_COLS * GRID_ROWS);
+        const now = performance.now();
+        const nextAge = {};
+        let clusters = 0;
+        let totalDwell = 0;
+        for (let s = 0; s < active.length; s++) {
+          if (!active[s] || visited[s]) continue;
+          const queue = [s];
+          visited[s] = 1;
+          let cells = 0;
+          let sumX = 0;
+          while (queue.length > 0) {
+            const cur = queue.shift();
+            cells++;
+            const rx = cur % GRID_COLS;
+            sumX += rx;
+            const neighbors = [
+              rx > 0 ? cur - 1 : -1,
+              rx < GRID_COLS - 1 ? cur + 1 : -1,
+              cur - GRID_COLS,
+              cur + GRID_COLS,
+            ];
+            for (const nb of neighbors) {
+              if (nb >= 0 && nb < active.length && active[nb] && !visited[nb]) {
+                visited[nb] = 1;
+                queue.push(nb);
+              }
             }
           }
-        }
-        prevLuma = currLuma;
-
-        const now = performance.now();
-        let activeZones = 0;
-        let totalDwell = 0;
-        const samplesPerCell = (cellW * cellH) / 4;
-        for (let z = 0; z < cellMotion.length; z++) {
-          if (cellMotion[z] > samplesPerCell * 0.08) {
-            if (zoneActiveSince[z] === 0) zoneActiveSince[z] = now;
-            activeZones++;
-            totalDwell += now - zoneActiveSince[z];
-          } else {
-            zoneActiveSince[z] = 0;
+          if (cells >= 3) {
+            clusters++;
+            const key = String(Math.round(sumX / cells));
+            nextAge[key] = blobAge[key] || now;
+            totalDwell += now - nextAge[key];
           }
         }
-
-        lastEstimatedCount = activeZones > 0 ? Math.max(1, Math.round(activeZones / 2)) : 0;
-        lastEstimatedDwellMs = activeZones > 0 ? Math.round(totalDwell / activeZones) : 0;
+        blobAge = nextAge;
+        lastEstimatedCount = clusters;
+        lastEstimatedDwellMs = clusters > 0 ? Math.round(totalDwell / clusters) : 0;
         occEl.textContent = String(lastEstimatedCount);
         dwellEl.textContent = String(lastEstimatedDwellMs);
       }
@@ -147,8 +178,8 @@
           for (const t of mediaStream.getTracks()) t.stop();
           mediaStream = null;
         }
-        prevLuma = null;
-        zoneActiveSince.fill(0);
+        bgModel = null;
+        blobAge = {};
         camBtn.textContent = 'Avvia Analisi Camera Locale';
       }
 
@@ -159,7 +190,7 @@
           return;
         }
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-          logEl.textContent = 'Camera non disponibile: modalità fallback manuale attiva.';
+          logEl.textContent = 'Camera non disponibile: modalità fallback manuale/sensore attiva.';
           return;
         }
         try {
@@ -170,7 +201,7 @@
           videoEl.srcObject = mediaStream;
           await videoEl.play();
           camBtn.textContent = 'Ferma Analisi Camera';
-          logEl.textContent = 'Stima presenze edge attiva in memoria locale (nessun salvataggio video).';
+          logEl.textContent = 'Stima affluenza edge attiva in memoria locale (nessun salvataggio video).';
           sampleTimer = setInterval(processLocalFrame, 400);
           reportTimer = setInterval(() => {
             void publishTelemetry(lastEstimatedCount, lastEstimatedDwellMs, 'camera-edge');
@@ -181,12 +212,25 @@
         }
       }
 
+      async function pollExternalSensor() {
+        if (mediaStream || !sdk?.ai?.getTelemetry) return;
+        try {
+          const t = await sdk.ai.getTelemetry();
+          if (t && typeof t.occupancy_count === 'number') {
+            occEl.textContent = String(t.occupancy_count);
+            dwellEl.textContent = String(t.dwell_ms_avg || 0);
+            logEl.textContent = `Sensore locale: affluenza stimata ${t.occupancy_count}, dwell ${t.dwell_ms_avg || 0} ms`;
+          }
+        } catch (_) {}
+      }
+
       camBtn.addEventListener('click', startLocalCamera);
       document.getElementById('sendBtn').addEventListener('click', reportManual);
       (async () => {
         sdk?.init({ permissions: ['ai.vision.anonymous', 'events.emit', 'storage.kv'] });
         const savedThresh = await sdk?.storage.get('ai.audience.threshold');
         if (savedThresh) threshEl.textContent = savedThresh;
+        setInterval(pollExternalSensor, 3000);
       })();
     </script>
   </body>
