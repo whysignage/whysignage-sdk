@@ -8,7 +8,7 @@ Official free In-Store Radio plugin for WhySignage, integrating [Radio Granellì
 - **Now Playing Widget (`widget/index.html`):** Subscribes to `audio.track_changed` via `WhySignage.audio.onTrackChanged(...)` without opening a duplicate HTTP audio stream.
 
 ## Legal Notice
-WhySignage is exclusively the playback software. All audio streams, music content, and any applicable copyright or neighboring-rights clearances (such as SIAE, SCF, or SGAE) are supplied and warranted directly by Radio Granellìk.
+WhySignage is exclusively the playback software. Radio Granellìk supplies the audio streams and issues a license certifying that all broadcast tracks are **royalty-free** (not subject to copyright / author's rights). Radio Granellìk does **not** manage or pay national collecting societies on the operator's behalf: each business must verify in its own country whether local regulations still require any fee, declaration, or authorization to a national authority or collecting body in order to broadcast music publicly in commercial premises, even when the tracks are royalty-free.
 
 ## License
 - **Plugin Software License:** Released under the **MIT License** ([`../../LICENSE`](../../LICENSE)), matching `"license": "MIT"` in [`plugin.json`](./plugin.json).
@@ -21,6 +21,6 @@ WhySignage is exclusively the playback software. All audio streams, music conten
    - **WhySignage Cloud / Managed Plans:** Platform usage is subject to the applicable WhySignage Cloud plan terms and Advixy, S.L. B2B Terms of Service ([`https://whysignage.com/legal/terms/`](https://whysignage.com/legal/terms/)).
 2. **Warranty & Liability ("AS IS"):** Provided `"AS IS"`, without warranty of any kind, under the terms of [`../../LICENSE`](../../LICENSE).
 3. **Plugin-Specific Conditions, Stream Rights & Pro Channels:**
-   - **Third-Party Content & Music Rights:** All audio streams, musical works, and applicable public-performance / neighboring-rights clearances (such as SIAE, SCF, or SGAE) are supplied and warranted directly by **Radio Granellìk** ([`https://radiogranellik.it/negozi.html`](https://radiogranellik.it/negozi.html)) according to its commercial service terms and territorial scope.
+   - **Royalty-Free Music License & National Verification:** **Radio Granellìk** ([`https://radiogranellik.it/negozi.html`](https://radiogranellik.it/negozi.html)) supplies the audio streams and provides a license certifying that all broadcast tracks are **royalty-free** (free of copyright / author's rights), according to its service terms. Radio Granellìk does **not** handle national collecting societies or local public-broadcast taxes/permits: each operator is solely responsible for verifying in their own country whether any payment, declaration, or authorization to a national body is still required to play music in a store or public venue, even when the music is royalty-free.
    - **Pro Channels & Smart Feed Credentials:** Accessing themed Pro channels and the `track_by_track` Smart Feed requires a valid `api_token` / `license_key` issued directly by Radio Granellìk.
    - **Prohibition on Rebroadcasting:** Recording, archiving, restreaming, or redistributing Radio Granellìk audio streams outside authorized WhySignage playback endpoints is strictly prohibited unless expressly permitted by Radio Granellìk.

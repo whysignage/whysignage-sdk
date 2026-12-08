@@ -74,12 +74,34 @@ describe('All SDK & Store Plugin READMEs specify exact License and Conditions of
     expect(radioMd).toContain('Radio Granellìk');
     expect(radioMd).not.toMatch(/Radio Granellik\b/);
     expect(radioMd).not.toMatch(/Radio Granellì\s+k/);
-    expect(radioMd).toContain('SIAE');
+    expect(radioMd).toMatch(/royalty-free/i);
+    expect(radioMd).toMatch(/verify in (its|their) own country/i);
+    expect(radioMd).not.toMatch(/\b(SIAE|SCF|SGAE)\b/i);
+
+    const radioManifest = JSON.parse(
+      fs.readFileSync(path.join(repoRoot, 'plugins/radio-granellik/plugin.json'), 'utf8')
+    ) as { audio_source?: { legal_disclaimer?: string } };
+    const manifestDisclaimer = radioManifest.audio_source?.legal_disclaimer ?? '';
+    expect(manifestDisclaimer).toContain('royalty-free');
+    expect(manifestDisclaimer).toContain('verify in their own country');
+    expect(manifestDisclaimer).not.toMatch(/\b(SIAE|SCF|SGAE)\b/i);
+
+    const radioDash = fs.readFileSync(
+      path.join(repoRoot, 'plugins/radio-granellik/dashboard/index.html'),
+      'utf8'
+    );
+    expect(radioDash).toContain('royalty free');
+    expect(radioDash).toContain('verificare nella propria nazione');
+    expect(radioDash).not.toMatch(/\b(SIAE|SCF|SGAE)\b/i);
+
+    const exampleRegistry = fs.readFileSync(path.join(repoRoot, 'examples/registry.json'), 'utf8');
+    expect(exampleRegistry).not.toMatch(/\b(SIAE|SCF|SGAE)\b/i);
 
     const rootMd = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
     expect(rootMd).toContain('33 official MIT-licensed Store plugins');
     expect(rootMd).toContain('Radio Granellìk');
     expect(rootMd).not.toMatch(/Radio Granellik\b/);
+    expect(rootMd).not.toMatch(/\b(SIAE|SCF|SGAE)\b/i);
 
     const emergencyMd = fs.readFileSync(path.join(repoRoot, 'plugins/emergency-override/README.md'), 'utf8');
     expect(emergencyMd).toContain('NOT');
