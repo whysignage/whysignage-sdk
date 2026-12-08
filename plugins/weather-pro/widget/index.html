@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="it" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather Pro Widget</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+      .card { width: 100%; max-width: 520px; background: #131821; border: 1px solid #222938; border-radius: 18px; padding: 24px; }
+      .city { font-size: 20px; font-weight: 700; }
+      .temp { font-size: clamp(42px, 9vw, 72px); font-weight: 800; font-variant-numeric: tabular-nums; margin: 8px 0; }
+      .meta { display: flex; justify-content: space-between; font-size: 13px; color: #94a3b8; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div id="wCity" class="city">Weather Pro</div>
+      <div id="wTemp" class="temp">--°C</div>
+      <div class="meta">
+        <span id="wAttr">MET Norway / Bright Sky</span>
+        <span id="wWind"></span>
+      </div>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      async function refresh() {
+        const slug = (await sdk?.storage.get('weather.config_slug')) || 'milan-lobby';
+        const server = (await sdk?.storage.get('weather.server_url')) || '';
+        const locale = (await sdk?.storage.get('weather.locale')) || 'it';
+        const base = (server || window.location.origin).replace(/\/+$/, '');
+        document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';
+        try {
+          const res = await fetch(base + '/api/v1/public/weather/' + encodeURIComponent(slug) + '/data?locale=' + encodeURIComponent(locale));
+          if (!res.ok) return;
+          const d = await res.json();
+          const cfg = d.config || {};
+          const sn = d.snapshot || {};
+          document.getElementById('wCity').textContent = cfg.city || cfg.name || slug;
+          if (typeof sn.temp_c === 'number') {
+            document.getElementById('wTemp').textContent = cfg.units === 'imperial'
+              ? Math.round(sn.temp_c * 9 / 5 + 32) + '°F'
+              : Math.round(sn.temp_c) + '°C';
+          }
+          document.getElementById('wAttr').textContent = sn.attribution || '';
+          if (typeof sn.wind_kmh === 'number') {
+            document.getElementById('wWind').textContent = Math.round(sn.wind_kmh) + ' km/h';
+          }
+        } catch (_) {}
+      }
+      sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+      refresh();
+      setInterval(refresh, 60000);
+    </script>
+  </body>
+</html>

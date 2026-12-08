@@ -53,9 +53,81 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["widgets", "wayfinder", "integrations", "ai-edge", "utilities", "audio"]
+        "enum": [
+          "widgets",
+          "wayfinder",
+          "integrations",
+          "ai-edge",
+          "utilities",
+          "audio",
+          "data_automation",
+          "operations",
+          "security",
+          "hospitality",
+          "marketing",
+          "ai"
+        ]
       },
       "uniqueItems": true
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "default_self_hosted", "min_cloud_tier"],
+        "properties": {
+          "key": { "type": "string", "minLength": 3 },
+          "default_self_hosted": { "type": "boolean" },
+          "min_cloud_tier": {
+            "type": "string",
+            "enum": ["free_selfhosted", "starter", "business", "enterprise", "addon"]
+          },
+          "addon_key": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "settings_schema": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "type", "tier_ui"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": [
+              "string",
+              "text",
+              "password",
+              "url",
+              "number",
+              "boolean",
+              "select",
+              "json",
+              "code_css",
+              "secret",
+              "color"
+            ]
+          },
+          "tier_ui": {
+            "type": "string",
+            "enum": ["easy", "pro"]
+          },
+          "label": { "type": "string" },
+          "required": { "type": "boolean" },
+          "default": {},
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "options": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "feature_key": { "type": "string" }
+        }
+      }
     },
     "permissions": {
       "type": "array",

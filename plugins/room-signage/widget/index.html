@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meeting Room Signage & QR Booking</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 6px 8px; border-bottom: 1px solid #1e293b; text-align: left; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main><div id="out">Loading...</div></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      
+      function evaluateRoomTimeline(tl, nowMs){
+        var cur=null,nxt=null;
+        for(var i=0;i<(tl||[]).length;i++){
+          var s=Date.parse(tl[i].start_utc),e=Date.parse(tl[i].end_utc);
+          if(nowMs>=s&&nowMs<e){cur=tl[i];}
+          else if(nowMs<s&&!nxt){nxt=tl[i];}
+        }
+        return {status:cur?'busy':'free',current:cur,next:nxt};
+      }
+      window.__evalRoom=evaluateRoomTimeline;
+      function draw(d){
+        var res=evaluateRoomTimeline((d&&d.timeline_24h)||[],Date.now());
+        var el=document.getElementById('out');
+        el.innerHTML='<div style="font-size:28px;font-weight:800;color:'+(res.status==='busy'?'#fb7185':'#34d399')+'">'+res.status.toUpperCase()+'</div><p>'+(res.current?res.current.title:'Available for booking')+'</p>';
+      }
+      function sync(cfg){
+        var slug=(cfg&&cfg.room_slug)||'sala-leonardo';
+        var base=((cfg&&cfg.server_url)||window.location.origin).replace(/\/+$/,'');
+        var k='ws_sdk_room_'+slug;
+        fetch(base+'/api/v1/public/ops/rooms/'+encodeURIComponent(slug)+'/state').then(function(r){return r.json();}).then(function(d){
+          try{localStorage.setItem(k,JSON.stringify(d));}catch(e){}
+          draw(d);
+        }).catch(function(){try{draw(JSON.parse(localStorage.getItem(k)||'{}'));}catch(e){}});
+      }
+      function boot() {
+        sdk?.init({ permissions: ["events.emit", "storage.kv", "network.http", "locale.set"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        sync(cfg);
+      }
+      window.addEventListener('whysignage:ready', boot);
+      boot();
+    </script>
+  </body>
+</html>

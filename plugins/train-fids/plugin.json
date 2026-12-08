@@ -1,0 +1,82 @@
+{
+  "id": "com.whysignage.train-fids",
+  "name": "Train Station FIDS & Solari Split-Flap Board",
+  "version": "2.39.0",
+  "description": "Official railway departures and arrivals display board for hotels, lobbies, and transit hubs with authentic rotating Solari split-flap letters, free commercial Open Data feeds (Swiss OpenData, Finland Fintraffic CC BY 4.0, Belgium iRail CC BY 4.0, Norway Entur NLOD), BYO connectors, manual shuttle rows, offline manifest cache, and 14 languages.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "utilities",
+    "hospitality"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "train-fids:base",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Free commercial Swiss/FI/BE/NO open-data rail boards, manual hotel shuttles, and modern rail themes."
+    },
+    {
+      "key": "train-fids:pro_connectors_and_solari",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Solari Split-Flap 3D animations with optional flap click sound and vaulted BYO SNCF/DB/NS/GTFS-RT-JSON connectors."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "board_slug",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Train Board Slug",
+      "required": true,
+      "feature_key": "train-fids:base"
+    },
+    {
+      "key": "server_url",
+      "type": "url",
+      "tier_ui": "easy",
+      "label": "WhySignage Server URL"
+    },
+    {
+      "key": "display_style",
+      "type": "select",
+      "tier_ui": "pro",
+      "label": "Display Style",
+      "default": "splitflap",
+      "options": [
+        "splitflap",
+        "modern-rail",
+        "hotel-concierge",
+        "compact"
+      ],
+      "feature_key": "train-fids:pro_connectors_and_solari"
+    },
+    {
+      "key": "locale",
+      "type": "text",
+      "tier_ui": "pro",
+      "label": "Locale (14 languages)",
+      "default": "it"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 560
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

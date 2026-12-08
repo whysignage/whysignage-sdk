@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Train FIDS Widget</title>
+<style>
+  html,body{margin:0;width:100%;height:100%;background:#0a0c10;color:#f8fafc;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;padding:14px;box-sizing:border-box}
+  .hd{display:flex;justify-content:space-between;align-items:center;color:#facc15;font-weight:700;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:10px}
+  .rows{display:grid;gap:6px}
+  .row{display:grid;grid-template-columns:64px 96px 1fr 56px 104px;gap:8px;padding:8px 10px;background:#141820;border-radius:8px;align-items:center;font-size:13px}
+  .flap{display:inline-flex;gap:2px}
+  .cell{display:inline-flex;align-items:center;justify-content:center;width:1.3ch;height:1.7em;background:#1b202c;border-radius:3px;font-weight:700}
+  .plat{display:inline-block;padding:2px 6px;border-radius:4px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.45);text-align:center;font-weight:800}
+</style>
+</head>
+<body>
+<div class="hd"><span id="t-title">TRAIN FIDS</span><span id="t-attr">SOLARI</span></div>
+<div id="t-rows" class="rows"></div>
+<script src="./whysignage-sdk.iife.js"></script>
+<script>
+(function(){
+  function draw(d, style){
+    var b = d.board || {};
+    document.getElementById('t-title').textContent = (b.station_code || 'RAIL') + ' · ' + (b.name || 'Departures');
+    if (d.attribution) document.getElementById('t-attr').textContent = d.attribution;
+    var box = document.getElementById('t-rows');
+    box.innerHTML = '';
+    (d.departures || []).slice(0, 8).forEach(function(tr){
+      var row = document.createElement('div');
+      row.className = 'row';
+      var vals = [tr.estimated_time || tr.scheduled_time || '--:--', tr.train_number || '', tr.destination || '', tr.platform || '-', tr.status || 'ON TIME'];
+      vals.forEach(function(v, idx){
+        var el = document.createElement('div');
+        if (idx === 3) {
+          var p = document.createElement('span');
+          p.className = 'plat';
+          p.textContent = v;
+          el.appendChild(p);
+        } else if (style === 'splitflap' && (idx === 1 || idx === 2)) {
+          el.className = 'flap';
+          var txt = String(v).toUpperCase().slice(0, idx === 1 ? 8 : 16);
+          for (var i = 0; i < txt.length; i++) {
+            var ch = document.createElement('span');
+            ch.className = 'cell';
+            ch.textContent = txt[i];
+            el.appendChild(ch);
+          }
+        } else {
+          el.textContent = v;
+        }
+        row.appendChild(el);
+      });
+      box.appendChild(row);
+    });
+  }
+  function load(){
+    var ws = window.WhySignage;
+    var c = (ws && ws.getConfig && ws.getConfig()) || {};
+    var slug = c.board_slug || 'hotel-centrale';
+    var style = c.display_style || 'splitflap';
+    var base = (c.server_url || window.location.origin).replace(/\/+$/, '');
+    var k = 'ws_train_cache_' + slug;
+    fetch(base + '/api/v1/public/train/' + encodeURIComponent(slug) + '/departures')
+      .then(function(r){ return r.json(); })
+      .then(function(d){ try{ localStorage.setItem(k, JSON.stringify(d)); }catch(e){} draw(d, style); })
+      .catch(function(){ try{ draw(JSON.parse(localStorage.getItem(k) || '{}'), style); }catch(e){} });
+  }
+  window.addEventListener('whysignage:ready', load);
+  load();
+  setInterval(load, 30000);
+})();
+</script>
+</body>
+</html>
