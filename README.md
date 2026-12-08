@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/whysignage/whysignage-sdk/actions/workflows/ci.yml"><img src="https://github.com/whysignage/whysignage-sdk/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT"></a>
-  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Release-v2.30.0-emerald.svg" alt="Release v2.30.0"></a>
+  <a href="./CHANGELOG.md"><img src="https://img.shields.io/badge/Release-v2.41.0-emerald.svg" alt="Release v2.41.0"></a>
 </p>
 
 ---
@@ -28,7 +28,7 @@
 | :--- | :--- |
 | [`schemas/`](./schemas) | Canonical JSON Schemas Draft 2020-12 (`plugin`, `manifest`, `registry`, `wayfinder`, `edge-sensor-event`), including In-Store Radio audio fields and Hybrid PQC v2 signatures |
 | [`packages/sdk-js/`](./packages/sdk-js) | Zero-dependency `@whysignage/sdk` (`whysignage-sdk.js`) with `WhySignageBridge`, `audio.onTrackChanged`, `postMessage`, `whysignage://` deeplinks, `storage.list`, `network.http`, `videowall.syncStatus`, GDPR-safe `ai` / `sensors` APIs & PQC v2 cross-language test vectors (`@noble/post-quantum` + `@noble/curves`) |
-| [`plugins/`](./plugins) | 10 official MIT-licensed Store plugins: **Radio Granellìk In-Store** (`com.whysignage.radio-granellik` — 1-click free channel + Pro channels & Track-by-Track Smart Feed + Now Playing widget), **Wayfinder**, **Home Assistant**, **WordPress**, **Nextcloud**, **n8n**, **Grafana**, **CalDAV**, **AI Audience Counter** (local GDPR-safe), and **Local AI Voice Assistant** (Whisper/Ollama) |
+| [`plugins/`](./plugins) | **33 official MIT-licensed Store plugins**: **Enterprise Advanced Suite (Block 2 · v2.41)** (**Eco-Power CEC** `com.whysignage.eco-power-cec`, **Internal Comms Bridge** `com.whysignage.internal-comms-bridge`, **Auto-Localizer QR** `com.whysignage.auto-localizer`, **Transit Departures GTFS** `com.whysignage.transit-departures`, **Smart Web Clipper** `com.whysignage.smart-web-clipper`, **Scan & Check Retail** `com.whysignage.scan-and-check`, **Programmatic DOOH VAST** `com.whysignage.programmatic-dooh`, **Smart Hours & Duty** `com.whysignage.smart-hours-duty`), **Operational 8-Plugin Suite** (**Live Sheets & CSV** `com.whysignage.sheets-sync`, **Authenticated Dashboard Proxy** `com.whysignage.auth-dashboard-proxy`, **Meeting Room Signage** `com.whysignage.room-signage`, **Emergency Override** `com.whysignage.emergency-override`, **Quick Storefront Remote** `com.whysignage.quick-store-remote`, **Social Reviews** `com.whysignage.social-reviews`, **Sponsor SoV** `com.whysignage.sponsor-sov`, **Weather Triggers** `com.whysignage.weather-triggers` — all with declarative `features[]` & `settings_schema[]` Easy/Pro tags), **Train Station FIDS & Solari Split-Flap** (`com.whysignage.train-fids`), **Smart Queue & QR Ticket + Ultra-Secure Web/App Booking** (`com.whysignage.queue`), **AI Creative Studio** (`com.whysignage.ai-studio`), **Dynamic QR Hub**, **Weather Pro**, **Airport FIDS & Solari Split-Flap**, **Smart Digital Menu**, **Radio Granellìk In-Store**, **Wayfinder**, **Home Assistant**, **WordPress**, **Nextcloud**, **n8n**, **Grafana**, **CalDAV**, **AI Audience Counter**, and **Local AI Voice Assistant** |
 | [`wasm/`](./wasm) | WebAssembly (Wazero) ABI specification (`ws_log`, `ws_kv_*`, `ws_emit_event`, `ws_http_fetch_ex`, `ws_mqtt_publish`, `ws_ingest_media`) + pure-Go guest SDK |
 | [`examples/`](./examples) | Reference plugin (`hello-ticker`) and Hybrid PQC v2 (`Ed25519 + ML-DSA-65`) signed `registry.json` packaging workflow (`scripts/lib/pqc-v2.mjs`) |
 
@@ -43,12 +43,21 @@ cd whysignage-sdk
 # Build & test @whysignage/sdk
 cd packages/sdk-js && npm ci && npm run typecheck && npm run build && npm test
 
-# Verify & package all 10 official plugins + schemas
+# Verify & package all 33 official plugins + schemas (34 total with reference example)
 cd ../.. && node scripts/package-plugins.mjs --verify
 
 # Test Go WASM guest SDK
 cd wasm/go && go test -v ./...
 ```
+
+---
+
+## Plugin Licensing & Conditions of Use
+
+- **MIT License Across All 34 Packaged Plugins:** Every plugin under [`plugins/`](./plugins) (33 official plugins) and [`examples/hello-ticker`](./examples/hello-ticker) is released under the **MIT License** ([`LICENSE`](./LICENSE)) and declares `"license": "MIT"` in its `plugin.json`.
+- **Self-Hosted Free vs. Cloud Entitlements:** On self-hosted `whysignage-core` (**GNU AGPLv3**), all 33 official plugins and their declarative `features[]` (`default_self_hosted: true`) run unlocked with zero fees or screen limits. On **WhySignage Cloud** (operated B2B by Advixy, S.L.), selected capabilities follow declarative `min_cloud_tier` / `addon_key` entitlements and [WhySignage Terms of Service](https://whysignage.com/legal/terms/).
+- **Per-Plugin Conditions of Use:** Each plugin directory contains an individual `README.md` specifying its exact license, Open-Core boundary, third-party data/API terms (e.g., **Radio Granellìk** SIAE/SCF/SGAE warranty; **MET Norway / DWD / Fintraffic / iRail** CC BY 4.0 and **Entur** NLOD open data; **Avinor** XML attribution; BYO AI/flight/rail/BI keys), GDPR Data Controller obligations, and safety disclaimers (e.g., `emergency-override` non-life-safety notice).
+- **Proprietary Enterprise Modules:** Separate commercial modules (`pkg/dooh` OpenRTB/VAST backfill and `extracted/authweb`) live outside this repository in the private `whysignage-plugins-pro` repository.
 
 ---
 

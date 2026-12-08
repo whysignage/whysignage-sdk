@@ -1,0 +1,89 @@
+{
+  "id": "com.whysignage.auto-localizer",
+  "name": "Auto-Localizer & QR Language Switcher",
+  "version": "2.41.0",
+  "description": "BYOK AI/DeepL automatic signage slide localization with protected corporate glossary preservation and mobile QR temporary language switcher.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "ai",
+    "hospitality"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "auto-localizer:static_rotation",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "BYOK AI/DeepL automatic slide translation up to 4 target languages with timed loop rotation."
+    },
+    {
+      "key": "auto-localizer:qr_interactive_and_glossary",
+      "default_self_hosted": true,
+      "min_cloud_tier": "enterprise",
+      "addon_key": "addon_auto_localizer",
+      "description": "Unlimited target languages, protected corporate glossary, and visitor smartphone QR language switcher."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "slide_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Slide Slug",
+      "default": "lobby-welcome",
+      "required": true,
+      "feature_key": "auto-localizer:static_rotation"
+    },
+    {
+      "key": "source_locale",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Source Locale",
+      "default": "en"
+    },
+    {
+      "key": "rotation_sec",
+      "type": "number",
+      "tier_ui": "easy",
+      "label": "Rotation Interval (sec)",
+      "default": 8,
+      "min": 3,
+      "max": 120
+    },
+    {
+      "key": "glossary_terms",
+      "type": "string",
+      "tier_ui": "pro",
+      "label": "Protected Glossary Terms (comma-separated)",
+      "default": "WhySignage, Radio Granellìk",
+      "feature_key": "auto-localizer:qr_interactive_and_glossary"
+    },
+    {
+      "key": "qr_switcher_enabled",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Enable QR Mobile Language Switcher",
+      "default": true,
+      "feature_key": "auto-localizer:qr_interactive_and_glossary"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

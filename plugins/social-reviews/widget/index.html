@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Social Proof & Live Reviews Board</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 6px 8px; border-bottom: 1px solid #1e293b; text-align: left; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main><div id="out">Loading...</div></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      
+      function draw(d){
+        var el=document.getElementById('out');
+        var revs=(d&&d.reviews)||[];
+        el.innerHTML='<div style="font-size:20px;font-weight:700;color:#fbbf24">'+(d.average_rating||5).toFixed(1)+' ★ ('+revs.length+')</div>'+revs.slice(0,3).map(function(r){return'<p><strong>'+r.author_name+'</strong>: '+r.comment+'</p>';}).join('');
+      }
+      function sync(cfg){
+        var slug=(cfg&&cfg.source_slug)||'google-reception';
+        var base=((cfg&&cfg.server_url)||window.location.origin).replace(/\/+$/,'');
+        var k='ws_sdk_rev_'+slug;
+        fetch(base+'/api/v1/public/ops/reviews/'+encodeURIComponent(slug)+'/data').then(function(r){return r.json();}).then(function(d){
+          try{localStorage.setItem(k,JSON.stringify(d));}catch(e){}
+          draw(d);
+        }).catch(function(){try{draw(JSON.parse(localStorage.getItem(k)||'{}'));}catch(e){}});
+      }
+      function boot() {
+        sdk?.init({ permissions: ["events.emit", "storage.kv", "network.http", "locale.set"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        sync(cfg);
+      }
+      window.addEventListener('whysignage:ready', boot);
+      boot();
+    </script>
+  </body>
+</html>

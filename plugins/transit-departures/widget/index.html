@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transit Departures (GTFS & GTFS-RT)</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+    </style>
+  </head>
+  <body>
+    <main><div id="out">Loading...</div></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      function fetchJsonWithCache(pathSuffix, storageKey, onData) {
+        var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
+        fetch(base + pathSuffix)
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
+            onData(d);
+          })
+          .catch(function() {
+            try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
+          });
+      }
+      function render(d){var deps=((d&&d.snapshot&&d.snapshot.departures)||[]);var el=document.getElementById('out');if(!deps.length){el.textContent='No departures in window';return;}el.innerHTML=deps.slice(0,8).map(function(x){return '<div style="display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #1e293b"><span><strong>'+x.route_short+'</strong> '+x.headsign+'</span><span>'+x.minutes_away+' min</span></div>';}).join('');}
+      function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","locale.set"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        fetchJsonWithCache('/api/v1/public/adv/transit/'+encodeURIComponent(cfg.board_slug||'hotel-duomo-transit')+'/board','ws_sdk_transit_'+(cfg.board_slug||'hotel-duomo-transit'),render);
+      }
+      window.addEventListener('whysignage:ready', boot);
+      boot();
+    </script>
+  </body>
+</html>

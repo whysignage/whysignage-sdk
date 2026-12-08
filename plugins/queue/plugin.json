@@ -1,0 +1,79 @@
+{
+  "id": "com.whysignage.queue",
+  "name": "Smart Queue & QR Ticket",
+  "version": "2.40.0",
+  "description": "Professional QR Queue Management display widget and ultra-secure web/app advance appointment booking (CSP frame-ancestors, HMAC signed embed tokens, day & time-window/exact-time calendar, express check-in QR pass, real-time SSE, Web Audio chime, TTS announcements, and 14-language RTL/LTR support).",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "utilities"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "queue:web_booking_basic",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Standalone advance web booking link with day/slot picker and self-service check-in QR pass."
+    },
+    {
+      "key": "queue:secure_app_embed_and_calendar",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Strict CSP frame-ancestors website embed, HMAC-signed app API tokens, holiday overrides, and CSV export."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "location_slug",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Location Slug",
+      "required": true,
+      "feature_key": "queue:web_booking_basic"
+    },
+    {
+      "key": "server_url",
+      "type": "url",
+      "tier_ui": "easy",
+      "label": "WhySignage Server URL"
+    },
+    {
+      "key": "booking_mode",
+      "type": "select",
+      "tier_ui": "pro",
+      "label": "Appointment Slot Mode",
+      "default": "time_window",
+      "options": [
+        "time_window",
+        "exact_time"
+      ],
+      "feature_key": "queue:secure_app_embed_and_calendar"
+    },
+    {
+      "key": "locale",
+      "type": "text",
+      "tier_ui": "pro",
+      "label": "Locale",
+      "default": "it"
+    }
+  ],
+  "layers": {
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.30.0"
+    },
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 520
+    }
+  }
+}

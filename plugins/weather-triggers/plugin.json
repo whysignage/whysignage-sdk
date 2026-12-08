@@ -1,0 +1,94 @@
+{
+  "id": "com.whysignage.weather-triggers",
+  "name": "Contextual Weather-Triggered Rules",
+  "version": "2.38.0",
+  "description": "Contextual signage automation driven by geolocated weather_configs snapshots with AND/OR multi-condition matrices and anti-flapping hysteresis thresholds.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "data_automation",
+    "marketing"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "playlist.switch"
+  ],
+  "features": [
+    {
+      "key": "weather-triggers:single_rule",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Up to 2 active contextual weather rules per display."
+    },
+    {
+      "key": "weather-triggers:advanced_matrix",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Unlimited AND/OR condition matrices with hysteresis and audit logs."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "preset_condition",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Preset Condition",
+      "default": "hot_28c",
+      "options": [
+        "hot_28c",
+        "rain",
+        "cold_5c",
+        "wind_40kmh"
+      ],
+      "feature_key": "weather-triggers:single_rule"
+    },
+    {
+      "key": "playlist_id",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Target Playlist ID",
+      "required": true
+    },
+    {
+      "key": "hysteresis_hold_min",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Hysteresis Hold (min)",
+      "default": 30,
+      "min": 5,
+      "max": 360,
+      "feature_key": "weather-triggers:advanced_matrix"
+    },
+    {
+      "key": "logic_op",
+      "type": "select",
+      "tier_ui": "pro",
+      "label": "Logic Operator",
+      "default": "AND",
+      "options": [
+        "AND",
+        "OR"
+      ],
+      "feature_key": "weather-triggers:advanced_matrix"
+    },
+    {
+      "key": "valid_hours_start",
+      "type": "text",
+      "tier_ui": "pro",
+      "label": "Valid Hours Start"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

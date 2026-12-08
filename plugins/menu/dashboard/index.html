@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Digital Menu Config</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 720px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, select, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+      button[type="submit"] { background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Smart Digital Menu &amp; Featured Monitor Board</h1>
+      <p class="sub">Collega il widget a un menu digitale di WhySignage Core per mostrare i piatti in evidenza, le offerte e il QR mobile.</p>
+      <form id="mForm" class="grid">
+        <label>Slug Menu / Venue Slug <input id="slugInput" value="bistro-centrale" required /></label>
+        <label>Server URL (opzionale) <input id="serverInput" type="url" placeholder="https://signage.example.com" /></label>
+        <label>Modalità Display
+          <select id="modeInput">
+            <option value="featured">Spotlight In Evidenza</option>
+            <option value="board">Tabellone Menu Completo</option>
+            <option value="split">Split In Evidenza + Offerte</option>
+          </select>
+        </label>
+        <label>Layout
+          <select id="layoutInput">
+            <option value="fullscreen">Fullscreen TV</option>
+            <option value="compact">Compact Sidebar</option>
+          </select>
+        </label>
+        <label>Lingua / Locale
+          <select id="localeInput">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt-PT">Português (PT)</option>
+            <option value="pt-BR">Português (BR)</option>
+            <option value="pl">Polski</option>
+            <option value="ru">Русский</option>
+            <option value="zh">中文</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ja">日本語</option>
+            <option value="ar">العربية</option>
+            <option value="he">עברית</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit">Salva Configurazione</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const slugEl = document.getElementById('slugInput');
+      const serverEl = document.getElementById('serverInput');
+      const modeEl = document.getElementById('modeInput');
+      const layoutEl = document.getElementById('layoutInput');
+      const localeEl = document.getElementById('localeInput');
+      const msgEl = document.getElementById('msg');
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== 'object') return;
+        if (typeof cfg.venue_slug === 'string' && cfg.venue_slug) slugEl.value = cfg.venue_slug;
+        if (typeof cfg.server_url === 'string') serverEl.value = cfg.server_url;
+        if (typeof cfg.mode === 'string' && cfg.mode) modeEl.value = cfg.mode;
+        if (typeof cfg.layout === 'string' && cfg.layout) layoutEl.value = cfg.layout;
+        if (typeof cfg.locale === 'string' && cfg.locale) localeEl.value = cfg.locale;
+      }
+
+      window.addEventListener('message', (ev) => {
+        if (!ev.data || typeof ev.data !== 'object') return;
+        if (ev.data.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+          applyConfig(ev.data.config || {});
+        }
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        slugEl.value = (await sdk?.storage.get('menu.venue_slug')) || 'bistro-centrale';
+        serverEl.value = (await sdk?.storage.get('menu.server_url')) || '';
+        modeEl.value = (await sdk?.storage.get('menu.mode')) || 'featured';
+        layoutEl.value = (await sdk?.storage.get('menu.layout')) || 'fullscreen';
+        localeEl.value = (await sdk?.storage.get('menu.locale')) || 'it';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
+      })();
+
+      document.getElementById('mForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const config = {
+          venue_slug: slugEl.value.trim() || 'bistro-centrale',
+          server_url: serverEl.value.trim(),
+          mode: modeEl.value || 'featured',
+          layout: layoutEl.value || 'fullscreen',
+          locale: localeEl.value || 'it'
+        };
+        await sdk?.storage.set('menu.venue_slug', config.venue_slug);
+        await sdk?.storage.set('menu.server_url', config.server_url);
+        await sdk?.storage.set('menu.mode', config.mode);
+        await sdk?.storage.set('menu.layout', config.layout);
+        await sdk?.storage.set('menu.locale', config.locale);
+        await sdk?.events.emit('menu.config.saved', config);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
+        msgEl.textContent = 'Configurazione Smart Menu salvata.';
+      });
+    </script>
+  </body>
+</html>

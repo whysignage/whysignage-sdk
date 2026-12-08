@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Airport FIDS &amp; Solari Split-Flap</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: ui-monospace, SFMono-Regular, monospace; padding: 14px; box-sizing: border-box; overflow: hidden; }
+      .hd { display: flex; justify-content: space-between; align-items: center; color: #facc15; font-weight: 700; font-size: 15px; margin-bottom: 10px; border-bottom: 1px solid #222938; padding-bottom: 6px; }
+      .row { display: grid; grid-template-columns: 60px 88px 1fr 62px 98px; gap: 6px; padding: 6px 8px; background: #131821; border-radius: 6px; margin-bottom: 6px; align-items: center; }
+      .flap { display: inline-block; background: #1e2634; color: #f8fafc; padding: 2px 4px; border-radius: 3px; font-weight: 700; margin-right: 1px; animation: flipIn 180ms ease-out; }
+      @keyframes flipIn { from { transform: rotateX(-75deg); } to { transform: rotateX(0deg); } }
+      @media (prefers-reduced-motion: reduce) { .flap { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <header class="hd">
+      <span id="aTitle">AIRPORT FIDS</span>
+      <span id="aClock"></span>
+    </header>
+    <main id="aRows"></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      function paintRows(flights, style) {
+        const box = document.getElementById('aRows');
+        box.innerHTML = '';
+        (flights || []).slice(0, 7).forEach((f) => {
+          const row = document.createElement('div');
+          row.className = 'row';
+          [f.scheduled_time, f.flight_number, f.city || f.airport_code, f.gate || '-', f.status].forEach((val) => {
+            const cell = document.createElement('span');
+            if (style === 'splitflap') {
+              String(val || '').toUpperCase().slice(0, 12).split('').forEach((ch) => {
+                const s = document.createElement('span');
+                s.className = 'flap';
+                s.textContent = ch;
+                cell.appendChild(s);
+              });
+            } else {
+              cell.textContent = val || '';
+            }
+            row.appendChild(cell);
+          });
+          box.appendChild(row);
+        });
+      }
+      async function refresh() {
+        const slug = (await sdk?.storage.get('airport.board_slug')) || 'hotel-solari';
+        const server = (await sdk?.storage.get('airport.server_url')) || '';
+        const style = (await sdk?.storage.get('airport.display_style')) || 'splitflap';
+        const locale = (await sdk?.storage.get('airport.locale')) || 'it';
+        const base = (server || window.location.origin).replace(/\/+$/, '');
+        document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';
+        document.getElementById('aClock').textContent = new Date().toTimeString().slice(0, 8);
+        try {
+          const res = await fetch(base + '/api/v1/public/airport/' + encodeURIComponent(slug) + '/flights?locale=' + encodeURIComponent(locale));
+          if (!res.ok) return;
+          const d = await res.json();
+          const b = d.board || {};
+          document.getElementById('aTitle').textContent = (b.airport_iata || 'FIDS') + ' · ' + (b.name || slug);
+          paintRows(d.flights || [], style);
+        } catch (_) {}
+      }
+      sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+      refresh();
+      setInterval(refresh, 30000);
+    </script>
+  </body>
+</html>
