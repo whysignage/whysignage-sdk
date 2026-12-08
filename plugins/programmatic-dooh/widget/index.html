@@ -3,21 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Programmatic DOOH & VAST 4.x Backfill</title>
+    <title>Programmatic DOOH &amp; VAST 4.x Backfill</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #000000; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+      .dooh-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #070b14; }
+      .dooh-media { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .dooh-badge { position: absolute; top: 14px; right: 14px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(2,6,23,0.78); border: 1px solid rgba(255,255,255,0.22); color: #e2e8f0; }
+      .dooh-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: #38bdf8; transition: width 0.25s linear; }
     </style>
   </head>
   <body>
-    <main><div id="out">Loading...</div></main>
+    <main style="height:100%"><div id="out" class="dooh-stage">Loading programmatic DOOH fill...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { return r.json(); })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function(d) {
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
@@ -26,11 +31,68 @@
             try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
           });
       }
-      function render(cfg){document.getElementById('out').innerHTML='<div style="padding:16px;border-radius:12px;background:#0f172a"><strong>Programmatic DOOH VAST 4.x Slot</strong><p>Slot: '+(cfg.slot_slug||'galleria-vast')+' · Floor €'+(cfg.floor_cpm||8)+'</p></div>';}
+      var adTimer = null;
+      var retryTimer = null;
+      function reportImpression(slug, creative, startedAtMs) {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var base = (cfg.server_url || window.location.origin).replace(/\/+$/, '');
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        fetch(base + '/api/v1/public/adv/dooh/' + encodeURIComponent(slug) + '/impression', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            device_id: ctx.deviceId || 'web',
+            ad_id: creative.ad_id || '',
+            played_ms: Date.now() - startedAtMs,
+            cpm_eur: Number(creative.cpm_eur || 0)
+          })
+        }).catch(function() {});
+      }
+      function playFill(d) {
+        var el = document.getElementById('out');
+        if (adTimer) { clearTimeout(adTimer); adTimer = null; }
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.slot_slug || 'galleria-vast';
+        var cr = d && d.creative;
+        if (!d || !d.filled || !cr || !cr.media_url) {
+          el.innerHTML = '<div style="padding:20px;border-radius:14px;background:#0f172a;border:1px solid #1e293b;text-align:center"><strong>DOOH Backfill Standby</strong><p style="color:#94a3b8">Slot: ' + esc(slug) + ' · ' + esc((d && d.reason) || 'Awaiting creative fill') + '</p></div>';
+          return;
+        }
+        var durSec = Math.max(5, Math.min(120, Number(cr.duration_sec || cfg.max_duration_sec || 15)));
+        var startedAt = Date.now();
+        var isImage = /^image\//i.test(cr.media_mime || '') || /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(cr.media_url);
+        if (isImage) {
+          el.innerHTML = '<img id="dooh-img" class="dooh-media" alt="' + esc(cr.ad_title || 'DOOH Ad') + '"/><span class="dooh-badge">AD · ' + esc(cr.ad_title || slug) + '</span>';
+          var imgEl = document.getElementById('dooh-img');
+          if (imgEl) imgEl.setAttribute('src', cr.media_url);
+        } else {
+          el.innerHTML = '<video id="dooh-vid" class="dooh-media" autoplay muted playsinline></video><span class="dooh-badge">AD · ' + esc(cr.ad_title || slug) + '</span>';
+          var vid = document.getElementById('dooh-vid');
+          if (vid) {
+            vid.setAttribute('src', cr.media_url);
+            vid.onended = function() {
+              if (adTimer) { clearTimeout(adTimer); adTimer = null; }
+              reportImpression(slug, cr, startedAt);
+              loadCreative();
+            };
+          }
+        }
+        adTimer = setTimeout(function() {
+          reportImpression(slug, cr, startedAt);
+          loadCreative();
+        }, durSec * 1000);
+      }
+      function loadCreative() {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.slot_slug || 'galleria-vast';
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        fetchJsonWithCache('/api/v1/public/adv/dooh/' + encodeURIComponent(slug) + '/creative?device_id=' + encodeURIComponent(ctx.deviceId || 'web'), 'ws_sdk_dooh_' + slug, playFill);
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http"] });
-        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
-        render(cfg);
+        loadCreative();
+        if (retryTimer) clearInterval(retryTimer);
+        retryTimer = setInterval(loadCreative, 30000);
       }
       window.addEventListener('whysignage:ready', boot);
       boot();

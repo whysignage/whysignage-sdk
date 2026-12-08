@@ -3,35 +3,122 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eco-Power CEC & Green Signage</title>
+    <title>Eco-Power CEC &amp; Green Signage</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      .eco-shell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid rgba(16,185,129,0.28); border-radius: 18px; padding: 20px; background: radial-gradient(circle at top right, rgba(16,185,129,0.16), transparent 55%), #0f172a; box-sizing: border-box; }
+      .eco-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .eco-title { font-size: 1.25rem; font-weight: 700; margin: 0; color: #f8fafc; }
+      .eco-pill { padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(52,211,153,0.4); }
+      .eco-pill.dimmed { background: rgba(245,158,11,0.2); color: #fbbf24; border-color: rgba(251,191,36,0.4); }
+      .eco-pill.standby { background: rgba(100,116,139,0.25); color: #cbd5e1; border-color: rgba(148,163,184,0.4); }
+      .eco-center { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+      .eco-gauge { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+      .eco-gauge-val { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 1.55rem; }
+      .eco-gauge-val small { font-size: 0.7rem; color: #94a3b8; font-weight: 600; }
+      .eco-solar { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 8px; }
+      .eco-meta-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: #cbd5e1; background: rgba(15,23,42,0.85); border: 1px solid #1e293b; border-radius: 10px; padding: 8px 12px; }
+      .eco-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .eco-kpi { background: rgba(2,6,23,0.65); border: 1px solid #1e293b; border-radius: 12px; padding: 12px; }
+      .eco-kpi-lbl { font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+      .eco-kpi-num { font-size: 1.25rem; font-weight: 800; margin-top: 4px; color: #34d399; }
+      .eco-kpi-num.eur { color: #38bdf8; }
+      .eco-kpi-num.co2 { color: #fbbf24; }
+      .eco-foot { font-size: 0.75rem; color: #64748b; display: flex; justify-content: space-between; }
     </style>
   </head>
   <body>
-    <main><div id="out">Loading...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Loading Eco-Power telemetry...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      function computeDimOpacity(brightnessPct){var b=Math.max(0,Math.min(100,Number(brightnessPct)||100));return (100-b)/100;}
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { return r.json(); })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function(d) {
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
           })
           .catch(function() {
-            try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
+            try {
+              var cached = JSON.parse(localStorage.getItem(storageKey) || '{}');
+              if (cached && Object.keys(cached).length > 0) onData(cached);
+            } catch (e) {}
           });
       }
-      function computeDimOpacity(brightnessPct){var b=Math.max(0,Math.min(100,Number(brightnessPct)||100));return (100-b)/100;}
-      function render(cfg){var op=computeDimOpacity(cfg.night_dim_pct||30);document.getElementById('out').innerHTML='<div style="padding:14px;border-radius:12px;background:#0f172a"><strong>Eco-Power CEC Active</strong><p>Night dim target: '+(cfg.night_dim_pct||30)+'% (overlay opacity '+op.toFixed(2)+')</p></div>';}
+      var lastData = {};
+      function render(data) {
+        lastData = Object.assign({}, lastData, data || {});
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var name = lastData.name || cfg.name || 'Eco-Power Display Profile';
+        var bright = Number(lastData.target_brightness_pct != null ? lastData.target_brightness_pct : (lastData.night_dim_pct || cfg.night_dim_pct || 100));
+        bright = Math.max(0, Math.min(100, bright));
+        var mode = String(lastData.mode || (bright === 0 ? 'standby' : bright < 85 ? 'dimmed' : 'active')).toLowerCase();
+        var op = computeDimOpacity(bright);
+        var radius = 52;
+        var circ = 2 * Math.PI * radius;
+        var dash = circ - (bright / 100) * circ;
+        var kwh = Number(lastData.total_kwh_saved || 0);
+        var eur = Number(lastData.total_eur_saved || 0);
+        var co2 = Number(lastData.total_co2_kg_saved || 0);
+        var trees = lastData.trees_equivalent != null ? Number(lastData.trees_equivalent) : (co2 / 21.77);
+        var proto = lastData.protocol || cfg.protocol || 'auto';
+        var pillClass = mode === 'standby' || mode === 'blackout' ? 'standby' : (mode === 'dimmed' ? 'dimmed' : '');
+        var pillLabel = mode === 'standby' || mode === 'blackout' ? 'STANDBY' : (mode === 'dimmed' ? 'NIGHT DIM' : 'ACTIVE');
+        document.getElementById('out').innerHTML =
+          '<section class="eco-shell">' +
+            '<div class="eco-head">' +
+              '<div><h1 class="eco-title">' + esc(name) + '</h1><div style="font-size:0.78rem;color:#94a3b8">Protocol: ' + esc(proto.toUpperCase()) + ' · ' + esc(lastData.panel_wattage || cfg.panel_wattage || 65) + 'W</div></div>' +
+              '<span class="eco-pill ' + pillClass + '">' + esc(pillLabel) + '</span>' +
+            '</div>' +
+            '<div class="eco-center">' +
+              '<div class="eco-gauge">' +
+                '<svg viewBox="0 0 132 132" width="132" height="132">' +
+                  '<circle cx="66" cy="66" r="' + radius + '" fill="none" stroke="#1e293b" stroke-width="12"/>' +
+                  '<circle cx="66" cy="66" r="' + radius + '" fill="none" stroke="#10b981" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dash.toFixed(1) + '" transform="rotate(-90 66 66)"/>' +
+                '</svg>' +
+                '<div class="eco-gauge-val">' + Math.round(bright) + '%<small>Brightness</small></div>' +
+              '</div>' +
+              '<div class="eco-solar">' +
+                '<div class="eco-meta-row"><span>Schedule Window</span><strong>' + esc(lastData.open_time || cfg.open_time || '08:30') + ' - ' + esc(lastData.close_time || cfg.close_time || '20:30') + '</strong></div>' +
+                '<div class="eco-meta-row"><span>NOAA Sun (UTC)</span><strong>' + esc(lastData.sunrise_utc || '--:--') + ' / ' + esc(lastData.sunset_utc || '--:--') + '</strong></div>' +
+                '<div class="eco-meta-row"><span>Overlay Dim Alpha</span><strong>' + op.toFixed(2) + ' (' + Math.max(0, 100 - Math.round(bright)) + '% saved)</strong></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="eco-kpis">' +
+              '<div class="eco-kpi"><div class="eco-kpi-lbl">Energy Saved</div><div class="eco-kpi-num">' + kwh.toFixed(2) + ' kWh</div></div>' +
+              '<div class="eco-kpi"><div class="eco-kpi-lbl">Cost Avoided</div><div class="eco-kpi-num eur">EUR ' + eur.toFixed(2) + '</div></div>' +
+              '<div class="eco-kpi"><div class="eco-kpi-lbl">CO2 Avoided (' + trees.toFixed(1) + ' trees)</div><div class="eco-kpi-num co2">' + co2.toFixed(2) + ' kg</div></div>' +
+            '</div>' +
+            '<div class="eco-foot"><span>Auto-Sunset NOAA: ' + (lastData.auto_sunset_dim === false ? 'OFF' : 'ON') + '</span><span>Updated ' + new Date().toLocaleTimeString() + '</span></div>' +
+          '</section>';
+      }
+      var refreshTimer = null;
+      var listenersBound = false;
+      function loadStatus() {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.eco_slug || cfg.slug || 'default';
+        fetchJsonWithCache('/api/v1/public/adv/eco-power/' + encodeURIComponent(slug) + '/status', 'ws_sdk_eco_' + slug, render);
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         render(cfg);
+        loadStatus();
+        if (refreshTimer) clearInterval(refreshTimer);
+        var refreshMs = Math.max(10, Number(cfg.refresh_sec || 30)) * 1000;
+        refreshTimer = setInterval(loadStatus, refreshMs);
+        if (!listenersBound && sdk && sdk.events) {
+          listenersBound = true;
+          sdk.events.on('eco.power_state', function(ev) {
+            render({ mode: ev.mode, target_brightness_pct: ev.brightness_pct != null ? ev.brightness_pct : undefined });
+          });
+          sdk.events.on('config', function() { loadStatus(); });
+        }
       }
       window.addEventListener('whysignage:ready', boot);
       boot();

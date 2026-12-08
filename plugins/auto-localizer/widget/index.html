@@ -3,21 +3,34 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Auto-Localizer & QR Language Switcher</title>
+    <title>Auto-Localizer &amp; QR Language Switcher</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      .loc-wrap { height: 100%; display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: stretch; border-radius: 18px; padding: 22px; background: linear-gradient(145deg, #0f172a, #111827); border: 1px solid #1e293b; box-sizing: border-box; }
+      .loc-main { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+      .loc-langs { display: flex; flex-wrap: wrap; gap: 8px; }
+      .loc-pill { padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+      .loc-pill.active { background: #2563eb; color: #fff; border-color: #60a5fa; }
+      .loc-pill.override { background: #059669; color: #fff; border-color: #34d399; }
+      .loc-title { font-size: clamp(1.4rem, 3vw, 2.35rem); font-weight: 800; margin: 12px 0; line-height: 1.15; }
+      .loc-body { font-size: clamp(1rem, 1.6vw, 1.3rem); color: #cbd5e1; line-height: 1.5; margin: 0; white-space: pre-wrap; }
+      .loc-cta { margin-top: 14px; font-weight: 700; color: #38bdf8; font-size: 0.98rem; }
+      .loc-qr { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #ffffff; color: #0f172a; border-radius: 14px; padding: 14px; min-width: 150px; }
+      .loc-qr svg { width: 136px; height: 136px; display: block; }
+      .loc-qr small { margin-top: 8px; font-weight: 700; font-size: 0.72rem; text-align: center; }
     </style>
   </head>
   <body>
-    <main><div id="out">Loading...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Loading localized slide...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { return r.json(); })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function(d) {
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
@@ -26,7 +39,43 @@
             try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
           });
       }
-      function render(d){var tr=(d&&d.translations)||{};var loc=(d&&d.active_override_locale)||(d&&d.source_locale)||'en';var item=tr[loc]||Object.values(tr)[0]||{title:'Welcome',body:'Scan QR to switch language'};document.getElementById('out').innerHTML='<div style="padding:16px;border-radius:12px;background:#0f172a"><h2>'+item.title+'</h2><p>'+item.body+'</p><small>Locale: '+loc+'</small></div>';}
+      var slideState = {};
+      var rotIdx = 0;
+      var pollTimer = null;
+      var rotateTimer = null;
+      function orderedLocales(d) {
+        var tr = (d && d.translations) || {};
+        var keys = Object.keys(tr);
+        if (!keys.length) return [(d && d.source_locale) || 'en'];
+        return keys;
+      }
+      function renderCurrent() {
+        var d = slideState || {};
+        var tr = d.translations || {};
+        var locales = orderedLocales(d);
+        var overrideLoc = (d.active_override_locale || '').trim();
+        var activeLoc = overrideLoc && tr[overrideLoc] ? overrideLoc : locales[rotIdx % locales.length];
+        var item = tr[activeLoc] || Object.values(tr)[0] || { title: d.source_title || 'Welcome', body: d.source_body || 'Scan QR to switch language', cta: d.source_cta || '' };
+        var dirAttr = (activeLoc === 'ar' || activeLoc === 'he') ? 'dir="rtl"' : 'dir="ltr"';
+        var pills = locales.map(function(l) {
+          var cls = l === activeLoc ? (overrideLoc === l ? 'loc-pill override' : 'loc-pill active') : 'loc-pill';
+          return '<span class="' + cls + '">' + esc(l) + '</span>';
+        }).join('');
+        var qrBlock = (d.qr_switcher_enabled && d.qr_svg)
+          ? '<div class="loc-qr">' + d.qr_svg + '<small>' + esc(item.cta || 'Scan QR for your language') + '</small></div>'
+          : '';
+        document.getElementById('out').innerHTML =
+          '<section class="loc-wrap" ' + dirAttr + '>' +
+            '<div class="loc-main">' +
+              '<div class="loc-langs">' + pills + (overrideLoc ? '<span class="loc-pill override">QR Override</span>' : '') + '</div>' +
+              '<div><h1 class="loc-title">' + esc(item.title || '') + '</h1><p class="loc-body">' + esc(item.body || '') + '</p>' +
+                (item.cta ? '<div class="loc-cta">' + esc(item.cta) + '</div>' : '') +
+              '</div>' +
+              '<div style="font-size:0.78rem;color:#64748b">Active locale: ' + esc(activeLoc) + ' · Auto-rotation ' + esc(d.rotation_sec || 8) + 's</div>' +
+            '</div>' +
+            qrBlock +
+          '</section>';
+      }
       function getLocalizerScreenId(slug) {
         var q = new URLSearchParams(window.location.search).get('screen_id');
         if (q) return q;
@@ -37,23 +86,49 @@
           return v;
         } catch (e) { return 'scr-' + Math.random().toString(36).slice(2, 10); }
       }
+      function onDataLoaded(d) {
+        if (!d || typeof d !== 'object') return;
+        var prevRot = slideState.rotation_sec;
+        slideState = d;
+        renderCurrent();
+        if (!rotateTimer || prevRot !== d.rotation_sec) {
+          if (rotateTimer) clearInterval(rotateTimer);
+          var rotMs = Math.max(3, Number(d.rotation_sec || 8)) * 1000;
+          rotateTimer = setInterval(function() {
+            var overrideLoc = (slideState.active_override_locale || '').trim();
+            var locales = orderedLocales(slideState);
+            if (!overrideLoc && locales.length > 1) {
+              rotIdx = (rotIdx + 1) % locales.length;
+              renderCurrent();
+            }
+          }, rotMs);
+        }
+      }
+      function refreshData() {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.slide_slug || 'lobby-welcome';
+        var sid = getLocalizerScreenId(slug);
+        fetchJsonWithCache('/api/v1/public/adv/localizer/' + encodeURIComponent(slug) + '/data?screen_id=' + encodeURIComponent(sid), 'ws_sdk_loc_' + slug, onDataLoaded);
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var slug = cfg.slide_slug || 'lobby-welcome';
         var base = ((cfg.server_url) || window.location.origin).replace(/\/+$/, '');
         var sid = getLocalizerScreenId(slug);
-        fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(slug)+'/data?screen_id='+encodeURIComponent(sid),'ws_sdk_loc_'+slug,render);
+        refreshData();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(refreshData, Math.max(10, Number(cfg.refresh_sec || 30)) * 1000);
         if (window.EventSource && !window.__locQrEs) {
           window.__locQrEs = new EventSource(base + '/api/v1/public/qr-security/stream/localizer_switch/' + encodeURIComponent(slug));
           window.__locQrEs.addEventListener('qr_rotated', function(e) {
             try {
               var ev = JSON.parse(e.data || '{}');
               if (!ev.screen_id || ev.screen_id === sid) {
-                fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(slug)+'/data?screen_id='+encodeURIComponent(sid),'ws_sdk_loc_'+slug,render);
+                refreshData();
               }
             } catch (err) {
-              fetchJsonWithCache('/api/v1/public/adv/localizer/'+encodeURIComponent(slug)+'/data?screen_id='+encodeURIComponent(sid),'ws_sdk_loc_'+slug,render);
+              refreshData();
             }
           });
         }

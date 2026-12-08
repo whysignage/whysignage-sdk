@@ -3,21 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Smart Web Clipper & Anti-404 Watchdog</title>
+    <title>Smart Web Clipper &amp; Anti-404 Watchdog</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; box-sizing: border-box; overflow: hidden; }
+      .wc-frame { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #020617; }
+      .wc-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .wc-badge { position: absolute; right: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; background: rgba(15,23,42,0.82); border: 1px solid rgba(148,163,184,0.3); color: #cbd5e1; }
     </style>
   </head>
   <body>
-    <main><div id="out">Loading...</div></main>
+    <main style="height:100%"><div id="out" class="wc-frame">Awaiting initial snapshot...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { return r.json(); })
+          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
           .then(function(d) {
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
@@ -26,11 +30,43 @@
             try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
           });
       }
-      function render(d){var el=document.getElementById('out');if(d&&d.snapshot_b64){el.innerHTML='<img alt="'+(d.name||'Snapshot')+'" style="max-width:100%;max-height:100%;object-fit:contain" src="data:'+(d.snapshot_mime||'image/svg+xml')+';base64,'+d.snapshot_b64+'" />';}else{el.textContent='Awaiting initial snapshot';}}
+      var lastSha = '';
+      var pollTimer = null;
+      var pollIntervalMs = 60000;
+      function render(d) {
+        var el = document.getElementById('out');
+        if (d && d.snapshot_b64) {
+          var sha = String(d.snapshot_sha256 || '');
+          if (!lastSha || sha !== lastSha || !el.querySelector('img')) {
+            lastSha = sha;
+            el.innerHTML =
+              '<img id="wc-img" class="wc-img" alt="' + esc(d.name || 'Snapshot') + '" />' +
+              '<span class="wc-badge">' + esc(d.name || 'Clipper') + (d.skip_slide ? ' (cached fallback)' : '') + '</span>';
+            var img = document.getElementById('wc-img');
+            if (img) img.setAttribute('src', 'data:' + (d.snapshot_mime || 'image/png') + ';base64,' + d.snapshot_b64);
+          }
+          var nextMs = Math.max(30, Number(d.refresh_interval_min || 1) * 60) * 1000;
+          if (nextMs !== pollIntervalMs) {
+            pollIntervalMs = nextMs;
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(loadSnapshot, pollIntervalMs);
+          }
+        } else {
+          el.textContent = 'Awaiting initial snapshot...';
+        }
+      }
+      function loadSnapshot() {
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var slug = cfg.clipper_slug || 'shopify-kpi';
+        fetchJsonWithCache('/api/v1/public/adv/clippers/' + encodeURIComponent(slug) + '/snapshot', 'ws_sdk_clipper_' + slug, render);
+      }
       function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
-        fetchJsonWithCache('/api/v1/public/adv/clippers/'+encodeURIComponent(cfg.clipper_slug||'shopify-kpi')+'/snapshot','ws_sdk_clipper_'+(cfg.clipper_slug||'shopify-kpi'),render);
+        pollIntervalMs = Math.max(30, Number(cfg.refresh_sec || (Number(cfg.refresh_interval_min || 1) * 60))) * 1000;
+        loadSnapshot();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(loadSnapshot, pollIntervalMs);
       }
       window.addEventListener('whysignage:ready', boot);
       boot();

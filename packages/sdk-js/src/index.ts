@@ -64,11 +64,93 @@ export class WhySignageClient {
   private lastAudioTrack: AudioTrackChangedPayload | null = null;
   private readonly listeners = new Map<string, Set<EventHandler>>();
   private readonly localKv = new Map<string, string>();
+  private messageBridgeBound = false;
 
   constructor(options: WhySignageInitOptions = {}) {
+    this.context.config = this.readInitialConfig();
     this.transport = options.transport ?? new DefaultBridgeTransport(options.timeoutMs);
     this.bindTransportEvents();
+    this.bindWindowMessageBridge();
     this.init(options);
+  }
+
+  private readInitialConfig(): Record<string, unknown> {
+    const merged: Record<string, unknown> = {};
+    if (typeof window === 'undefined') {
+      return merged;
+    }
+    try {
+      const qs = new URLSearchParams(window.location?.search || '');
+      qs.forEach((value, key) => {
+        if (key && value !== undefined) {
+          merged[key] = value;
+        }
+      });
+    } catch {
+      // Ignore malformed location search parameters
+    }
+    const win = window as unknown as {
+      __WHYSIGNAGE_CONTEXT__?: { config?: unknown };
+      __WHYSIGNAGE_CONFIG__?: unknown;
+    };
+    if (win.__WHYSIGNAGE_CONTEXT__?.config && typeof win.__WHYSIGNAGE_CONTEXT__.config === 'object') {
+      Object.assign(merged, win.__WHYSIGNAGE_CONTEXT__.config as Record<string, unknown>);
+    }
+    if (win.__WHYSIGNAGE_CONFIG__ && typeof win.__WHYSIGNAGE_CONFIG__ === 'object') {
+      Object.assign(merged, win.__WHYSIGNAGE_CONFIG__ as Record<string, unknown>);
+    }
+    return merged;
+  }
+
+  private emitLocalEvent(eventName: string, payload: Record<string, unknown>): void {
+    const handlers = this.listeners.get(eventName);
+    if (handlers) {
+      for (const handler of handlers) {
+        try {
+          handler(payload);
+        } catch {
+          // Isolate listener errors
+        }
+      }
+    }
+    if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent(`whysignage:${eventName}`, { detail: payload }));
+      } catch {
+        // Ignore non-browser dispatch errors
+      }
+    }
+  }
+
+  private bindWindowMessageBridge(): void {
+    if (this.messageBridgeBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') {
+      return;
+    }
+    this.messageBridgeBound = true;
+    window.addEventListener('message', (ev: MessageEvent) => {
+      const data = ev?.data as { type?: unknown; config?: unknown; payload?: unknown } | null;
+      if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
+      if (data.type === 'whysignage:plugin_config' && data.config && typeof data.config === 'object') {
+        const next = this.setConfig(data.config as Record<string, unknown>);
+        this.emitLocalEvent('config', next);
+        return;
+      }
+      if (data.type === 'whysignage:barcode_scanned' || data.type === 'whysignage:scan_result') {
+        const payload =
+          data.payload && typeof data.payload === 'object'
+            ? (data.payload as Record<string, unknown>)
+            : {};
+        this.emitLocalEvent(data.type.slice('whysignage:'.length), payload);
+        return;
+      }
+      if (data.type === 'whysignage:eco_power_state' || data.type === 'whysignage:playlist_switch') {
+        const payload =
+          data.payload && typeof data.payload === 'object'
+            ? (data.payload as Record<string, unknown>)
+            : {};
+        this.emitLocalEvent(data.type.slice('whysignage:'.length), payload);
+      }
+    });
   }
 
   private bindTransportEvents(): void {
@@ -77,12 +159,7 @@ export class WhySignageClient {
       if (eventName === 'audio.track_changed') {
         this.lastAudioTrack = payload as unknown as AudioTrackChangedPayload;
       }
-      const handlers = this.listeners.get(eventName);
-      if (handlers) {
-        for (const handler of handlers) {
-          handler(payload);
-        }
-      }
+      this.emitLocalEvent(eventName, payload);
     });
   }
 
@@ -92,10 +169,16 @@ export class WhySignageClient {
       this.bindTransportEvents();
     }
     const allowed = options.permissions ?? options.context?.allowedPermissions ?? this.context.allowedPermissions;
+    const mergedConfig = {
+      ...this.context.config,
+      ...(options.context?.config ?? {}),
+      ...(options.config ?? {}),
+    };
     this.context = {
       ...this.context,
       ...options.context,
       allowedPermissions: [...allowed],
+      config: mergedConfig,
     };
     return this.getContext();
   }
@@ -106,6 +189,26 @@ export class WhySignageClient {
       allowedPermissions: [...this.context.allowedPermissions],
       config: { ...this.context.config },
     };
+  }
+
+  getConfig(): Record<string, unknown> {
+    return { ...this.context.config };
+  }
+
+  setConfig(next: Record<string, unknown>): Record<string, unknown> {
+    this.context = {
+      ...this.context,
+      config: { ...this.context.config, ...next },
+    };
+    return this.getConfig();
+  }
+
+  on(name: string, handler: EventHandler): () => void {
+    return this.events.on(name, handler);
+  }
+
+  emitEvent(name: string, meta?: Record<string, unknown> | string): Promise<unknown> {
+    return this.events.emit(name, meta);
   }
 
   private assertPermission(permission: Permission): void {

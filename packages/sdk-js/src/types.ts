@@ -73,6 +73,7 @@ export interface AudioTrackChangedPayload {
 export interface WhySignageInitOptions {
   permissions?: Permission[];
   context?: Partial<WhySignageContext>;
+  config?: Record<string, unknown>;
   transport?: BridgeTransport;
   timeoutMs?: number;
 }
