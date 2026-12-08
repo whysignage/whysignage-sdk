@@ -1,0 +1,96 @@
+{
+  "id": "com.whysignage.social-reviews",
+  "name": "Social Proof & Live Reviews Board",
+  "version": "2.38.0",
+  "description": "Displays curated 4-5 star customer reviews from Places/JSON/CSV feeds with moderation queue, keyword filters, average score badge, and offline review QR.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "marketing"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "social-reviews:manual_and_feed",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "4-5 star feed/manual reviews (up to 20) plus offline CTA QR code."
+    },
+    {
+      "key": "social-reviews:auto_sync_and_moderation",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Scheduled multi-location sync, moderation workflow, and aggregate badge."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "place_id",
+      "type": "text",
+      "tier_ui": "easy",
+      "label": "Google Place ID",
+      "feature_key": "social-reviews:manual_and_feed"
+    },
+    {
+      "key": "min_stars",
+      "type": "number",
+      "tier_ui": "easy",
+      "label": "Minimum Stars",
+      "default": 4,
+      "min": 1,
+      "max": 5
+    },
+    {
+      "key": "review_cta_url",
+      "type": "url",
+      "tier_ui": "easy",
+      "label": "New Review QR URL"
+    },
+    {
+      "key": "exclude_keywords",
+      "type": "text",
+      "tier_ui": "pro",
+      "label": "Excluded Keywords",
+      "feature_key": "social-reviews:auto_sync_and_moderation"
+    },
+    {
+      "key": "dwell_sec",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Dwell Seconds",
+      "default": 8,
+      "min": 3,
+      "max": 60
+    },
+    {
+      "key": "layout",
+      "type": "select",
+      "tier_ui": "pro",
+      "label": "Card Layout",
+      "default": "horizontal",
+      "options": [
+        "horizontal",
+        "vertical",
+        "grid"
+      ]
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

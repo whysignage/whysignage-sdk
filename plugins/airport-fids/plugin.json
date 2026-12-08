@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schemas/plugin.schema.json",
+  "id": "com.whysignage.airport-fids",
+  "name": "Airport FIDS & Solari Split-Flap Board",
+  "version": "2.36.0",
+  "description": "Official Airport Flight Information Display plugin for hotels and lobbies with authentic rotating Solari split-flap letters, Avinor free open data, manual hotel shuttles, BYO connectors and 14 languages.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "minCoreVersion": "0.4.0",
+  "categories": ["widgets", "utilities", "hospitality"],
+  "permissions": ["network.http", "storage.kv", "locale.set", "events.emit"],
+  "layers": {
+    "dashboardUI": {
+      "entrypoint": "dashboard/index.html",
+      "heightPx": 560
+    },
+    "clientWidget": {
+      "entrypoint": "widget/index.html",
+      "offlineBundle": true,
+      "sdkVersion": "2.28.0"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Airport FIDS &amp; Solari Split-Flap Config</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+      main { max-width: 720px; }
+      h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
+      .sub { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #cbd5e1; }
+      input, select, button { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 9px 11px; font-size: 13px; }
+      .actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+      button[type="submit"] { background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600; cursor: pointer; }
+      .status { font-size: 13px; color: #34d399; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Airport FIDS &amp; Solari Split-Flap Board</h1>
+      <p class="sub">Mostra partenze/arrivi e navette hotel su schermo con effetto lettere rotanti Solari Udine o FIDS moderno.</p>
+      <form id="aForm" class="grid">
+        <label>Slug Tabellone Aeroporto <input id="slugInput" value="hotel-solari" required /></label>
+        <label>Server URL (opzionale) <input id="serverInput" type="url" placeholder="https://signage.example.com" /></label>
+        <label>Stile Visualizzazione
+          <select id="styleInput">
+            <option value="splitflap">Solari Split-Flap (Lettere Rotanti)</option>
+            <option value="modern-fids">Modern FIDS</option>
+            <option value="hotel-concierge">Hotel Concierge + Navetta</option>
+            <option value="compact">Compact</option>
+          </select>
+        </label>
+        <label>Lingua / Locale
+          <select id="localeInput">
+            <option value="it">Italiano</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="de">Deutsch</option>
+            <option value="pt-PT">Português (PT)</option>
+            <option value="pt-BR">Português (BR)</option>
+            <option value="pl">Polski</option>
+            <option value="ru">Русский</option>
+            <option value="zh">中文</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ja">日本語</option>
+            <option value="ar">العربية</option>
+            <option value="he">עברית</option>
+          </select>
+        </label>
+        <div class="actions">
+          <button type="submit">Salva Configurazione</button>
+          <span id="msg" class="status" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const slugEl = document.getElementById('slugInput');
+      const serverEl = document.getElementById('serverInput');
+      const styleEl = document.getElementById('styleInput');
+      const localeEl = document.getElementById('localeInput');
+      const msgEl = document.getElementById('msg');
+
+      window.addEventListener('message', (ev) => {
+        if (ev.data?.type === 'whysignage:plugin_config') {
+          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+          const c = ev.data.config || {};
+          if (c.board_slug) slugEl.value = c.board_slug;
+          if (c.server_url) serverEl.value = c.server_url;
+          if (c.display_style) styleEl.value = c.display_style;
+          if (c.locale) localeEl.value = c.locale;
+        }
+      });
+
+      (async () => {
+        sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
+        slugEl.value = (await sdk?.storage.get('airport.board_slug')) || 'hotel-solari';
+        serverEl.value = (await sdk?.storage.get('airport.server_url')) || '';
+        styleEl.value = (await sdk?.storage.get('airport.display_style')) || 'splitflap';
+        localeEl.value = (await sdk?.storage.get('airport.locale')) || 'it';
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        }
+      })();
+
+      document.getElementById('aForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const config = {
+          board_slug: slugEl.value.trim() || 'hotel-solari',
+          server_url: serverEl.value.trim(),
+          display_style: styleEl.value || 'splitflap',
+          locale: localeEl.value || 'it'
+        };
+        await sdk?.storage.set('airport.board_slug', config.board_slug);
+        await sdk?.storage.set('airport.server_url', config.server_url);
+        await sdk?.storage.set('airport.display_style', config.display_style);
+        await sdk?.storage.set('airport.locale', config.locale);
+        await sdk?.events.emit('airport.config.saved', config);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+        }
+        msgEl.textContent = 'Configurazione Airport FIDS salvata.';
+      });
+    </script>
+  </body>
+</html>

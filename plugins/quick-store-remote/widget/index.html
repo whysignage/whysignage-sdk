@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quick Storefront Remote (Mobile PIN)</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { padding: 6px 8px; border-bottom: 1px solid #1e293b; text-align: left; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <main><div id="out">Loading...</div></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      
+      function sync(cfg){
+        var el=document.getElementById('out');
+        var msg=(cfg&&cfg.message)||'Quick Storefront Ready';
+        try{if(cfg&&cfg.message)localStorage.setItem('ws_sdk_remote_msg',msg);else msg=localStorage.getItem('ws_sdk_remote_msg')||msg;}catch(e){}
+        el.innerHTML='<h2>'+msg+'</h2>';
+      }
+      function boot() {
+        sdk?.init({ permissions: ["events.emit", "storage.kv", "playlist.switch"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        sync(cfg);
+      }
+      window.addEventListener('whysignage:ready', boot);
+      boot();
+    </script>
+  </body>
+</html>
