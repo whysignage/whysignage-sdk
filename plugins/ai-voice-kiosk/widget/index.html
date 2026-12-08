@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AI Voice Kiosk Widget</title>
     <style>
+      *,*::before,*::after{box-sizing:border-box}
       body{margin:0;padding:16px;background:#0f172a;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif}
       .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
       input,button{border-radius:8px;border:1px solid #334155;background:#1e293b;color:#f8fafc;padding:9px 12px;font-size:13px}
@@ -84,15 +85,23 @@
 
       async function mapTextViaLocalOllama(text, baseEndpoint) {
         const parsed = new URL(baseEndpoint);
-        const prompt = `Convert user kiosk command into one intent token (wayfinder:<poi> | locale:<code> | playlist:<id>): "${text}"`;
+        const prompt = `Reply strictly as JSON {"answer":"short helpful reply","intent":"wayfinder:<poi>|locale:<code>|playlist:<id>|none"} for user kiosk question: "${text}"`;
         const resp = await fetch(`${parsed.origin}/api/generate`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ model: 'llama3.2:1b', prompt, stream: false }),
         });
-        if (!resp.ok) return text;
+        if (!resp.ok) return { answer: text, intent: '' };
         const data = await resp.json();
-        return String(data?.response || text).trim().split(/\s+/)[0] || text;
+        const raw = String(data?.response || '').trim();
+        try {
+          const match = raw.match(/\{[\s\S]*\}/);
+          if (match) {
+            const j = JSON.parse(match[0]);
+            return { answer: String(j.answer || raw), intent: String(j.intent || '') };
+          }
+        } catch (_) {}
+        return { answer: raw || text, intent: '' };
       }
 
       async function transcribeAudioLocally(blob) {
@@ -114,10 +123,15 @@
             statusEl.textContent = 'Nessun comando riconosciuto localmente; usa i pulsanti touch.';
             return;
           }
-          const resolved = rawText.includes(':')
-            ? rawText
-            : await mapTextViaLocalOllama(rawText, endpoint).catch(() => rawText);
-          await quickIntent(resolved);
+          if (rawText.includes(':')) {
+            await quickIntent(rawText);
+            return;
+          }
+          const res = await mapTextViaLocalOllama(rawText, endpoint).catch(() => ({ answer: rawText, intent: '' }));
+          if (res.intent && res.intent !== 'none' && res.intent.includes(':')) {
+            await quickIntent(res.intent);
+          }
+          statusEl.textContent = `${rawText} → ${res.answer}`;
         } catch (err) {
           statusEl.textContent = `Whisper/Ollama locale non raggiungibile (${err?.message || 'offline'}): usa i pulsanti touch.`;
         }

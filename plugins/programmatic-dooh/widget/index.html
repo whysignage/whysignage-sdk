@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Programmatic DOOH &amp; VAST 4.x Backfill</title>
     <style>
+      *, *::before, *::after { box-sizing: border-box; }
       :root { color-scheme: dark; }
       html, body { margin: 0; width: 100%; height: 100%; background: #000000; color: #f8fafc; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; overflow: hidden; }
       .dooh-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #070b14; }
@@ -69,6 +70,19 @@
       var adTimer = null;
       var retryTimer = null;
       var lastFill = null;
+      var activeBlobUrl = '';
+      var preloadedKey = '';
+      function revokeBlob() {
+        if (activeBlobUrl) {
+          try { URL.revokeObjectURL(activeBlobUrl); } catch (e) {}
+          activeBlobUrl = '';
+        }
+      }
+      async function sha256Hex(buf) {
+        if (!window.crypto || !window.crypto.subtle) return '';
+        var d = await window.crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(d)).map(function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
       function reportImpression(slug, creative, startedAtMs) {
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var base = (cfg.server_url || window.location.origin).replace(/\/+$/, '');
@@ -78,37 +92,64 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             device_id: ctx.deviceId || 'web',
-            ad_id: creative.ad_id || '',
+            creative_id: creative.creative_id || creative.ad_id || '',
+            pop_verified: true,
             played_ms: Date.now() - startedAtMs,
-            cpm_eur: Number(creative.cpm_eur || 0)
+            cpm_eur: Number(creative.cpm || creative.cpm_eur || 0)
           })
         }).catch(function() {});
       }
-      function playFill(d) {
+      async function playFill(d) {
         if (d && typeof d === 'object') lastFill = d;
         d = lastFill;
         var el = document.getElementById('out');
         var L = getLabels();
         if (adTimer) { clearTimeout(adTimer); adTimer = null; }
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var base = (cfg.server_url || window.location.origin).replace(/\/+$/, '');
         var slug = cfg.slot_slug || 'galleria-vast';
         var cr = d && d.creative;
-        if (!d || !d.filled || !cr || !cr.media_url) {
+        if (!d || !d.filled || !cr || (!cr.cached_media_url && !cr.media_url)) {
+          revokeBlob();
+          preloadedKey = '';
           el.innerHTML = '<div style="padding:20px;border-radius:14px;background:#0f172a;border:1px solid #1e293b;text-align:center"><strong>' + esc(L.standby) + '</strong><p style="color:#94a3b8">' + esc(L.slot) + ': ' + esc(slug) + ' · ' + esc((d && d.reason) || L.awaiting) + '</p></div>';
           return;
         }
+        var src = cr.cached_media_url ? (base + cr.cached_media_url) : cr.media_url;
+        var expSha = String(cr.cached_media_sha256 || '').toLowerCase();
+        var key = src + '|' + expSha;
+        if (key !== preloadedKey || !activeBlobUrl) {
+          try {
+            var resp = await fetch(src);
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            var buf = await resp.arrayBuffer();
+            if (expSha) {
+              var got = await sha256Hex(buf);
+              if (got && got !== expSha) throw new Error('SHA mismatch');
+            }
+            var mime = cr.mime_type || cr.media_mime || 'video/mp4';
+            var nextUrl = URL.createObjectURL(new Blob([buf], { type: mime }));
+            revokeBlob();
+            activeBlobUrl = nextUrl;
+            preloadedKey = key;
+          } catch (_) {
+            el.innerHTML = '<div style="padding:20px;border-radius:14px;background:#0f172a;border:1px solid #1e293b;text-align:center"><strong>' + esc(L.standby) + '</strong></div>';
+            return;
+          }
+        }
         var durSec = Math.max(5, Math.min(120, Number(cr.duration_sec || cfg.max_duration_sec || 15)));
         var startedAt = Date.now();
-        var isImage = /^image\//i.test(cr.media_mime || '') || /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(cr.media_url);
+        var mimeType = cr.mime_type || cr.media_mime || '';
+        var isImage = /^image\//i.test(mimeType) || /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(cr.media_url || '');
         if (isImage) {
           el.innerHTML = '<img id="dooh-img" class="dooh-media" alt="' + esc(cr.ad_title || L.ad) + '"/><span class="dooh-badge">' + esc(L.ad) + ' · ' + esc(cr.ad_title || slug) + '</span>';
           var imgEl = document.getElementById('dooh-img');
-          if (imgEl) imgEl.setAttribute('src', cr.media_url);
+          if (imgEl) imgEl.setAttribute('src', activeBlobUrl);
         } else {
           el.innerHTML = '<video id="dooh-vid" class="dooh-media" autoplay muted playsinline></video><span class="dooh-badge">' + esc(L.ad) + ' · ' + esc(cr.ad_title || slug) + '</span>';
           var vid = document.getElementById('dooh-vid');
           if (vid) {
-            vid.setAttribute('src', cr.media_url);
+            vid.setAttribute('src', activeBlobUrl);
             vid.onended = function() {
               if (adTimer) { clearTimeout(adTimer); adTimer = null; }
               reportImpression(slug, cr, startedAt);
