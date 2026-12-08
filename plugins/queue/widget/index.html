@@ -62,6 +62,24 @@
       let baseUrl = window.location.origin;
       let locale = 'it';
 
+      function getScreenId() {
+        try {
+          var q = new URLSearchParams(window.location.search).get('screen_id');
+          if (q) return q;
+          var k = 'ws_screen_id_queue_' + slug;
+          var s = sessionStorage.getItem(k);
+          if (!s) {
+            s = (crypto && crypto.randomUUID ? crypto.randomUUID() : ('scr-' + Math.random().toString(36).slice(2) + Date.now()));
+            sessionStorage.setItem(k, s);
+          }
+          return s;
+        } catch (e) { return 'scr-' + Math.random().toString(36).slice(2); }
+      }
+      function refreshQueueQR(cleanBase) {
+        var sid = getScreenId();
+        document.getElementById('qrImg').src = cleanBase + '/api/v1/public/queue/' + encodeURIComponent(slug) + '/qr.svg?screen_id=' + encodeURIComponent(sid) + '&t=' + Date.now();
+      }
+
       function applyLocale(loc) {
         const l = LABELS[loc] ? loc : 'en';
         document.documentElement.lang = l;
@@ -72,7 +90,7 @@
 
       async function syncState() {
         const cleanBase = baseUrl.replace(/\/+$/, '');
-        document.getElementById('qrImg').src = cleanBase + '/api/v1/public/queue/' + encodeURIComponent(slug) + '/qr.svg?t=' + Math.floor(Date.now() / 60000);
+        refreshQueueQR(cleanBase);
         try {
           const resp = await fetch(cleanBase + '/api/v1/public/queue/' + encodeURIComponent(slug) + '/state');
           if (!resp.ok) return;
@@ -111,6 +129,16 @@
         if (savedLocale) locale = savedLocale;
         applyLocale(locale);
         await syncState();
+        if (window.EventSource) {
+          var cleanBase = baseUrl.replace(/\/+$/, '');
+          var es = new EventSource(cleanBase + '/api/v1/public/qr-security/stream/queue_join/' + encodeURIComponent(slug));
+          es.addEventListener('qr_rotated', function(e) {
+            try {
+              var ev = JSON.parse(e.data || '{}');
+              if (!ev.screen_id || ev.screen_id === getScreenId()) refreshQueueQR(cleanBase);
+            } catch (_) { refreshQueueQR(cleanBase); }
+          });
+        }
         setInterval(syncState, 5000);
       })();
     </script>

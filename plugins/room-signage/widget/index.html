@@ -32,14 +32,31 @@
         var el=document.getElementById('out');
         el.innerHTML='<div style="font-size:28px;font-weight:800;color:'+(res.status==='busy'?'#fb7185':'#34d399')+'">'+res.status.toUpperCase()+'</div><p>'+(res.current?res.current.title:'Available for booking')+'</p>';
       }
+      function getRoomScreenId(slug){
+        var q=new URLSearchParams(window.location.search).get('screen_id');
+        if(q)return q;
+        var k='ws_screen_id_room_'+slug;
+        try{
+          var v=localStorage.getItem(k);
+          if(!v){v='scr-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(k,v);}
+          return v;
+        }catch(e){return 'scr-'+Math.random().toString(36).slice(2,10);}
+      }
       function sync(cfg){
         var slug=(cfg&&cfg.room_slug)||'sala-leonardo';
         var base=((cfg&&cfg.server_url)||window.location.origin).replace(/\/+$/,'');
+        var sid=getRoomScreenId(slug);
         var k='ws_sdk_room_'+slug;
-        fetch(base+'/api/v1/public/ops/rooms/'+encodeURIComponent(slug)+'/state').then(function(r){return r.json();}).then(function(d){
+        fetch(base+'/api/v1/public/ops/rooms/'+encodeURIComponent(slug)+'/state?screen_id='+encodeURIComponent(sid)).then(function(r){return r.json();}).then(function(d){
           try{localStorage.setItem(k,JSON.stringify(d));}catch(e){}
           draw(d);
         }).catch(function(){try{draw(JSON.parse(localStorage.getItem(k)||'{}'));}catch(e){}});
+        if(window.EventSource&&!window.__roomQrEs){
+          window.__roomQrEs=new EventSource(base+'/api/v1/public/qr-security/stream/room_book/'+encodeURIComponent(slug));
+          window.__roomQrEs.addEventListener('qr_rotated',function(e){
+            try{var ev=JSON.parse(e.data||'{}');if(!ev.screen_id||ev.screen_id===sid)sync(cfg);}catch(err){sync(cfg);}
+          });
+        }
       }
       function boot() {
         sdk?.init({ permissions: ["events.emit", "storage.kv", "network.http", "locale.set"] });
