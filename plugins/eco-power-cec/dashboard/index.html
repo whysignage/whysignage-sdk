@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eco-Power CEC & Green Signage Config</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; background: #0f172a; color: #f8fafc; font-family: system-ui, sans-serif; }
+      .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 12px; }
+      .seg button { border: 1px solid #334155; background: #1e293b; color: #cbd5e1; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+      .seg button.active { background: #10b981; border-color: #10b981; color: #ffffff; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #cbd5e1; }
+      input, select, textarea { border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; padding: 8px 10px; font-size: 13px; }
+      .save { margin-top: 14px; background: #10b981; border: none; color: #ffffff; padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="top">
+        <h1 style="margin:0;font-size:17px">Eco-Power CEC & Green Signage</h1>
+        <div class="seg" role="group" aria-label="Easy or Pro Mode">
+          <button type="button" id="btnEasy" class="active">Easy Mode</button>
+          <button type="button" id="btnPro">Pro Mode</button>
+        </div>
+      </div>
+      <form id="cfgForm" class="grid"></form>
+      <button type="button" id="btnSave" class="save">Save Configuration</button>
+      <span id="status" style="margin-left:10px;font-size:12px;color:#34d399" role="status"></span>
+    </main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const SCHEMA = [{"key":"open_time","type":"string","tier_ui":"easy","label":"Daily Open Time (HH:MM)","default":"08:30","feature_key":"eco-power-cec:schedule_and_dimming"},{"key":"close_time","type":"string","tier_ui":"easy","label":"Daily Close Time (HH:MM)","default":"20:30","feature_key":"eco-power-cec:schedule_and_dimming"},{"key":"auto_sunset_dim","type":"boolean","tier_ui":"easy","label":"Auto Sunset Dimming (NOAA)","default":true},{"key":"protocol","type":"select","tier_ui":"pro","label":"Hardware Control Protocol","default":"auto","options":["auto","hdmi_cec","ddc_ci","rs232","blackout_fallback"]},{"key":"panel_wattage","type":"number","tier_ui":"pro","label":"Panel Wattage (W)","default":65,"min":10,"max":1500},{"key":"kwh_tariff_eur","type":"number","tier_ui":"pro","label":"Energy Tariff (EUR/kWh)","default":0.28,"feature_key":"eco-power-cec:esg_carbon_report"}];
+      const sdk = window.WhySignage;
+      const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      let currentMode = 'easy';
+      const formEl = document.getElementById('cfgForm');
+      const values = {};
+
+      function renderFields() {
+        formEl.innerHTML = '';
+        SCHEMA.forEach(function(f) {
+          const wrap = document.createElement('label');
+          if (currentMode === 'easy' && f.tier_ui === 'pro') wrap.className = 'hidden';
+          wrap.textContent = f.label || f.key;
+          let inp;
+          if (f.type === 'select' && Array.isArray(f.options)) {
+            inp = document.createElement('select');
+            f.options.forEach(function(opt) {
+              const o = document.createElement('option');
+              o.value = opt; o.textContent = opt;
+              inp.appendChild(o);
+            });
+          } else if (f.type === 'boolean') {
+            inp = document.createElement('input');
+            inp.type = 'checkbox';
+            inp.checked = Boolean(values[f.key] ?? f.default ?? false);
+          } else {
+            inp = document.createElement('input');
+            inp.type = f.type === 'number' ? 'number' : (f.type === 'password' ? 'password' : 'text');
+          }
+          if (f.type !== 'boolean') inp.value = String(values[f.key] ?? f.default ?? '');
+          inp.setAttribute('aria-label', f.label || f.key);
+          inp.addEventListener('change', function() {
+            values[f.key] = f.type === 'boolean' ? inp.checked : (f.type === 'number' ? Number(inp.value) : inp.value);
+          });
+          wrap.appendChild(inp);
+          formEl.appendChild(wrap);
+        });
+      }
+
+      document.getElementById('btnEasy').onclick = function() {
+        currentMode = 'easy';
+        document.getElementById('btnEasy').className = 'active';
+        document.getElementById('btnPro').className = '';
+        renderFields();
+      };
+      document.getElementById('btnPro').onclick = function() {
+        currentMode = 'pro';
+        document.getElementById('btnPro').className = 'active';
+        document.getElementById('btnEasy').className = '';
+        renderFields();
+      };
+      document.getElementById('btnSave').onclick = async function() {
+        await sdk?.storage.set('eco-power-cec.config', JSON.stringify(values));
+        await sdk?.events.emit('eco-power-cec.saved', values);
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+        }
+        document.getElementById('status').textContent = 'Saved';
+      };
+      renderFields();
+    </script>
+  </body>
+</html>

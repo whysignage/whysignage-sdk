@@ -31,12 +31,12 @@ function discoverPluginDirs(): Array<{ group: 'plugins' | 'examples'; slug: stri
 describe('All SDK & Store Plugin READMEs specify exact License and Conditions of Use', () => {
   const discovered = discoverPluginDirs();
 
-  it('covers all 25 official Store plugins plus the reference example (26 total)', () => {
+  it('covers all 33 official Store plugins plus the reference example (34 total)', () => {
     const officialCount = discovered.filter((d) => d.group === 'plugins').length;
     const exampleCount = discovered.filter((d) => d.group === 'examples').length;
-    expect(officialCount).toBe(25);
+    expect(officialCount).toBe(33);
     expect(exampleCount).toBeGreaterThanOrEqual(1);
-    expect(discovered.length).toBeGreaterThanOrEqual(26);
+    expect(discovered.length).toBeGreaterThanOrEqual(34);
   });
 
   it('ensures every plugin has a README.md with matching license, Open-Core/Trademark links, and Conditions of Use', () => {
@@ -77,7 +77,7 @@ describe('All SDK & Store Plugin READMEs specify exact License and Conditions of
     expect(radioMd).toContain('SIAE');
 
     const rootMd = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
-    expect(rootMd).toContain('25 official MIT-licensed Store plugins');
+    expect(rootMd).toContain('33 official MIT-licensed Store plugins');
     expect(rootMd).toContain('Radio Granellìk');
     expect(rootMd).not.toMatch(/Radio Granellik\b/);
 

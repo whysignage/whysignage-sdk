@@ -1,0 +1,89 @@
+{
+  "id": "com.whysignage.internal-comms-bridge",
+  "name": "Internal Comms Bridge (Slack / Teams)",
+  "version": "2.41.0",
+  "description": "Publish corporate announcements from Slack/Teams HMAC webhooks, RSS, and vaulted SharePoint feeds with emoji triggers, moderation queue, and hashtag screen-group routing.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "integrations",
+    "operations"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http"
+  ],
+  "features": [
+    {
+      "key": "internal-comms-bridge:webhook_single_channel",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Single Slack/Teams webhook channel or RSS intranet feed publishing offline-verified HTML5 slides."
+    },
+    {
+      "key": "internal-comms-bridge:moderation_and_sharepoint",
+      "default_self_hosted": true,
+      "min_cloud_tier": "enterprise",
+      "description": "Moderation approval queue, vaulted SharePoint/Graph API polling, and hashtag screen-group routing."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "bridge_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Bridge Slug",
+      "default": "ops-slack",
+      "required": true,
+      "feature_key": "internal-comms-bridge:webhook_single_channel"
+    },
+    {
+      "key": "provider",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Comms Provider",
+      "default": "slack",
+      "options": [
+        "slack",
+        "teams",
+        "sharepoint",
+        "rss"
+      ]
+    },
+    {
+      "key": "emoji_trigger",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Emoji Trigger",
+      "default": ":tv:"
+    },
+    {
+      "key": "require_moderation",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Require Moderator Approval",
+      "default": false,
+      "feature_key": "internal-comms-bridge:moderation_and_sharepoint"
+    },
+    {
+      "key": "hashtag_routes_json",
+      "type": "json",
+      "tier_ui": "pro",
+      "label": "Hashtag Screen-Group Routing JSON",
+      "feature_key": "internal-comms-bridge:moderation_and_sharepoint"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

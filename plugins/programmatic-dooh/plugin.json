@@ -1,0 +1,75 @@
+{
+  "id": "com.whysignage.programmatic-dooh",
+  "name": "Programmatic DOOH & VAST 4.x Backfill",
+  "version": "2.41.0",
+  "description": "Opportunistic VAST 4.x / programmatic ad-network backfill with dynamic player macro expansion, IAB category brand-safety blocklist, floor CPM guard, and Proof-of-Play reconciliation.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "marketing",
+    "integrations"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http"
+  ],
+  "features": [
+    {
+      "key": "programmatic-dooh:vast_tag",
+      "default_self_hosted": true,
+      "min_cloud_tier": "enterprise",
+      "addon_key": "addon_programmatic_dooh",
+      "description": "Opportunistic VAST 4.x / OpenRTB backfill for unsold slots with IAB brand-safety filtering and Proof-of-Play reconciliation."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "slot_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "VAST Slot Slug",
+      "default": "galleria-vast",
+      "required": true,
+      "feature_key": "programmatic-dooh:vast_tag"
+    },
+    {
+      "key": "floor_cpm",
+      "type": "number",
+      "tier_ui": "easy",
+      "label": "Floor CPM (EUR)",
+      "default": 8,
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "key": "blocked_iab_categories",
+      "type": "string",
+      "tier_ui": "pro",
+      "label": "Blocked IAB Categories",
+      "default": "IAB25,IAB26-1",
+      "feature_key": "programmatic-dooh:vast_tag"
+    },
+    {
+      "key": "max_duration_sec",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Max Creative Duration (sec)",
+      "default": 30,
+      "min": 5,
+      "max": 120
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}
