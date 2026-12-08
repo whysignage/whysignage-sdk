@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Programmatic DOOH &amp; VAST 4.x Backfill</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #000000; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #000000; color: #f8fafc; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; overflow: hidden; }
       .dooh-stage { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #070b14; }
       .dooh-media { width: 100%; height: 100%; object-fit: cover; display: block; }
       .dooh-badge { position: absolute; top: 14px; right: 14px; padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(2,6,23,0.78); border: 1px solid rgba(255,255,255,0.22); color: #e2e8f0; }
@@ -14,10 +14,45 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" class="dooh-stage">Loading programmatic DOOH fill...</div></main>
+    <main style="height:100%"><div id="out" class="dooh-stage">Caricamento creatività DOOH...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento creatività DOOH...', standby: 'DOOH Backfill in Attesa', slot: 'Spazio', awaiting: 'In attesa di creatività VAST', ad: 'SPOT' },
+        en: { loading: 'Loading programmatic DOOH fill...', standby: 'DOOH Backfill Standby', slot: 'Slot', awaiting: 'Awaiting creative fill', ad: 'AD' },
+        es: { loading: 'Cargando creatividad DOOH...', standby: 'DOOH Backfill en Espera', slot: 'Espacio', awaiting: 'Esperando anuncio VAST', ad: 'ANUNCIO' },
+        fr: { loading: 'Chargement création DOOH...', standby: 'DOOH Backfill en Veille', slot: 'Emplacement', awaiting: 'En attente de création VAST', ad: 'PUB' },
+        de: { loading: 'DOOH-Werbemittel wird geladen...', standby: 'DOOH Backfill Bereit', slot: 'Slot', awaiting: 'Warte auf VAST-Werbemittel', ad: 'ANZEIGE' },
+        'pt-PT': { loading: 'A carregar criativo DOOH...', standby: 'DOOH Backfill em Espera', slot: 'Espaço', awaiting: 'A aguardar anúncio VAST', ad: 'PUB' },
+        'pt-BR': { loading: 'Carregando criativo DOOH...', standby: 'DOOH Backfill em Espera', slot: 'Espaço', awaiting: 'Aguardando anúncio VAST', ad: 'ANÚNCIO' },
+        pl: { loading: 'Ładowanie kreacji DOOH...', standby: 'DOOH Backfill Oczekiwanie', slot: 'Slot', awaiting: 'Oczekiwanie na reklamę VAST', ad: 'REKLAMA' },
+        ru: { loading: 'Загрузка DOOH-рекламы...', standby: 'DOOH-слот в ожидании', slot: 'Слот', awaiting: 'Ожидание креатива VAST', ad: 'РЕКЛАМА' },
+        zh: { loading: '正在加载程序化 DOOH 广告...', standby: 'DOOH 候补广告待命', slot: '广告位', awaiting: '等待 VAST 创意填充', ad: '广告' },
+        hi: { loading: 'प्रोग्रामेटिक DOOH विज्ञापन लोड हो रहा है...', standby: 'DOOH बैकफ़िल प्रतीक्षा', slot: 'स्लॉट', awaiting: 'विज्ञापन की प्रतीक्षा', ad: 'विज्ञापन' },
+        ja: { loading: 'DOOH 広告クリエイティブを読み込み中...', standby: 'DOOH バックフィル待機中', slot: '広告枠', awaiting: 'VAST 広告素材を待機中', ad: '広告' },
+        ar: { loading: 'جارٍ تحميل إعلان DOOH البرمجي...', standby: 'وضع انتظار DOOH', slot: 'المساحة', awaiting: 'بانتظار إعلان VAST', ad: 'إعلان' },
+        he: { loading: 'טוען פרסומת DOOH...', standby: 'DOOH בהמתנה', slot: 'משבצת', awaiting: 'ממתין לקריאייטיב VAST', ad: 'מודעה' }
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      var activeLocale = normLocale(new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+      function getLabels() { return LABELS[activeLocale] || LABELS.en; }
+      function applyDocLocale(loc) {
+        var norm = normLocale(loc);
+        if (norm) activeLocale = norm;
+        document.documentElement.lang = activeLocale;
+        document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
@@ -33,6 +68,7 @@
       }
       var adTimer = null;
       var retryTimer = null;
+      var lastFill = null;
       function reportImpression(slug, creative, startedAtMs) {
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var base = (cfg.server_url || window.location.origin).replace(/\/+$/, '');
@@ -49,24 +85,27 @@
         }).catch(function() {});
       }
       function playFill(d) {
+        if (d && typeof d === 'object') lastFill = d;
+        d = lastFill;
         var el = document.getElementById('out');
+        var L = getLabels();
         if (adTimer) { clearTimeout(adTimer); adTimer = null; }
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var slug = cfg.slot_slug || 'galleria-vast';
         var cr = d && d.creative;
         if (!d || !d.filled || !cr || !cr.media_url) {
-          el.innerHTML = '<div style="padding:20px;border-radius:14px;background:#0f172a;border:1px solid #1e293b;text-align:center"><strong>DOOH Backfill Standby</strong><p style="color:#94a3b8">Slot: ' + esc(slug) + ' · ' + esc((d && d.reason) || 'Awaiting creative fill') + '</p></div>';
+          el.innerHTML = '<div style="padding:20px;border-radius:14px;background:#0f172a;border:1px solid #1e293b;text-align:center"><strong>' + esc(L.standby) + '</strong><p style="color:#94a3b8">' + esc(L.slot) + ': ' + esc(slug) + ' · ' + esc((d && d.reason) || L.awaiting) + '</p></div>';
           return;
         }
         var durSec = Math.max(5, Math.min(120, Number(cr.duration_sec || cfg.max_duration_sec || 15)));
         var startedAt = Date.now();
         var isImage = /^image\//i.test(cr.media_mime || '') || /\.(png|jpe?g|webp|gif|svg)(\?|$)/i.test(cr.media_url);
         if (isImage) {
-          el.innerHTML = '<img id="dooh-img" class="dooh-media" alt="' + esc(cr.ad_title || 'DOOH Ad') + '"/><span class="dooh-badge">AD · ' + esc(cr.ad_title || slug) + '</span>';
+          el.innerHTML = '<img id="dooh-img" class="dooh-media" alt="' + esc(cr.ad_title || L.ad) + '"/><span class="dooh-badge">' + esc(L.ad) + ' · ' + esc(cr.ad_title || slug) + '</span>';
           var imgEl = document.getElementById('dooh-img');
           if (imgEl) imgEl.setAttribute('src', cr.media_url);
         } else {
-          el.innerHTML = '<video id="dooh-vid" class="dooh-media" autoplay muted playsinline></video><span class="dooh-badge">AD · ' + esc(cr.ad_title || slug) + '</span>';
+          el.innerHTML = '<video id="dooh-vid" class="dooh-media" autoplay muted playsinline></video><span class="dooh-badge">' + esc(L.ad) + ' · ' + esc(cr.ad_title || slug) + '</span>';
           var vid = document.getElementById('dooh-vid');
           if (vid) {
             vid.setAttribute('src', cr.media_url);
@@ -88,8 +127,16 @@
         var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
         fetchJsonWithCache('/api/v1/public/adv/dooh/' + encodeURIComponent(slug) + '/creative?device_id=' + encodeURIComponent(ctx.deviceId || 'web'), 'ws_sdk_dooh_' + slug, playFill);
       }
-      function boot() {
-        sdk?.init({ permissions: ["events.emit","storage.kv","network.http"] });
+      async function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","locale.set"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var storedLoc = await sdk?.storage?.get?.('programmatic-dooh.locale');
+        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
+        document.getElementById('out').textContent = getLabels().loading;
+        if (sdk && sdk.events) {
+          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); if (lastFill) playFill(); });
+        }
         loadCreative();
         if (retryTimer) clearInterval(retryTimer);
         retryTimer = setInterval(loadCreative, 30000);

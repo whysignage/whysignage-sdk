@@ -32,7 +32,7 @@
     </main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      const SCHEMA = [{"key":"slide_slug","type":"string","tier_ui":"easy","label":"Slide Slug","default":"lobby-welcome","required":true,"feature_key":"auto-localizer:static_rotation"},{"key":"source_locale","type":"string","tier_ui":"easy","label":"Source Locale","default":"en"},{"key":"rotation_sec","type":"number","tier_ui":"easy","label":"Rotation Interval (sec)","default":8,"min":3,"max":120},{"key":"glossary_terms","type":"string","tier_ui":"pro","label":"Protected Glossary Terms (comma-separated)","default":"WhySignage, Radio Granellìk","feature_key":"auto-localizer:qr_interactive_and_glossary"},{"key":"qr_switcher_enabled","type":"boolean","tier_ui":"pro","label":"Enable QR Mobile Language Switcher","default":true,"feature_key":"auto-localizer:qr_interactive_and_glossary"}];
+      const SCHEMA = [{"key":"slide_slug","type":"string","tier_ui":"easy","label":"Slide Slug","default":"lobby-welcome","required":true,"feature_key":"auto-localizer:static_rotation"},{"key":"source_locale","type":"string","tier_ui":"easy","label":"Source Locale","default":"en"},{"key":"rotation_sec","type":"number","tier_ui":"easy","label":"Rotation Interval (sec)","default":8,"min":3,"max":120},{"key":"glossary_terms","type":"string","tier_ui":"pro","label":"Protected Glossary Terms (comma-separated)","default":"WhySignage, Radio Granellìk","feature_key":"auto-localizer:qr_interactive_and_glossary"},{"key":"qr_switcher_enabled","type":"boolean","tier_ui":"pro","label":"Enable QR Mobile Language Switcher","default":true,"feature_key":"auto-localizer:qr_interactive_and_glossary"},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
       let currentMode = 'easy';
@@ -48,9 +48,10 @@
           let inp;
           if (f.type === 'select' && Array.isArray(f.options)) {
             inp = document.createElement('select');
+            const LOC_NAMES = {it:"Italiano",en:"English",es:"Español",fr:"Français",de:"Deutsch","pt-PT":"Português (PT)","pt-BR":"Português (BR)",pl:"Polski",ru:"Русский",zh:"中文",hi:"हिन्दी",ja:"日本語",ar:"العربية",he:"עברית"};
             f.options.forEach(function(opt) {
               const o = document.createElement('option');
-              o.value = opt; o.textContent = opt;
+              o.value = opt; o.textContent = (f.key === 'locale' && LOC_NAMES[opt]) ? LOC_NAMES[opt] : opt;
               inp.appendChild(o);
             });
           } else if (f.type === 'boolean') {
@@ -85,6 +86,7 @@
       };
       document.getElementById('btnSave').onclick = async function() {
         await sdk?.storage.set('auto-localizer.config', JSON.stringify(values));
+        if (values.locale) { await sdk?.storage.set('auto-localizer.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
         await sdk?.events.emit('auto-localizer.saved', values);
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');

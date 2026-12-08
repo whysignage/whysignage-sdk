@@ -14,7 +14,8 @@
     "events.emit",
     "storage.kv",
     "network.http",
-    "sensors.read"
+    "sensors.read",
+    "locale.set"
   ],
   "features": [
     {
@@ -71,6 +72,29 @@
       "label": "Enable Cross-Sell & ERP Live Stock",
       "default": true,
       "feature_key": "scan-and-check:erp_webhook_and_analytics"
+    },
+    {
+      "key": "locale",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Language (14 languages)",
+      "default": "it",
+      "options": [
+        "it",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt-PT",
+        "pt-BR",
+        "pl",
+        "ru",
+        "zh",
+        "hi",
+        "ja",
+        "ar",
+        "he"
+      ]
     }
   ],
   "layers": {

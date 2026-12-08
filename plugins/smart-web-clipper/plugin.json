@@ -14,7 +14,8 @@
   "permissions": [
     "events.emit",
     "storage.kv",
-    "network.http"
+    "network.http",
+    "locale.set"
   ],
   "features": [
     {
@@ -63,6 +64,29 @@
       "default": 3,
       "min": 1,
       "max": 20
+    },
+    {
+      "key": "locale",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Language (14 languages)",
+      "default": "it",
+      "options": [
+        "it",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt-PT",
+        "pt-BR",
+        "pl",
+        "ru",
+        "zh",
+        "hi",
+        "ja",
+        "ar",
+        "he"
+      ]
     }
   ],
   "layers": {

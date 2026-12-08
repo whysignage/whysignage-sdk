@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Smart Opening Hours &amp; On-Duty Roster</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
       .hr-shell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; border-radius: 18px; padding: 20px; background: #0f172a; border: 1px solid #1e293b; box-sizing: border-box; }
       .hr-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .hr-badge { padding: 6px 14px; border-radius: 999px; font-weight: 800; letter-spacing: 0.05em; font-size: 0.88rem; }
@@ -21,10 +21,45 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" style="height:100%">Loading opening hours &amp; duty roster...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Caricamento orari e turni...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento orari e turni...', store: 'Orari di Apertura', open: 'APERTO', closed: 'CHIUSO', onDuty: 'Di turno ora', qrNote: 'QR Offline vCard e Mappa', regularOpen: 'Orario ordinario attivo', upcoming: 'Prossimi turni di guardia', h24: '24h', reason_open_regular_hours: 'Orario ordinario di apertura', reason_outside_opening_hours: 'Fuori orario di apertura', reason_public_holiday: 'Festività nazionale', reason_weekly_closed: 'Chiusura settimanale', reason_extraordinary_closure: 'Chiusura straordinaria' },
+        en: { loading: 'Loading opening hours & duty roster...', store: 'Store Hours', open: 'OPEN', closed: 'CLOSED', onDuty: 'On Duty', qrNote: 'Offline vCard & Geo QR', regularOpen: 'Regular opening hours active', upcoming: 'Upcoming Duty Shifts', h24: '24h', reason_open_regular_hours: 'Regular opening hours', reason_outside_opening_hours: 'Outside opening hours', reason_public_holiday: 'Public holiday', reason_weekly_closed: 'Weekly closure', reason_extraordinary_closure: 'Special closure' },
+        es: { loading: 'Cargando horarios y guardias...', store: 'Horario de Apertura', open: 'ABIERTO', closed: 'CERRADO', onDuty: 'De guardia ahora', qrNote: 'QR Offline vCard y Mapa', regularOpen: 'Horario habitual activo', upcoming: 'Próximos turnos de guardia', h24: '24h', reason_open_regular_hours: 'Horario comercial habitual', reason_outside_opening_hours: 'Fuera de horario', reason_public_holiday: 'Festivo nacional', reason_weekly_closed: 'Cierre semanal', reason_extraordinary_closure: 'Cierre extraordinario' },
+        fr: { loading: 'Chargement des horaires et gardes...', store: 'Horaires d’ouverture', open: 'OUVERT', closed: 'FERMÉ', onDuty: 'De garde actuellement', qrNote: 'QR Hors ligne vCard & Carte', regularOpen: 'Horaires habituels actifs', upcoming: 'Prochaines gardes', h24: '24h', reason_open_regular_hours: 'Horaires d’ouverture normaux', reason_outside_opening_hours: 'Hors horaires d’ouverture', reason_public_holiday: 'Jour férié', reason_weekly_closed: 'Fermeture hebdomadaire', reason_extraordinary_closure: 'Fermeture exceptionnelle' },
+        de: { loading: 'Öffnungszeiten & Notdienst werden geladen...', store: 'Öffnungszeiten', open: 'GEÖFFNET', closed: 'GESCHLOSSEN', onDuty: 'Aktueller Notdienst', qrNote: 'Offline-QR vCard & Karte', regularOpen: 'Reguläre Öffnungszeiten aktiv', upcoming: 'Nächste Notdienste', h24: '24h', reason_open_regular_hours: 'Reguläre Öffnungszeit', reason_outside_opening_hours: 'Außerhalb der Öffnungszeiten', reason_public_holiday: 'Gesetzlicher Feiertag', reason_weekly_closed: 'Ruhetag', reason_extraordinary_closure: 'Sonderschließung' },
+        'pt-PT': { loading: 'A carregar horários e escalas...', store: 'Horário de Funcionamento', open: 'ABERTO', closed: 'ENCERRADO', onDuty: 'De serviço agora', qrNote: 'QR Offline vCard e Mapa', regularOpen: 'Horário normal ativo', upcoming: 'Próximos turnos de serviço', h24: '24h', reason_open_regular_hours: 'Horário normal de funcionamento', reason_outside_opening_hours: 'Fora do horário', reason_public_holiday: 'Feriado nacional', reason_weekly_closed: 'Encerramento semanal', reason_extraordinary_closure: 'Encerramento extraordinário' },
+        'pt-BR': { loading: 'Carregando horários e plantões...', store: 'Horário de Funcionamento', open: 'ABERTO', closed: 'FECHADO', onDuty: 'De plantão agora', qrNote: 'QR Offline vCard e Mapa', regularOpen: 'Horário normal ativo', upcoming: 'Próximos plantões', h24: '24h', reason_open_regular_hours: 'Horário normal de atendimento', reason_outside_opening_hours: 'Fora do horário', reason_public_holiday: 'Feriado nacional', reason_weekly_closed: 'Fechamento semanal', reason_extraordinary_closure: 'Fechamento extraordinário' },
+        pl: { loading: 'Ładowanie godzin i dyżurów...', store: 'Godziny otwarcia', open: 'OTWARTE', closed: 'ZAMKNIĘTE', onDuty: 'Aktualny dyżur', qrNote: 'Kod QR Offline vCard i Mapa', regularOpen: 'Obowiązują zwykłe godziny otwarcia', upcoming: 'Nadchodzące dyżury', h24: '24h', reason_open_regular_hours: 'Standardowe godziny otwarcia', reason_outside_opening_hours: 'Poza godzinami otwarcia', reason_public_holiday: 'Święto państwowe', reason_weekly_closed: 'Dzień zamknięty', reason_extraordinary_closure: 'Zamknięcie nadzwyczajne' },
+        ru: { loading: 'Загрузка графика и дежурств...', store: 'Часы работы', open: 'ОТКРЫТО', closed: 'ЗАКРЫТО', onDuty: 'Сейчас дежурит', qrNote: 'Офлайн QR vCard и карта', regularOpen: 'Обычный режим работы', upcoming: 'Ближайшие дежурства', h24: '24ч', reason_open_regular_hours: 'Обычные часы работы', reason_outside_opening_hours: 'Вне рабочего времени', reason_public_holiday: 'Государственный праздник', reason_weekly_closed: 'Выходной день', reason_extraordinary_closure: 'Внеплановое закрытие' },
+        zh: { loading: '正在加载营业时间与值班表...', store: '营业时间', open: '营业中', closed: '已休息', onDuty: '当前值班', qrNote: '离线 vCard 与地图二维码', regularOpen: '正常营业时段', upcoming: '近期值班安排', h24: '24小时', reason_open_regular_hours: '正常营业时间', reason_outside_opening_hours: '非营业时间', reason_public_holiday: '法定节假日', reason_weekly_closed: '每周休息日', reason_extraordinary_closure: '临时停业' },
+        hi: { loading: 'खुलने का समय और ड्यूटी रोस्टर लोड हो रहा है...', store: 'खुलने का समय', open: 'खुला है', closed: 'बंद है', onDuty: 'अभी ड्यूटी पर', qrNote: 'ऑफ़लाइन vCard और मानचित्र QR', regularOpen: 'नियमित समय सक्रिय', upcoming: 'आगामी ड्यूटी शिफ्ट', h24: '24 घंटे', reason_open_regular_hours: 'नियमित कार्य समय', reason_outside_opening_hours: 'कार्य समय से बाहर', reason_public_holiday: 'सार्वजनिक अवकाश', reason_weekly_closed: 'साप्ताहिक अवकाश', reason_extraordinary_closure: 'विशेष अवकाश' },
+        ja: { loading: '営業時間と当番表を読み込み中...', store: '営業時間のご案内', open: '営業中', closed: '閉店', onDuty: '現在の当番店舗', qrNote: 'オフライン vCard・地図 QR', regularOpen: '通常営業時間内です', upcoming: '今後の当番スケジュール', h24: '24時間', reason_open_regular_hours: '通常営業時間内', reason_outside_opening_hours: '営業時間外', reason_public_holiday: '国民の祝日', reason_weekly_closed: '定休日', reason_extraordinary_closure: '臨時休業' },
+        ar: { loading: 'جارٍ تحميل ساعات العمل والمناوبات...', store: 'ساعات العمل', open: 'مفتوح', closed: 'مغلق', onDuty: 'في الخدمة الآن', qrNote: 'رمز QR بدون إنترنت vCard وخريطة', regularOpen: 'ساعات العمل الاعتيادية نشطة', upcoming: 'مناوبات الأيام القادمة', h24: '24 ساعة', reason_open_regular_hours: 'ضمن ساعات العمل الاعتيادية', reason_outside_opening_hours: 'خارج ساعات العمل', reason_public_holiday: 'عطلة رسمية', reason_weekly_closed: 'إغلاق أسبوعي', reason_extraordinary_closure: 'إغلاق استثنائي' },
+        he: { loading: 'טוען שעות פתיחה ותורנויות...', store: 'שעות פתיחה', open: 'פתוח', closed: 'סגור', onDuty: 'בתורנות כעת', qrNote: 'QR לא מקוון vCard ומפה', regularOpen: 'שעות פתיחה רגילות פעילות', upcoming: 'תורנויות קרובות', h24: '24 שעות', reason_open_regular_hours: 'שעות פתיחה רגילות', reason_outside_opening_hours: 'מחוץ לשעות הפתיחה', reason_public_holiday: 'חג לאומי', reason_weekly_closed: 'יום סגור קבוע', reason_extraordinary_closure: 'סגירה מיוחדת' }
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      var activeLocale = normLocale(new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+      function getLabels() { return LABELS[activeLocale] || LABELS.en; }
+      function applyDocLocale(loc) {
+        var norm = normLocale(loc);
+        if (norm) activeLocale = norm;
+        document.documentElement.lang = activeLocale;
+        document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
@@ -40,9 +75,14 @@
       }
       function evaluateHoursDutyState(cfg, hhmm, dayKey, dateISO){var hol=cfg.holidays||[];if(hol.indexOf(dateISO)>=0)return {is_open:false,reason:'public_holiday'};var slot=(cfg.weekly_hours||{})[dayKey];if(!slot||slot.closed||!slot.open||!slot.close)return {is_open:false,reason:'weekly_closed'};return (hhmm>=slot.open&&hhmm<slot.close)?{is_open:true,reason:'open_regular_hours'}:{is_open:false,reason:'outside_opening_hours'};}
       var lastPlaylistId = '';
+      var lastState = null;
       var pollTimer = null;
       function render(d) {
-        var badge = (d && d.is_open) ? 'OPEN' : 'CLOSED';
+        if (d && typeof d === 'object') lastState = d;
+        d = lastState || {};
+        var L = getLabels();
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var badge = (d && d.is_open) ? L.open : L.closed;
         var venue = d && d.duty_venue;
         var shifts = (d && d.upcoming_shifts) || [];
         var qrSvg = (d && (d.offline_qr_svg || d.qr_svg)) || '';
@@ -53,26 +93,30 @@
             sdk.playlist.switch(ctx.zoneId || 'main', d.active_playlist_id).catch(function() {});
           }
         }
+        var reasonKey = d && d.reason ? ('reason_' + String(d.reason)) : '';
+        var reasonTxt = (reasonKey && L[reasonKey]) ? L[reasonKey] : ((d && d.reason) || '');
+        var defaultClosed = 'Closed — Nearest Open On-Duty Location:';
+        var headline = (d.closed_headline && d.closed_headline !== defaultClosed) ? d.closed_headline : (cfg.closed_headline && cfg.closed_headline !== defaultClosed ? cfg.closed_headline : L.onDuty);
         var dutyHtml = (!d.is_open && venue)
           ? '<div class="hr-mid">' +
               '<div>' +
-                '<div style="font-size:0.86rem;color:#fbbf24;font-weight:700">' + esc(d.closed_headline || 'On Duty') + (d.holiday_name ? ' · ' + esc(d.holiday_name) : '') + '</div>' +
+                '<div style="font-size:0.86rem;color:#fbbf24;font-weight:700">' + esc(headline) + (d.holiday_name ? ' · ' + esc(d.holiday_name) : '') + '</div>' +
                 '<h2 style="margin:6px 0">' + esc(venue.venue_name || '') + '</h2>' +
                 '<div style="color:#cbd5e1">' + esc(venue.address || '') + '</div>' +
                 (venue.phone ? '<div style="color:#38bdf8;margin-top:4px;font-weight:700">' + esc(venue.phone) + '</div>' : '') +
               '</div>' +
-              (qrSvg ? '<div class="hr-qr">' + qrSvg + '<small style="margin-top:6px;font-weight:700;font-size:0.7rem">Offline vCard &amp; Geo QR</small></div>' : '') +
+              (qrSvg ? '<div class="hr-qr">' + qrSvg + '<small style="margin-top:6px;font-weight:700;font-size:0.7rem">' + esc(L.qrNote) + '</small></div>' : '') +
             '</div>'
-          : '<div style="padding:10px 0;color:#cbd5e1">Regular opening hours active (' + esc(d.local_time || '') + ')</div>';
+          : '<div style="padding:10px 0;color:#cbd5e1">' + esc(L.regularOpen) + (d.local_time ? ' (' + esc(d.local_time) + ')' : '') + '</div>';
         var shiftsHtml = shifts.length
-          ? '<div class="hr-shifts"><div style="font-size:0.75rem;color:#94a3b8;text-transform:uppercase;font-weight:700">Upcoming Duty Shifts</div><div class="hr-shift-grid">' +
+          ? '<div class="hr-shifts"><div style="font-size:0.75rem;color:#94a3b8;text-transform:uppercase;font-weight:700">' + esc(L.upcoming) + '</div><div class="hr-shift-grid">' +
             shifts.slice(0, 3).map(function(s) {
-              return '<div class="hr-shift"><strong style="color:#38bdf8">' + esc(s.duty_date) + '</strong><div style="margin-top:2px;font-weight:600">' + esc(s.venue_name) + '</div><div style="color:#94a3b8">' + esc(s.open_hours || '24h') + '</div></div>';
+              return '<div class="hr-shift"><strong style="color:#38bdf8">' + esc(s.duty_date) + '</strong><div style="margin-top:2px;font-weight:600">' + esc(s.venue_name) + '</div><div style="color:#94a3b8">' + esc(s.open_hours || L.h24) + '</div></div>';
             }).join('') + '</div></div>'
           : '';
         document.getElementById('out').innerHTML =
           '<section class="hr-shell">' +
-            '<div class="hr-top"><div><h1 style="margin:0;font-size:1.35rem">' + esc((d && d.name) || 'Store Hours') + '</h1><div style="font-size:0.78rem;color:#94a3b8">' + esc((d && d.reason) || '') + '</div></div><span class="hr-badge ' + (d && d.is_open ? 'open' : 'closed') + '">' + badge + '</span></div>' +
+            '<div class="hr-top"><div><h1 style="margin:0;font-size:1.35rem">' + esc((d && d.name) || L.store) + '</h1><div style="font-size:0.78rem;color:#94a3b8">' + esc(reasonTxt) + '</div></div><span class="hr-badge ' + (d && d.is_open ? 'open' : 'closed') + '">' + esc(badge) + '</span></div>' +
             dutyHtml +
             shiftsHtml +
           '</section>';
@@ -82,9 +126,16 @@
         var slug = cfg.hours_slug || 'farmacia-centrale';
         fetchJsonWithCache('/api/v1/public/adv/hours-duty/' + encodeURIComponent(slug) + '/state', 'ws_sdk_hours_' + slug, render);
       }
-      function boot() {
-        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","playlist.switch"] });
+      async function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","playlist.switch","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var storedLoc = await sdk?.storage?.get?.('smart-hours-duty.locale');
+        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
+        document.getElementById('out').textContent = getLabels().loading;
+        if (sdk && sdk.events) {
+          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); render(); });
+        }
         loadState();
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(loadState, Math.max(15, Number(cfg.refresh_sec || 30)) * 1000);

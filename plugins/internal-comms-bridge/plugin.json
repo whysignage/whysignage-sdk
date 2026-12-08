@@ -13,7 +13,8 @@
   "permissions": [
     "events.emit",
     "storage.kv",
-    "network.http"
+    "network.http",
+    "locale.set"
   ],
   "features": [
     {
@@ -73,6 +74,29 @@
       "tier_ui": "pro",
       "label": "Hashtag Screen-Group Routing JSON",
       "feature_key": "internal-comms-bridge:moderation_and_sharepoint"
+    },
+    {
+      "key": "locale",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Language (14 languages)",
+      "default": "it",
+      "options": [
+        "it",
+        "en",
+        "es",
+        "fr",
+        "de",
+        "pt-PT",
+        "pt-BR",
+        "pl",
+        "ru",
+        "zh",
+        "hi",
+        "ja",
+        "ar",
+        "he"
+      ]
     }
   ],
   "layers": {

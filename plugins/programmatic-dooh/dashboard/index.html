@@ -32,7 +32,7 @@
     </main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      const SCHEMA = [{"key":"slot_slug","type":"string","tier_ui":"easy","label":"VAST Slot Slug","default":"galleria-vast","required":true,"feature_key":"programmatic-dooh:vast_tag"},{"key":"floor_cpm","type":"number","tier_ui":"easy","label":"Floor CPM (EUR)","default":8,"min":0,"max":1000},{"key":"blocked_iab_categories","type":"string","tier_ui":"pro","label":"Blocked IAB Categories","default":"IAB25,IAB26-1","feature_key":"programmatic-dooh:vast_tag"},{"key":"max_duration_sec","type":"number","tier_ui":"pro","label":"Max Creative Duration (sec)","default":30,"min":5,"max":120}];
+      const SCHEMA = [{"key":"slot_slug","type":"string","tier_ui":"easy","label":"VAST Slot Slug","default":"galleria-vast","required":true,"feature_key":"programmatic-dooh:vast_tag"},{"key":"floor_cpm","type":"number","tier_ui":"easy","label":"Floor CPM (EUR)","default":8,"min":0,"max":1000},{"key":"blocked_iab_categories","type":"string","tier_ui":"pro","label":"Blocked IAB Categories","default":"IAB25,IAB26-1","feature_key":"programmatic-dooh:vast_tag"},{"key":"max_duration_sec","type":"number","tier_ui":"pro","label":"Max Creative Duration (sec)","default":30,"min":5,"max":120},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
       let currentMode = 'easy';
@@ -48,9 +48,10 @@
           let inp;
           if (f.type === 'select' && Array.isArray(f.options)) {
             inp = document.createElement('select');
+            const LOC_NAMES = {it:"Italiano",en:"English",es:"Español",fr:"Français",de:"Deutsch","pt-PT":"Português (PT)","pt-BR":"Português (BR)",pl:"Polski",ru:"Русский",zh:"中文",hi:"हिन्दी",ja:"日本語",ar:"العربية",he:"עברית"};
             f.options.forEach(function(opt) {
               const o = document.createElement('option');
-              o.value = opt; o.textContent = opt;
+              o.value = opt; o.textContent = (f.key === 'locale' && LOC_NAMES[opt]) ? LOC_NAMES[opt] : opt;
               inp.appendChild(o);
             });
           } else if (f.type === 'boolean') {
@@ -85,6 +86,7 @@
       };
       document.getElementById('btnSave').onclick = async function() {
         await sdk?.storage.set('programmatic-dooh.config', JSON.stringify(values));
+        if (values.locale) { await sdk?.storage.set('programmatic-dooh.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
         await sdk?.events.emit('programmatic-dooh.saved', values);
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');

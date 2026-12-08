@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="it" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Scan &amp; Check Retail Kiosk (HID / NFC)</title>
     <style>
       :root { color-scheme: dark; }
-      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #070b14; color: #f8fafc; font-family: 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif; padding: 18px; box-sizing: border-box; overflow: hidden; }
       .sk-shell { height: 100%; display: flex; flex-direction: column; justify-content: space-between; border-radius: 18px; padding: 22px; background: linear-gradient(145deg, #0f172a, #111827); border: 1px solid #1e293b; box-sizing: border-box; }
       .sk-idle { margin: auto; text-align: center; max-width: 480px; }
       .sk-idle h1 { font-size: 2rem; margin: 0 0 8px 0; }
@@ -20,10 +20,45 @@
     </style>
   </head>
   <body>
-    <main style="height:100%"><div id="out" style="height:100%">Loading Scan &amp; Check catalog...</div></main>
+    <main style="height:100%"><div id="out" style="height:100%">Caricamento catalogo Scan &amp; Check...</div></main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
       const sdk = window.WhySignage;
+      const LABELS = {
+        it: { loading: 'Caricamento catalogo Scan & Check...', scanTitle: 'Scansiona Codice a Barre o Avvicina NFC', scanHint: 'Passa l’etichetta del prodotto sotto il lettore o appoggia il tag NFC per verificare prezzo, disponibilità e consigliati.', catalogReady: 'Catalogo offline pronto', skus: 'SKU', footLeft: 'HID / NFC / Bridge Nativo attivi', updated: 'Aggiornato', notFound: 'Prodotto Non Trovato', barcode: 'Codice a barre', askStaff: 'Chiedi assistenza al personale in negozio.', related: 'Prodotti Correlati Consigliati', inStock: 'Disponibile', units: 'pz', outOfStock: 'Momentaneamente esaurito', offlineMode: 'cache offline' },
+        en: { loading: 'Loading Scan & Check catalog...', scanTitle: 'Scan Barcode or Tap NFC', scanHint: 'Hold any product label under the scanner or tap the NFC reader to check live price, stock availability, and suggestions.', catalogReady: 'Offline instant catalog ready', skus: 'SKUs', footLeft: 'HID / NFC / Native Bridge active', updated: 'Updated', notFound: 'Product Not Found', barcode: 'Barcode', askStaff: 'Please ask store staff for assistance.', related: 'Related Suggestions', inStock: 'In stock', units: 'units', outOfStock: 'Currently out of stock', offlineMode: 'offline cache' },
+        es: { loading: 'Cargando catálogo Scan & Check...', scanTitle: 'Escanea Código de Barras o NFC', scanHint: 'Acerca la etiqueta del producto al lector o toca con NFC para ver precio, disponibilidad y sugerencias.', catalogReady: 'Catálogo offline listo', skus: 'SKU', footLeft: 'HID / NFC / Bridge Nativo activos', updated: 'Actualizado', notFound: 'Producto No Encontrado', barcode: 'Código', askStaff: 'Solicita ayuda al personal de la tienda.', related: 'Productos Relacionados', inStock: 'En stock', units: 'uds.', outOfStock: 'Sin existencias actualmente', offlineMode: 'caché offline' },
+        fr: { loading: 'Chargement du catalogue Scan & Check...', scanTitle: 'Scannez un Code-Barres ou Tag NFC', scanHint: 'Passez le produit sous le lecteur ou approchez le tag NFC pour consulter le prix, le stock et nos suggestions.', catalogReady: 'Catalogue hors ligne prêt', skus: 'SKU', footLeft: 'HID / NFC / Pont Natif actifs', updated: 'Mis à jour', notFound: 'Produit Introuvable', barcode: 'Code-barres', askStaff: 'Veuillez demander assistance en magasin.', related: 'Suggestions Associées', inStock: 'En stock', units: 'unités', outOfStock: 'Actuellement en rupture', offlineMode: 'cache hors ligne' },
+        de: { loading: 'Scan & Check-Katalog wird geladen...', scanTitle: 'Barcode scannen oder NFC auflegen', scanHint: 'Produktetikett unter den Scanner halten oder NFC-Reader berühren für Preis, Bestand und Empfehlungen.', catalogReady: 'Offline-Katalog bereit', skus: 'Artikel', footLeft: 'HID / NFC / Native Bridge aktiv', updated: 'Aktualisiert', notFound: 'Produkt Nicht Gefunden', barcode: 'Barcode', askStaff: 'Bitte wenden Sie sich an unser Personal.', related: 'Passende Empfehlungen', inStock: 'Auf Lager', units: 'Stk.', outOfStock: 'Derzeit nicht vorrätig', offlineMode: 'Offline-Cache' },
+        'pt-PT': { loading: 'A carregar catálogo Scan & Check...', scanTitle: 'Leia o Código de Barras ou NFC', scanHint: 'Aproxime o produto do leitor para consultar o preço, stock e sugestões relacionadas.', catalogReady: 'Catálogo offline pronto', skus: 'SKUs', footLeft: 'HID / NFC / Bridge Nativa ativos', updated: 'Atualizado', notFound: 'Produto Não Encontrado', barcode: 'Código', askStaff: 'Peça assistência ao nosso pessoal.', related: 'Sugestões Relacionadas', inStock: 'Em stock', units: 'unid.', outOfStock: 'Esgotado de momento', offlineMode: 'cache offline' },
+        'pt-BR': { loading: 'Carregando catálogo Scan & Check...', scanTitle: 'Leia o Código de Barras ou NFC', scanHint: 'Aproxime a etiqueta do leitor ou encoste o NFC para consultar preço, estoque e recomendações.', catalogReady: 'Catálogo offline pronto', skus: 'SKUs', footLeft: 'HID / NFC / Bridge Nativa ativos', updated: 'Atualizado', notFound: 'Produto Não Encontrado', barcode: 'Código', askStaff: 'Solicite ajuda à equipe da loja.', related: 'Produtos Relacionados', inStock: 'Em estoque', units: 'unid.', outOfStock: 'Indisponível no momento', offlineMode: 'cache offline' },
+        pl: { loading: 'Ładowanie katalogu Scan & Check...', scanTitle: 'Zeskanuj Kod Kreskowy lub NFC', scanHint: 'Przyłóż etykietę produktu do czytnika lub zbliż NFC, aby sprawdzić cenę, dostępność i rekomendacje.', catalogReady: 'Katalog offline gotowy', skus: 'SKU', footLeft: 'HID / NFC / Mostek Natywny aktywne', updated: 'Zaktualizowano', notFound: 'Nie Znaleziono Produktu', barcode: 'Kod', askStaff: 'Poproś obsługę sklepu o pomoc.', related: 'Powiązane Produkty', inStock: 'W magazynie', units: 'szt.', outOfStock: 'Chwilowo brak na stanie', offlineMode: 'pamięć offline' },
+        ru: { loading: 'Загрузка каталога Scan & Check...', scanTitle: 'Отсканируйте штрихкод или NFC', scanHint: 'Поднесите этикетку товара к сканеру или NFC-считывателю, чтобы узнать цену, наличие и рекомендации.', catalogReady: 'Офлайн-каталог готов', skus: 'SKU', footLeft: 'HID / NFC / Нативный мост активны', updated: 'Обновлено', notFound: 'Товар Не Найден', barcode: 'Штрихкод', askStaff: 'Обратитесь к сотруднику магазина за помощью.', related: 'Похожие товары', inStock: 'В наличии', units: 'шт.', outOfStock: 'Временно нет в наличии', offlineMode: 'офлайн-кэш' },
+        zh: { loading: '正在加载自助查价商品库...', scanTitle: '请扫描条形码或轻触 NFC', scanHint: '将商品条码置于扫描器下方或轻触 NFC 读卡器，即可查看实时价格、库存与相关推荐。', catalogReady: '离线商品库就绪', skus: '件商品', footLeft: 'HID / NFC / 原生桥接已就绪', updated: '更新于', notFound: '未找到该商品', barcode: '条形码', askStaff: '请咨询门店工作人员协助。', related: '相关推荐商品', inStock: '库存充足', units: '件', outOfStock: '暂无库存', offlineMode: '离线缓存' },
+        hi: { loading: 'Scan & Check कैटलॉग लोड हो रहा है...', scanTitle: 'बारकोड स्कैन करें या NFC टैप करें', scanHint: 'कीमत, स्टॉक उपलब्धता और सुझाव देखने के लिए उत्पाद को स्कैनर के नीचे रखें या NFC पर टैप करें।', catalogReady: 'ऑफ़लाइन कैटलॉग तैयार', skus: 'आइटम', footLeft: 'HID / NFC / नेटिव ब्रिज सक्रिय', updated: 'अपडेट', notFound: 'उत्पाद नहीं मिला', barcode: 'बारकोड', askStaff: 'सहायता के लिए स्टोर स्टाफ से संपर्क करें।', related: 'संबंधित सुझाव', inStock: 'स्टॉक में', units: 'यूनिट', outOfStock: 'वर्तमान में स्टॉक समाप्त', offlineMode: 'ऑफ़लाइन कैश' },
+        ja: { loading: '商品カタログを読み込み中...', scanTitle: 'バーコードをスキャン / NFC をタッチ', scanHint: '商品のバーコードまたは NFC タグをかざすと、価格・在庫状況・関連商品をご案内します。', catalogReady: 'オフライン即時検索カタログ準備完了', skus: '点', footLeft: 'HID / NFC / ネイティブ連携稼働中', updated: '更新', notFound: '商品が見つかりません', barcode: 'バーコード', askStaff: 'お近くの店舗スタッフまでお声がけください。', related: '関連おすすめ商品', inStock: '在庫あり', units: '点', outOfStock: '現在在庫切れ', offlineMode: 'オフラインキャッシュ' },
+        ar: { loading: 'جارٍ تحميل كتالوج الفحص والأسعار...', scanTitle: 'امسح الباركود أو قرّب بطاقة NFC', scanHint: 'ضع ملصق المنتج أسفل الماسح أو قرّبه من قارئ NFC للتحقق من السعر والتوفر والمقترحات.', catalogReady: 'الكتالوج الفوري جاهز بدون إنترنت', skus: 'صنف', footLeft: 'HID / NFC / الجسر الأصلي نشط', updated: 'آخر تحديث', notFound: 'المنتج غير موجود', barcode: 'الباركود', askStaff: 'يرجى طلب المساعدة من موظفي المتجر.', related: 'منتجات مقترحة ذات صلة', inStock: 'متوفر في المخزون', units: 'قطعة', outOfStock: 'غير متوفر حالياً', offlineMode: 'ذاكرة محلية' },
+        he: { loading: 'טוען קטלוג סריקה ובדיקת מחיר...', scanTitle: 'סרוק ברקוד או הצמד NFC', scanHint: 'החזק את תווית המוצר מתחת לסורק או הצמד לתג NFC לבדיקת מחיר, מלאי והמלצות.', catalogReady: 'קטלוג לא מקוון מוכן', skus: 'פריטים', footLeft: 'HID / NFC / גשר מקומי פעילים', updated: 'עודכן', notFound: 'המוצר לא נמצא', barcode: 'ברקוד', askStaff: 'אנא פנה לצוות החנות לסיוע.', related: 'מוצרים משלימים מומלצים', inStock: 'במלאי', units: 'יח׳', outOfStock: 'אזל מהמלאי כעת', offlineMode: 'מטמון מקומי' }
+      };
+      function normLocale(raw) {
+        if (!raw) return '';
+        var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (c === 'pt-br') return 'pt-BR';
+        if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
+        if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
+        if (c === 'ja-jp' || c === 'ja') return 'ja';
+        if (LABELS[c]) return c;
+        var base = c.split('-')[0];
+        return LABELS[base] ? base : '';
+      }
+      var activeLocale = normLocale(new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale') || (typeof navigator !== 'undefined' ? navigator.language : '')) || 'it';
+      function getLabels() { return LABELS[activeLocale] || LABELS.en; }
+      function applyDocLocale(loc) {
+        var norm = normLocale(loc);
+        if (norm) activeLocale = norm;
+        document.documentElement.lang = activeLocale;
+        document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
+      }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
       function fetchJsonWithCache(pathSuffix, storageKey, onData) {
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
@@ -74,21 +109,22 @@
       }
       function render() {
         var el = document.getElementById('out');
+        var L = getLabels();
         if (!activeScan) {
           el.innerHTML =
             '<section class="sk-shell"><div class="sk-idle">' +
-              '<h1>Scan Barcode or Tap NFC</h1>' +
-              '<p style="color:#94a3b8">Hold any product label under the scanner or tap the NFC reader to check live price, stock availability, and suggestions.</p>' +
-              '<p style="font-size:0.85rem;color:#38bdf8;margin-top:16px">Offline instant catalog ready: ' + catalogList.length + ' SKUs</p>' +
-            '</div><div style="font-size:0.75rem;color:#64748b;display:flex;justify-content:space-between"><span>HID / NFC / Native Bridge active</span><span>Updated ' + new Date().toLocaleTimeString() + '</span></div></section>';
+              '<h1>' + esc(L.scanTitle) + '</h1>' +
+              '<p style="color:#94a3b8">' + esc(L.scanHint) + '</p>' +
+              '<p style="font-size:0.85rem;color:#38bdf8;margin-top:16px">' + esc(L.catalogReady) + ': ' + catalogList.length + ' ' + esc(L.skus) + '</p>' +
+            '</div><div style="font-size:0.75rem;color:#64748b;display:flex;justify-content:space-between"><span>' + esc(L.footLeft) + '</span><span>' + esc(L.updated) + ' ' + new Date().toLocaleTimeString(activeLocale) + '</span></div></section>';
           return;
         }
         if (!activeScan.found || !activeScan.product) {
           el.innerHTML =
             '<section class="sk-shell"><div class="sk-idle">' +
-              '<h1 style="color:#fbbf24">Product Not Found</h1>' +
-              '<p style="color:#94a3b8">Barcode: ' + esc(activeScan.barcode) + '</p>' +
-              '<p style="color:#cbd5e1">Please ask store staff for assistance.</p>' +
+              '<h1 style="color:#fbbf24">' + esc(L.notFound) + '</h1>' +
+              '<p style="color:#94a3b8">' + esc(L.barcode) + ': ' + esc(activeScan.barcode) + '</p>' +
+              '<p style="color:#cbd5e1">' + esc(L.askStaff) + '</p>' +
             '</div></section>';
           return;
         }
@@ -96,7 +132,7 @@
         var hasPromo = Number(p.promo_price_cents || 0) > 0 && Number(p.promo_price_cents) < Number(p.price_cents || 0);
         var rel = activeScan.related_products && activeScan.related_products.length ? activeScan.related_products : localCrossSell(p);
         var relHtml = rel.length
-          ? '<div class="sk-related"><div style="font-size:0.78rem;text-transform:uppercase;color:#94a3b8;font-weight:700">Related Suggestions</div><div class="sk-rel-grid">' +
+          ? '<div class="sk-related"><div style="font-size:0.78rem;text-transform:uppercase;color:#94a3b8;font-weight:700">' + esc(L.related) + '</div><div class="sk-rel-grid">' +
             rel.slice(0, 3).map(function(r) {
               var rp = (r.promo_price_cents > 0 ? r.promo_price_cents : r.price_cents);
               return '<div class="sk-rel-card"><div style="font-weight:700;font-size:0.9rem">' + esc(r.name) + '</div><div style="color:#34d399;font-weight:800;margin-top:4px">' + formatMoney(rp, activeScan.currency) + '</div></div>';
@@ -105,14 +141,14 @@
         el.innerHTML =
           '<section class="sk-shell">' +
             '<div class="sk-prod">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.8rem;color:#38bdf8;font-weight:700">SKU ' + esc(p.sku || p.barcode) + '</span><span style="font-size:0.78rem;color:#94a3b8">' + esc(activeScan.source_mode || 'offline') + '</span></div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:0.8rem;color:#38bdf8;font-weight:700">SKU ' + esc(p.sku || p.barcode) + '</span><span style="font-size:0.78rem;color:#94a3b8">' + esc(activeScan.source_mode || L.offlineMode) + '</span></div>' +
               '<h1 style="margin:0;font-size:clamp(1.5rem,3vw,2.3rem)">' + esc(p.name) + '</h1>' +
               (p.description ? '<p style="margin:0;color:#cbd5e1">' + esc(p.description) + '</p>' : '') +
               '<div class="sk-price-row">' +
                 '<span class="sk-price">' + formatMoney(hasPromo ? p.promo_price_cents : p.price_cents, activeScan.currency) + '</span>' +
                 (hasPromo ? '<span class="sk-strike">' + formatMoney(p.price_cents, activeScan.currency) + '</span>' : '') +
               '</div>' +
-              '<div style="font-size:0.95rem;color:' + ((p.stock_qty || 0) > 0 ? '#34d399' : '#f87171') + ';font-weight:700">' + ((p.stock_qty || 0) > 0 ? ('In stock: ' + p.stock_qty + ' units') : 'Currently out of stock') + '</div>' +
+              '<div style="font-size:0.95rem;color:' + ((p.stock_qty || 0) > 0 ? '#34d399' : '#f87171') + ';font-weight:700">' + ((p.stock_qty || 0) > 0 ? (esc(L.inStock) + ': ' + p.stock_qty + ' ' + esc(L.units)) : esc(L.outOfStock)) + '</div>' +
             '</div>' +
             relHtml +
           '</section>';
@@ -181,6 +217,7 @@
         if (sdk && sdk.events) {
           sdk.events.on('barcode_scanned', function(p) { if (p && p.barcode) handleBarcode(p.barcode); });
           sdk.events.on('scan_result', function(p) { if (p && p.barcode) handleBarcode(p.barcode); });
+          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); render(); });
         }
         if (typeof window.NDEFReader === 'function') {
           try {
@@ -214,8 +251,13 @@
         var slug = cfg.kiosk_slug || 'grocery-1';
         fetchJsonWithCache('/api/v1/public/adv/scan/' + encodeURIComponent(slug) + '/catalog', 'ws_sdk_scan_' + slug, onCatalog);
       }
-      function boot() {
-        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read"] });
+      async function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read","locale.set"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var storedLoc = await sdk?.storage?.get?.('scan-and-check.locale');
+        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
+        document.getElementById('out').textContent = getLabels().loading;
         bindScannerInputs();
         loadCatalog();
         if (catalogTimer) clearInterval(catalogTimer);
