@@ -1,0 +1,83 @@
+{
+  "id": "com.whysignage.transit-departures",
+  "name": "Transit Departures (GTFS & GTFS-RT)",
+  "version": "2.41.0",
+  "description": "Urban public transit departure boards from GTFS Static ZIP and GTFS-RT feeds filtered by device coordinates, walking-time cutoff, and automatic static fallback.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "wayfinder",
+    "hospitality"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "locale.set"
+  ],
+  "features": [
+    {
+      "key": "transit-departures:gtfs_standard",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "GTFS Static + GTFS-RT transit board filtered by device coordinates and radius up to 8 lines."
+    },
+    {
+      "key": "transit-departures:multi_stop_and_alerts",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Multi-stop transit aggregation, official route color badges, walking-time cutoff, and disruption alerts."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "board_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Transit Board Slug",
+      "default": "hotel-duomo-transit",
+      "required": true,
+      "feature_key": "transit-departures:gtfs_standard"
+    },
+    {
+      "key": "radius_meters",
+      "type": "number",
+      "tier_ui": "easy",
+      "label": "Search Radius (meters)",
+      "default": 500,
+      "min": 100,
+      "max": 5000
+    },
+    {
+      "key": "min_walk_minutes",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Walking Time Cutoff (min)",
+      "default": 2,
+      "min": 0,
+      "max": 30,
+      "feature_key": "transit-departures:multi_stop_and_alerts"
+    },
+    {
+      "key": "multi_stop",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Aggregate Multiple Nearby Stops",
+      "default": true,
+      "feature_key": "transit-departures:multi_stop_and_alerts"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

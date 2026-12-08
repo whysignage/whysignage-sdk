@@ -1,0 +1,86 @@
+{
+  "id": "com.whysignage.scan-and-check",
+  "name": "Scan & Check Retail Kiosk (HID / NFC)",
+  "version": "2.41.0",
+  "description": "USB HID barcode wedge & NFC price checker with sub-20ms offline SKU lookup (up to 25,000 SKUs), vaulted live ERP webhook proxy, and scan analytics.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "operations",
+    "widgets"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "sensors.read"
+  ],
+  "features": [
+    {
+      "key": "scan-and-check:offline_catalog",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "USB HID barcode & NFC price checker with sub-20ms offline catalog lookup up to 25,000 SKUs."
+    },
+    {
+      "key": "scan-and-check:erp_webhook_and_analytics",
+      "default_self_hosted": true,
+      "min_cloud_tier": "enterprise",
+      "addon_key": "addon_scan_and_check",
+      "description": "Vaulted live ERP/POS stock webhook proxy, cross-sell suggestions, and unpurchased scan analytics."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "kiosk_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Kiosk Slug",
+      "default": "grocery-1",
+      "required": true,
+      "feature_key": "scan-and-check:offline_catalog"
+    },
+    {
+      "key": "currency",
+      "type": "select",
+      "tier_ui": "easy",
+      "label": "Display Currency",
+      "default": "EUR",
+      "options": [
+        "EUR",
+        "USD",
+        "GBP",
+        "CHF"
+      ]
+    },
+    {
+      "key": "display_timeout_sec",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Auto-Return Idle Timeout (sec)",
+      "default": 12,
+      "min": 3,
+      "max": 120
+    },
+    {
+      "key": "enable_cross_sell",
+      "type": "boolean",
+      "tier_ui": "pro",
+      "label": "Enable Cross-Sell & ERP Live Stock",
+      "default": true,
+      "feature_key": "scan-and-check:erp_webhook_and_analytics"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

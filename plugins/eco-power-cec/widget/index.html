@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Eco-Power CEC & Green Signage</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; width: 100%; height: 100%; background: #0a0c10; color: #f8fafc; font-family: system-ui, sans-serif; padding: 16px; box-sizing: border-box; }
+    </style>
+  </head>
+  <body>
+    <main><div id="out">Loading...</div></main>
+    <script src="./whysignage-sdk.iife.js"></script>
+    <script>
+      const sdk = window.WhySignage;
+      function fetchJsonWithCache(pathSuffix, storageKey, onData) {
+        var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
+        fetch(base + pathSuffix)
+          .then(function(r) { return r.json(); })
+          .then(function(d) {
+            try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
+            onData(d);
+          })
+          .catch(function() {
+            try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
+          });
+      }
+      function computeDimOpacity(brightnessPct){var b=Math.max(0,Math.min(100,Number(brightnessPct)||100));return (100-b)/100;}
+      function render(cfg){var op=computeDimOpacity(cfg.night_dim_pct||30);document.getElementById('out').innerHTML='<div style="padding:14px;border-radius:12px;background:#0f172a"><strong>Eco-Power CEC Active</strong><p>Night dim target: '+(cfg.night_dim_pct||30)+'% (overlay opacity '+op.toFixed(2)+')</p></div>';}
+      function boot() {
+        sdk?.init({ permissions: ["events.emit","storage.kv","network.http","sensors.read"] });
+        var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+        render(cfg);
+      }
+      window.addEventListener('whysignage:ready', boot);
+      boot();
+    </script>
+  </body>
+</html>

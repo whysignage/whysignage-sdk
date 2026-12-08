@@ -1,0 +1,77 @@
+{
+  "id": "com.whysignage.smart-hours-duty",
+  "name": "Smart Opening Hours & On-Duty Roster",
+  "version": "2.41.0",
+  "description": "Automated storefront open/closed playlist switching with holiday overrides, CSV/JSON pharmacy & medical duty-roster sync, and offline Google/Apple/OSM Maps QR navigation.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "hospitality",
+    "operations",
+    "widgets"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "playlist.switch"
+  ],
+  "features": [
+    {
+      "key": "smart-hours-duty:weekly_and_holidays",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Dynamic open/closed storefront switching with holiday calendars and offline QR walking navigation."
+    },
+    {
+      "key": "smart-hours-duty:duty_roster_sync",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "CSV/JSON pharmacy and medical duty-roster import automatically routing visitors to the nearest open venue."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "hours_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Location Slug",
+      "default": "farmacia-centrale",
+      "required": true,
+      "feature_key": "smart-hours-duty:weekly_and_holidays"
+    },
+    {
+      "key": "timezone",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "IANA Timezone",
+      "default": "Europe/Rome"
+    },
+    {
+      "key": "closed_headline",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Closed Headline",
+      "default": "Closed — Nearest Open On-Duty Location:"
+    },
+    {
+      "key": "duty_roster_url",
+      "type": "url",
+      "tier_ui": "pro",
+      "label": "Duty Roster CSV/JSON URL",
+      "feature_key": "smart-hours-duty:duty_roster_sync"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

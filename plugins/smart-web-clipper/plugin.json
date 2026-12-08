@@ -1,0 +1,79 @@
+{
+  "id": "com.whysignage.smart-web-clipper",
+  "name": "Smart Web Clipper & Anti-404 Watchdog",
+  "version": "2.41.0",
+  "description": "SSRF-safe web snapshotter with Cookie-Banner Killer, CSS selector cropping, and Anti-404/monochrome entropy watchdog retaining the last valid capture.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "widgets",
+    "utilities",
+    "data_automation"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http"
+  ],
+  "features": [
+    {
+      "key": "smart-web-clipper:basic_snapshot",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "SSRF-safe web snapshotter with cookie-banner removal and anti-404/blank watchdog every 15 minutes."
+    },
+    {
+      "key": "smart-web-clipper:css_crop_and_scripts",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Precision CSS selector cropping, custom CSS cleanup injection, and 1-minute refresh intervals."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "clipper_slug",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Clipper Slug",
+      "default": "shopify-kpi",
+      "required": true,
+      "feature_key": "smart-web-clipper:basic_snapshot"
+    },
+    {
+      "key": "hide_cookie_banners",
+      "type": "boolean",
+      "tier_ui": "easy",
+      "label": "Cookie-Banner Killer",
+      "default": true
+    },
+    {
+      "key": "clip_selector",
+      "type": "string",
+      "tier_ui": "pro",
+      "label": "CSS Crop Selector",
+      "default": "#kpi-board",
+      "feature_key": "smart-web-clipper:css_crop_and_scripts"
+    },
+    {
+      "key": "failure_threshold",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Anti-404 Skip Threshold",
+      "default": 3,
+      "min": 1,
+      "max": 20
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}

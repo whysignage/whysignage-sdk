@@ -1,0 +1,100 @@
+{
+  "id": "com.whysignage.eco-power-cec",
+  "name": "Eco-Power CEC & Green Signage",
+  "version": "2.41.0",
+  "description": "Hardware-aware HDMI-CEC / DDC-CI power scheduling, astronomical NOAA sunset dimming, transparent blackout fallback, and fleet ESG carbon savings reports.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "0.4.0",
+  "categories": [
+    "utilities",
+    "operations"
+  ],
+  "permissions": [
+    "events.emit",
+    "storage.kv",
+    "network.http",
+    "sensors.read"
+  ],
+  "features": [
+    {
+      "key": "eco-power-cec:schedule_and_dimming",
+      "default_self_hosted": true,
+      "min_cloud_tier": "starter",
+      "description": "Scheduled power ON/OFF via HDMI-CEC / DDC-CI or blackout fallback plus astronomical sunset dimming."
+    },
+    {
+      "key": "eco-power-cec:esg_carbon_report",
+      "default_self_hosted": true,
+      "min_cloud_tier": "business",
+      "description": "Fleet-wide ESG energy savings dashboard with kWh, cost, and CO2 avoided CSV/report export."
+    }
+  ],
+  "settings_schema": [
+    {
+      "key": "open_time",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Daily Open Time (HH:MM)",
+      "default": "08:30",
+      "feature_key": "eco-power-cec:schedule_and_dimming"
+    },
+    {
+      "key": "close_time",
+      "type": "string",
+      "tier_ui": "easy",
+      "label": "Daily Close Time (HH:MM)",
+      "default": "20:30",
+      "feature_key": "eco-power-cec:schedule_and_dimming"
+    },
+    {
+      "key": "auto_sunset_dim",
+      "type": "boolean",
+      "tier_ui": "easy",
+      "label": "Auto Sunset Dimming (NOAA)",
+      "default": true
+    },
+    {
+      "key": "protocol",
+      "type": "select",
+      "tier_ui": "pro",
+      "label": "Hardware Control Protocol",
+      "default": "auto",
+      "options": [
+        "auto",
+        "hdmi_cec",
+        "ddc_ci",
+        "rs232",
+        "blackout_fallback"
+      ]
+    },
+    {
+      "key": "panel_wattage",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Panel Wattage (W)",
+      "default": 65,
+      "min": 10,
+      "max": 1500
+    },
+    {
+      "key": "kwh_tariff_eur",
+      "type": "number",
+      "tier_ui": "pro",
+      "label": "Energy Tariff (EUR/kWh)",
+      "default": 0.28,
+      "feature_key": "eco-power-cec:esg_carbon_report"
+    }
+  ],
+  "layers": {
+    "dashboard_ui": {
+      "entrypoint": "dashboard/index.html",
+      "height_px": 540
+    },
+    "client_widget": {
+      "entrypoint": "widget/index.html",
+      "offline_bundle": true,
+      "sdk_version": "2.28.0"
+    }
+  }
+}
