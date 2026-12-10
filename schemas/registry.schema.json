@@ -27,6 +27,7 @@
               "description",
               "author",
               "license",
+              "min_core_version",
               "verified_official",
               "download_url",
               "zip_sha256",
@@ -39,17 +40,24 @@
               "description": { "type": "string" },
               "author": { "type": "string" },
               "license": { "type": "string" },
+              "min_core_version": {
+                "type": "string",
+                "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+              },
+              "urgent": { "type": "boolean" },
               "categories": {
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "enum": ["widgets", "wayfinder", "integrations", "ai-edge", "utilities", "audio"]
+                  "enum": ["widgets", "wayfinder", "integrations", "ai-edge", "utilities", "audio", "data_automation", "operations", "security", "hospitality", "marketing", "ai"]
                 }
               },
               "verified_official": { "type": "boolean" },
               "changelog": { "type": "string" },
               "download_url": { "type": "string" },
               "zip_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "zip_sha384": { "type": "string", "pattern": "^[a-f0-9]{96}$" },
+              "envelope_v2": { "type": "object" },
               "signature_b64": { "type": "string" },
               "manifest": { "type": "object" }
             }

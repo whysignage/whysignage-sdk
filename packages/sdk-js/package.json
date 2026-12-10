@@ -1,6 +1,6 @@
 {
   "name": "@whysignage/sdk",
-  "version": "2.31.0",
+  "version": "2.32.0",
   "description": "WhySignage Store-Safe client widget SDK (whysignage-sdk.js)",
   "type": "module",
   "main": "./dist/whysignage-sdk.cjs",

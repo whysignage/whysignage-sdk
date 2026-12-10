@@ -47,7 +47,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "yaLX2ifULrD1k2kOJYb4nfTpXXNR3YaTrJtY/8/yGsc5OKG0Z8l5zaOXXMl9RSxn+8tnAK8mV+YhVmHukUfyDw=="
         }
-      }
+      },
+      "min_core_version": "0.4.0"
     },
     {
       "id": "com.whysignage.ai-voice-kiosk",
@@ -95,7 +96,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "8WcK+6j76iePnw4BRc3uVFFy1cc6ZZo/X7Rg+BpyqjTzH4FZ8JavmJm1nodD3awuDF2Zr31FbqgwrTgidgMiBw=="
         }
-      }
+      },
+      "min_core_version": "0.4.0"
     },
     {
       "id": "com.whysignage.caldav",
@@ -145,7 +147,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "oBaMT2IEnCiiuY2nlullqud5CuqAhdtR9xdpe6cAEYt2EFk9mZUzhaTgm1gNjVXg5Uer/PA6AdbeJodxb1iBAw=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.grafana",
@@ -194,7 +197,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "g59sl/a/4RmGzSPBlV3HrQ25XVyMkeXcRxMbznMY/N8VNY91+f0t4+pnYEFkq3b36517f6PtU2n9EwSxXYUeBQ=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.hello-ticker",
@@ -245,7 +249,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "7AUbg++oWsDgVJ9GR4GwxSUtldA7u55j71vc0j2Z3hlveqRjrOjhOMBqNQtAl++jqLScvgKU9x0ap2+e5hZIDg=="
         }
-      }
+      },
+      "min_core_version": "0.1.0"
     },
     {
       "id": "com.whysignage.home-assistant",
@@ -296,7 +301,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "PgKjDOEAJhcepK6WKn1dNtvM2MhLRP7J5LYhYpYmhT9zuJqD6JV0mmYs2nfMYPtdu/xMLdR5tr01qC+LJQM9Dw=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.n8n",
@@ -347,7 +353,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "WtQUCHNpAnSX7RkWZ5W5wYzIlaOVEjoDgWohROUwB6K+O1/5r/LR0kQPzuvdgtw1xdVq8/RQrWFrGyfEm30WBA=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.nextcloud",
@@ -397,7 +404,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "dmBRCJStIjc597sNCVgw/4hX75w4XSfKoIMZOyN6xKrYnVw8XZqdZEI6LLDh6VvNJg2jcnw8xrb+24aeJyrMBg=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.wayfinder",
@@ -447,7 +455,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "lo6biiaN1DjNDBKrV3udeZG2EE0VELzqlhbWG3IJ7AsDKiPWQ+YEBQ97TS5279790IBiaH06abmm0UsQp14cDg=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.wordpress",
@@ -492,7 +501,8 @@
           "public_key_b64": "GF7K/pxXL3j3XXAkByzluCWQMo9OfrAUN08Idh506DI=",
           "signature_b64": "er74bWuMajqVVhSXVbu9FLtRmTMQgrc05+rolfUnD8e6VB9kk393e17LgUrovRWU+ZFfpl1cSTy328yJwutrAg=="
         }
-      }
+      },
+      "min_core_version": "0.3.0"
     },
     {
       "id": "com.whysignage.radio-granellik",
@@ -580,7 +590,8 @@
           "public_key_b64": "u/UJQePW0h+fJjQ0pmUbYW7zCr3H9x81lExsFfGK4gg=",
           "signature_b64": "TPSrPYyRa8aOkovT5yqtZ+bMvniECOUjhAZMLXYof8xEEVXKE1ZG2OfdaDAiAsjrkRjBRun+Tw2uqHUmMb3KBw=="
         }
-      }
+      },
+      "min_core_version": "0.4.0"
     }
   ]
 }
