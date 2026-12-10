@@ -49,6 +49,14 @@
       "type": "string",
       "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
     },
+    "urgent": {
+      "type": "boolean",
+      "description": "Marks a critical/security plugin update that should trigger immediate update-manager alerts."
+    },
+    "changelog": {
+      "type": "string",
+      "maxLength": 4000
+    },
     "categories": {
       "type": "array",
       "items": {

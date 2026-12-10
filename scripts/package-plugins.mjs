@@ -18,12 +18,15 @@ import {
 
 const args = process.argv.slice(2);
 let outDir = path.resolve(process.cwd(), 'dist');
+let customPluginsDir = '';
 let verifyMode = false;
 let baseUrl = 'https://github.com/whysignage/whysignage-sdk/releases/latest/download';
 
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--out' && args[i + 1]) {
     outDir = path.resolve(args[++i]);
+  } else if (args[i] === '--plugins-dir' && args[i + 1]) {
+    customPluginsDir = path.resolve(args[++i]);
   } else if (args[i] === '--base-url' && args[i + 1]) {
     baseUrl = args[++i].replace(/\/+$/, '');
   } else if (args[i] === '--verify') {
@@ -32,7 +35,7 @@ for (let i = 0; i < args.length; i++) {
 }
 
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const pluginsDir = path.join(repoRoot, 'plugins');
+const pluginsDir = customPluginsDir || path.join(repoRoot, 'plugins');
 const sdkBundlePath = path.join(repoRoot, 'packages', 'sdk-js', 'dist', 'whysignage-sdk.iife.js');
 if (!fs.existsSync(sdkBundlePath)) {
   throw new Error(
@@ -82,10 +85,12 @@ const pluginSources = fs
   .map((d) => ({ slug: d.name, dir: path.join(pluginsDir, d.name) }));
 
 const helloTickerDir = path.join(repoRoot, 'examples', 'hello-ticker');
-if (fs.existsSync(path.join(helloTickerDir, 'plugin.json'))) {
+if (!customPluginsDir && fs.existsSync(path.join(helloTickerDir, 'plugin.json'))) {
   pluginSources.push({ slug: 'hello-ticker', dir: helloTickerDir });
 }
 pluginSources.sort((a, b) => a.slug.localeCompare(b.slug));
+
+const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 const registryPlugins = [];
 const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'whysignage-pkg-'));
@@ -96,6 +101,15 @@ try {
     if (!fs.existsSync(manifestPath)) continue;
 
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const minCoreVer = typeof manifest.min_core_version === 'string'
+      ? manifest.min_core_version.trim().replace(/^v/i, '')
+      : '';
+    if (!SEMVER_RE.test(minCoreVer)) {
+      throw new Error(
+        `Plugin ${slug} (${manifest.id || 'unknown'}) must declare a valid semver min_core_version (got ${JSON.stringify(manifest.min_core_version)})`
+      );
+    }
+    manifest.min_core_version = minCoreVer;
     const stageDir = path.join(stagingRoot, slug);
     copyDirRecursive(pluginDir, stageDir);
 
@@ -191,7 +205,8 @@ try {
       license: manifest.license,
       categories: manifest.categories || [],
       changelog: manifest.changelog || '',
-      min_core_version: manifest.min_core_version || '',
+      min_core_version: manifest.min_core_version,
+      urgent: Boolean(manifest.urgent),
       verified_official: true,
       download_url: `${baseUrl}/${zipName}`,
       zip_sha256: zipSha256,
