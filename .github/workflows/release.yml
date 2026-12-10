@@ -31,6 +31,8 @@ jobs:
         run: go test -v ./...
       - env:
           REGISTRY_ED25519_PRIVATE_KEY_PEM: ${{ secrets.REGISTRY_ED25519_PRIVATE_KEY_PEM }}
+          REGISTRY_MLDSA65_SEED_B64U: ${{ secrets.REGISTRY_MLDSA65_SEED_B64U }}
+          REGISTRY_KEY_ID: ${{ secrets.REGISTRY_KEY_ID }}
         run: |
           node scripts/package-plugins.mjs --out dist-release --verify --base-url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}"
       - uses: softprops/action-gh-release@v3

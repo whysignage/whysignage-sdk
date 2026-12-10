@@ -190,6 +190,8 @@ try {
       author: manifest.author,
       license: manifest.license,
       categories: manifest.categories || [],
+      changelog: manifest.changelog || '',
+      min_core_version: manifest.min_core_version || '',
       verified_official: true,
       download_url: `${baseUrl}/${zipName}`,
       zip_sha256: zipSha256,
@@ -231,6 +233,20 @@ const envelope = {
 
 const signedPath = path.join(outDir, 'registry.signed.json');
 fs.writeFileSync(signedPath, JSON.stringify(envelope, null, 2));
+
+const pubKeysPath = path.join(outDir, 'registry.pubkeys.json');
+fs.writeFileSync(
+  pubKeysPath,
+  JSON.stringify(
+    {
+      key_id: hybridKp.keyId,
+      ed25519_public_key_b64: rawPub.toString('base64'),
+      publisher_bundle: hybridKp.publicBundle,
+    },
+    null,
+    2
+  )
+);
 
 if (verifyMode) {
   const parsedDoc = JSON.parse(fs.readFileSync(registryJsonPath, 'utf8'));
