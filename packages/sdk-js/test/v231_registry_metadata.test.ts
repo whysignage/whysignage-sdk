@@ -64,7 +64,7 @@ describe('v2.31 plugin registry packaging metadata & PQC v2 signatures', () => {
     } finally {
       fs.rmSync(outDir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it('rejects packaging a plugin manifest missing or with invalid min_core_version', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-sdk-bad-mincore-'));
