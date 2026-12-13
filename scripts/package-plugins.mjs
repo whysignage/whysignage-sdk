@@ -19,6 +19,13 @@ import {
   verifyEnvelopeV2,
 } from './lib/pqc-v2.mjs';
 
+import {
+  DEVELOPMENT_PUBLISHER_ID,
+  validateApprovedPublisher,
+  assertApprovedPublisher,
+  publisherFingerprints,
+} from './lib/publisher-pin.mjs';
+
 const args = process.argv.slice(2);
 let outDir = path.resolve(process.cwd(), 'dist');
 let customPluginsDir = '';
@@ -53,13 +60,15 @@ if (!fs.existsSync(sdkBundlePath)) {
 const manifestSchema = JSON.parse(fs.readFileSync(path.join(repoRoot, 'schemas', 'plugin.schema.json'), 'utf8'));
 const validateManifest = addFormats(new Ajv2020({ allErrors: true })).compile(manifestSchema);
 
+const approvedPublisher = productionKeysRequired
+  ? validateApprovedPublisher(JSON.parse(fs.readFileSync(path.join(repoRoot, 'config', 'registry-publisher.json'), 'utf8')))
+  : undefined;
 let privKey;
 let pubKey;
-const envPriv = process.env.REGISTRY_ED25519_PRIVATE_KEY_PEM?.trim();
-const envMlSeedB64u = process.env.REGISTRY_MLDSA65_SEED_B64U?.trim();
-const envKeyId = process.env.REGISTRY_KEY_ID?.trim();
-if (productionKeysRequired && (!envPriv || !envMlSeedB64u || !envKeyId)) {
-  throw new Error('Release requires the configured Ed25519 key, ML-DSA-65 seed, and registry key ID');
+const envPriv = productionKeysRequired ? process.env.REGISTRY_ED25519_PRIVATE_KEY_PEM?.trim() : undefined;
+const envMlSeedB64u = productionKeysRequired ? process.env.REGISTRY_MLDSA65_SEED_B64U?.trim() : undefined;
+if (productionKeysRequired && (customPluginsDir || !envPriv || !envMlSeedB64u)) {
+  throw new Error('Release requires the built-in catalog and both configured publisher signing secrets');
 }
 if (envPriv) {
   privKey = crypto.createPrivateKey(envPriv);
@@ -77,8 +86,11 @@ const edSeed = extractEd25519SeedFromPrivateKey(privKey, rawPub);
 const mlSeed = envMlSeedB64u
   ? decodeBase64UrlStrict(envMlSeedB64u)
   : new Uint8Array(crypto.randomBytes(32));
-const registryKeyId = envKeyId || 'whysignage_sdk_pub_v2';
+const registryKeyId = approvedPublisher?.key_id ?? DEVELOPMENT_PUBLISHER_ID;
 const hybridKp = keygenHybridFromSeeds(registryKeyId, edSeed, mlSeed);
+const publicFingerprints = approvedPublisher
+  ? assertApprovedPublisher(approvedPublisher, hybridKp.publicBundle)
+  : publisherFingerprints(hybridKp.publicBundle);
 
 function copyDirRecursive(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
@@ -259,7 +271,7 @@ try {
       changelog: manifest.changelog || '',
       min_core_version: manifest.min_core_version,
       urgent: Boolean(manifest.urgent),
-      verified_official: true,
+      verified_official: productionKeysRequired,
       download_url: `${baseUrl}/${zipName}`,
       zip_sha256: zipSha256,
       zip_sha384: zipSha384,
@@ -309,6 +321,8 @@ fs.writeFileSync(
       key_id: hybridKp.keyId,
       ed25519_public_key_b64: rawPub.toString('base64'),
       publisher_bundle: hybridKp.publicBundle,
+      publisher_fingerprints: publicFingerprints,
+      official_release: productionKeysRequired,
     },
     null,
     2
@@ -399,4 +413,4 @@ if (verifyMode) {
   }
 }
 
-console.log(`Packaged ${registryPlugins.length} official plugins -> ${signedPath}`);
+console.log(`Packaged ${registryPlugins.length} ${productionKeysRequired ? 'official-release' : 'development-only'} plugins -> ${signedPath}`);

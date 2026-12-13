@@ -25,6 +25,7 @@ jobs:
           npm run typecheck
           npm run build
           npm test
+      - run: node --test scripts/lib/publisher-pin.test.mjs
       - run: node scripts/package-plugins.mjs --verify
 
   wasm-go:

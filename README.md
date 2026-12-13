@@ -83,7 +83,55 @@ Custom trusted hosts can instead provide the same exact origin using the
 `trustedParentOrigin` SDK initialization option. Do not copy the value from a
 referrer, URL parameter, or an incoming message.
 
-Production registry releases require the existing Ed25519 and ML-DSA-65
-publisher secrets and the configured key ID. The release workflow builds and
-tests without the publisher keys, signs without repository write access, and
-publishes the finished artifact in a separate job.
+### Registry signing continuity and recovery
+
+Official releases require two managed signing secrets:
+`REGISTRY_ED25519_PRIVATE_KEY_PEM` and `REGISTRY_MLDSA65_SEED_B64U`.
+Store only public key material in the independently reviewed
+`config/registry-publisher.json`: the stable `key_id` and canonical unpadded
+Base64url `ed25519_pub_b64u` (32 bytes) and `mldsa65_pub_b64u` (1952 bytes).
+Verify the public bundle fingerprint separately from CI secrets before merging a
+change to this file: SHA-256 of UTF-8 compact JSON array
+`[key_id,ed25519_pub_b64u,mldsa65_pub_b64u]`, in that order. Individual
+fingerprints are SHA-256 of raw public bytes, not of PEM or Base64 text.
+The workflow derives the public keys from the signing secrets and compares both
+public keys and the ID against that tracked pin before any package is written. It never uses temporary
+keys for official releases. Local verification packages use a separate
+development ID and are explicitly marked non-official.
+
+**First trust transition.** Older catalogs can carry different public keys
+under the same legacy publisher ID. That ID alone does not establish
+continuity. Do not copy replacement pins from an unverified download and do not
+assume existing Core installations will migrate automatically. Before enabling
+the new publisher, verify the approved public values through an independent
+operator channel and configure the Core trust store according to the installed
+version. Current Core supports
+`WHYSIGNAGE_OFFICIAL_REGISTRY_PUBKEY_B64` (standard Base64 Ed25519) and
+`WHYSIGNAGE_OFFICIAL_REGISTRY_MLDSA65_PUBKEY_B64U` (unpadded Base64url
+ML-DSA-65). Confirm the rollout on test first; operators that still pin the old
+keys must update those pins before relying on verification of the new catalog.
+Keep old releases immutable. Do not disable signature checks to migrate.
+
+**Public verification.** Take `registry-publisher.json` from your independently
+approved record and run `node scripts/verify-publisher-pin.mjs registry.pubkeys.json registry-publisher.json`
+against the downloaded public bundle. Use `--fingerprints` only to display a bundle's
+fingerprints for comparison; it does not establish trust. This checks the
+public pins, not the signatures on a catalog or package. Continue to verify the
+registry and archive signatures on Core.
+
+**Recovery and rotation.** Keep the same signing pair and ID in separately
+access-controlled encrypted recovery storage. Test restoration off production
+by deriving its public fingerprints and comparing them to the independent
+approval record. Never print private key material, paste it into chat, commit
+it, or include it in build artifacts. If a secret is absent or mismatched,
+stop publication and restore the known pair in the secret store; no changes
+to approved public values are needed for ordinary recovery. If compromise or
+irrecoverable loss requires rotation, approve a new pair and new ID, plan a
+separate Core trust rollout with an operator-confirmed test, and only then
+replace the pins and release. Require a separate review of trusted pin changes and restrict release tags.
+A failed workflow can be rerun on its existing tag; the release workflow does
+not publish from branch refs or overwrite an already published release.
+
+The release workflow builds and tests without the publisher keys, signs
+without repository write access, and publishes the finished artifact in a
+separate job.
