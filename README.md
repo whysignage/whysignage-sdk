@@ -69,3 +69,21 @@ cd wasm/go && go test -v ./...
 - **Licensing:** **MIT License** ([`LICENSE`](./LICENSE) & [`COMMERCIAL-LICENSE.md`](./COMMERCIAL-LICENSE.md)). Third-party dev tools listed in [`THIRD_PARTY_LICENSES.md`](./THIRD_PARTY_LICENSES.md).
 - **Trademark:** WhySignage name, WhySignage logo, and `/brand/` assets are excluded from MIT — see [`TRADEMARK.md`](./TRADEMARK.md).
 - **Contributing & Security:** [`CONTRIBUTING.md`](./CONTRIBUTING.md) | [`SECURITY.md`](./SECURITY.md)
+
+
+### Trusted browser embeds
+
+Native bridge callbacks are unchanged. Browser SDK messages must come from the
+actual parent window and a trusted exact origin. A regular HTTP(S) page trusts
+its own origin by default (HTTP only for localhost or a loopback address).
+For a dedicated cross-origin Web Player, configure the public HTTPS player
+origin in Core with `WHYSIGNAGE_TRUSTED_PLAYER_ORIGIN` (scheme, host, optional
+port, no slash or path). Core passes this as the trusted startup global.
+Custom trusted hosts can instead provide the same exact origin using the
+`trustedParentOrigin` SDK initialization option. Do not copy the value from a
+referrer, URL parameter, or an incoming message.
+
+Production registry releases require the existing Ed25519 and ML-DSA-65
+publisher secrets and the configured key ID. The release workflow builds and
+tests without the publisher keys, signs without repository write access, and
+publishes the finished artifact in a separate job.

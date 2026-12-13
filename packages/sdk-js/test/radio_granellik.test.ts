@@ -21,7 +21,9 @@ describe('In-Store Radio SDK bridge, schemas, and radio-granellik plugin', () =>
   it('delivers inbound audio.track_changed via __wsBridgeEmit and postMessage', async () => {
     const listeners = new Set<(event: MessageEvent) => void>();
     const posted: string[] = [];
+    const parent = {};
     const win: Record<string, unknown> = {
+      parent, location: { origin: 'https://player.example.test' },
       addEventListener: (type: string, cb: (event: MessageEvent) => void) => {
         if (type === 'message') listeners.add(cb);
       },
@@ -62,6 +64,7 @@ describe('In-Store Radio SDK bridge, schemas, and radio-granellik plugin', () =>
       );
       for (const cb of listeners) {
         cb({
+          source: parent, origin: 'https://player.example.test',
           data: {
             type: 'event',
             action: 'audio.track_changed',

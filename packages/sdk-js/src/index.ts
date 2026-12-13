@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { DefaultBridgeTransport, encodeDeeplink } from './bridge';
+import { DefaultBridgeTransport, encodeDeeplink, isTrustedParentMessage, resolveTrustedParentOrigin } from './bridge';
 import {
   AnonymousAudiencePayload,
   AudioTrackChangedPayload,
@@ -65,10 +65,12 @@ export class WhySignageClient {
   private readonly listeners = new Map<string, Set<EventHandler>>();
   private readonly localKv = new Map<string, string>();
   private messageBridgeBound = false;
+  private trustedParentOrigin?: string;
 
   constructor(options: WhySignageInitOptions = {}) {
     this.context.config = this.readInitialConfig();
-    this.transport = options.transport ?? new DefaultBridgeTransport(options.timeoutMs);
+    this.trustedParentOrigin = resolveTrustedParentOrigin(options.trustedParentOrigin);
+    this.transport = options.transport ?? new DefaultBridgeTransport(options.timeoutMs, options.trustedParentOrigin);
     this.bindTransportEvents();
     this.bindWindowMessageBridge();
     this.init(options);
@@ -128,16 +130,17 @@ export class WhySignageClient {
     }
     this.messageBridgeBound = true;
     window.addEventListener('message', (ev: MessageEvent) => {
+      if (!isTrustedParentMessage(ev, this.trustedParentOrigin)) return;
       const data = ev?.data as { type?: unknown; config?: unknown; payload?: unknown } | null;
       if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
-      if (data.type === 'whysignage:plugin_config' && data.config && typeof data.config === 'object') {
+      if (data.type === 'whysignage:plugin_config' && data.config && typeof data.config === 'object' && !Array.isArray(data.config)) {
         const next = this.setConfig(data.config as Record<string, unknown>);
         this.emitLocalEvent('config', next);
         return;
       }
       if (data.type === 'whysignage:barcode_scanned' || data.type === 'whysignage:scan_result') {
         const payload =
-          data.payload && typeof data.payload === 'object'
+          data.payload && typeof data.payload === 'object' && !Array.isArray(data.payload)
             ? (data.payload as Record<string, unknown>)
             : {};
         this.emitLocalEvent(data.type.slice('whysignage:'.length), payload);
@@ -145,7 +148,7 @@ export class WhySignageClient {
       }
       if (data.type === 'whysignage:eco_power_state' || data.type === 'whysignage:playlist_switch') {
         const payload =
-          data.payload && typeof data.payload === 'object'
+          data.payload && typeof data.payload === 'object' && !Array.isArray(data.payload)
             ? (data.payload as Record<string, unknown>)
             : {};
         this.emitLocalEvent(data.type.slice('whysignage:'.length), payload);
@@ -167,6 +170,12 @@ export class WhySignageClient {
     if (options.transport) {
       this.transport = options.transport;
       this.bindTransportEvents();
+    }
+    if (options.trustedParentOrigin !== undefined) {
+      this.trustedParentOrigin = resolveTrustedParentOrigin(options.trustedParentOrigin);
+      if (this.transport instanceof DefaultBridgeTransport) {
+        this.transport.setTrustedParentOrigin(options.trustedParentOrigin);
+      }
     }
     const allowed = options.permissions ?? options.context?.allowedPermissions ?? this.context.allowedPermissions;
     const mergedConfig = {

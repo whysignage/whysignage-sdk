@@ -36,8 +36,10 @@ describe('v2.43 SDK getConfig & Block-2 Widget Audit Fixes', () => {
 
   it('forwards whysignage:plugin_config and whysignage:barcode_scanned postMessages to listeners', () => {
     const listeners: Record<string, Array<(ev: unknown) => void>> = {};
+    const parent = {};
     const fakeWin = {
-      location: { search: '' },
+      parent,
+      location: { search: '', origin: 'https://widgets.example.test' },
       addEventListener: (ev: string, fn: (e: unknown) => void) => {
         listeners[ev] = listeners[ev] || [];
         listeners[ev].push(fn);
@@ -47,15 +49,15 @@ describe('v2.43 SDK getConfig & Block-2 Widget Audit Fixes', () => {
     const origWindow = (globalThis as { window?: unknown }).window;
     (globalThis as { window?: unknown }).window = fakeWin;
     try {
-      const client = new WhySignageClient();
+      const client = new WhySignageClient({ trustedParentOrigin: 'https://player.example.test' });
       const onCfg = vi.fn();
       const onScan = vi.fn();
       client.on('config', onCfg);
       client.events.on('barcode_scanned', onScan);
 
       for (const fn of listeners.message || []) {
-        fn({ data: { type: 'whysignage:plugin_config', config: { board_slug: 'duomo' } } });
-        fn({ data: { type: 'whysignage:barcode_scanned', payload: { barcode: '8001120001234' } } });
+        fn({ source: parent, origin: 'https://player.example.test', data: { type: 'whysignage:plugin_config', config: { board_slug: 'duomo' } } });
+        fn({ source: parent, origin: 'https://player.example.test', data: { type: 'whysignage:barcode_scanned', payload: { barcode: '8001120001234' } } });
       }
       expect(client.getConfig().board_slug).toBe('duomo');
       expect(onCfg).toHaveBeenCalledWith({ board_slug: 'duomo' });

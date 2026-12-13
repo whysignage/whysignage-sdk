@@ -76,6 +76,8 @@ export interface WhySignageInitOptions {
   config?: Record<string, unknown>;
   transport?: BridgeTransport;
   timeoutMs?: number;
+  /** Exact trusted embedding origin, configured by the administrator. */
+  trustedParentOrigin?: string;
 }
 
 export interface HttpFetchOptions {
