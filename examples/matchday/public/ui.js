@@ -3,7 +3,7 @@ const $=q=>document.querySelector(q);
 const el=(tag,c,txt)=>{const a=document.createElement(tag);if(c)a.className=c;if(txt)a.textContent=txt;return a;};
 const isOperator=document.body.classList.contains('operator');
 const board=$('.board'), health=$('#health');
-const labels={basket:{normal:'QUARTO',periods:4,values:[1,2,3]},futsal:{normal:'TEMPO',periods:2,values:[1]}};
+const labels={basket:{normal:'QUARTO',periods:4,values:[1,2,3]},futsal:{normal:'TEMPO',periods:2,values:[1]},football:{normal:'TEMPO',periods:2,values:[1]},handball:{normal:'TEMPO',periods:2,values:[1]}};
 const fields=['layout','homeName','awayName','event','bg','fg','accent','homeColor','awayColor','sponsor','sponsorMode'];
 const logoKeys=['homeLogo','awayLogo','sponsorLogo'];
 const racketSport=s=>s==='tennis'||s==='padel';
@@ -54,48 +54,80 @@ function render(){
   for(const [css,key] of [['--bg','bg'],['--fg','fg'],['--accent','accent'],['--home','homeColor'],['--away','awayColor']])
     if(board.style.getPropertyValue(css)!==t[key])board.style.setProperty(css,t[key]);
   const pending=(k)=>isOperator&&k in previewLogos ? previewLogos[k]?.url||'' : displayURL(s.theme[k]);
-  const r=s.racket;
+  const r=s.racket,vb=s.volley,k=s.shootout,kActive=k&&!k.winner;
+  const isFootball=s.sport==='football',isHandball=s.sport==='handball';
+  const timed=!r&&!vb&&!k;
   setText(eventLabel,t.event);
-  clock.hidden=!!r;history.hidden=!r;shot.hidden=s.sport!=='basket';
-  board.classList.toggle('racket',!!r);
+  clock.hidden=!timed;history.hidden=!(r||vb||k);shot.hidden=s.sport!=='basket';
+  board.classList.toggle('racket',!!(r||vb||k));
   if(r){
     const sport=s.sport==='tennis'?'Tennis':'Padel';
     const mode=r.phase==='final'?'FINALE':r.call||(r.tie?`TIE-BREAK A ${r.tie}`:`SET ${r.history.length+1}`);
     setText(period,sport+' · '+mode+(r.phase==='break'?' · Pausa':''));
     setText(history,r.history.map(h=>h.matchTie?`[${h.tie.home}–${h.tie.away}]`:`${h.games.home}–${h.games.away}${h.tie?` (${h.tie.home}–${h.tie.away})`:''}`).join('  ·  '));
+  } else if(vb){
+    setText(period,'Pallavolo · '+(vb.winner?'FINALE':`SET ${vb.history.length+1} · A ${vb.target}`)+(vb.phase==='break'?' · Pausa':''));
+    setText(history,vb.history.map(h=>h.home+'–'+h.away).join('  ·  '));
+  } else if(k){
+    setText(period,'Rigori · '+(k.winner?'FINALE':`Tiro: ${t[k.next+'Name']}`));
+    const marks=arr=>arr.map(x=>x?'✓':'×').join(' ');
+    setText(history,marks(k.home)+'  |  '+marks(k.away));
   } else {
-    setText(clock,clockText(ms));
+    setText(clock,clockText(isFootball?Math.floor((s.footballMs+(s.running?Math.min(elapsed,s.clockMs):0))/1000)*1000:ms));
     const spec=labels[s.sport];
     const phase=s.phase==='final'?' · FINALE':s.phase==='break'||(s.running&&ms<=0)?' · INTERVALLO':s.phase==='paused'?' · PAUSA':'';
-    setText(period,(s.period>spec.periods?'SUPPL. '+(s.period-spec.periods):spec.normal+' '+s.period)+phase);
+    setText(period,(s.period>spec.periods?'SUPPL. '+(s.period-spec.periods):spec.normal+' '+s.period)+phase+(isFootball&&s.added?' · +'+s.added+'′':''));
     setText(shot,'TIRO '+Math.max(0,Math.ceil((s.shotMs-(s.shotRunning?Math.min(elapsed,s.clockMs):0))/1000))+'″');
   }
   for(const side of ['home','away']){
     const b=teams[side], v=s[side];
     setText(b.name,t[side+'Name']);image(b.logo,pending(side+'Logo'));
-    setText(b.score,r?(r.phase==='final'?r.sets[side]:r.points[side]):v.score);
-    setText(b.stat,r?(r.phase==='final'?(r.winner===side?'Vincitore':'Set vinti'):('Game '+r.games[side]+'  ·  Set '+r.sets[side])):('Falli '+v.fouls+'  ·  Timeout '+v.timeouts));
+    if(r){
+      setText(b.score,r.phase==='final'?r.sets[side]:r.points[side]);
+      setText(b.stat,r.phase==='final'?(r.winner===side?'Vincitore':'Set vinti'):`Game ${r.games[side]}  ·  Set ${r.sets[side]}`);
+    }else if(vb){
+      setText(b.score,vb.winner?vb.sets[side]:vb.points[side]);
+      setText(b.stat,vb.winner?(vb.winner===side?'Vincitore':'Set vinti'):`Set ${vb.sets[side]} · Timeout ${vb.timeouts[side]}`);
+    }else if(k){
+      setText(b.score,k[side].filter(Boolean).length);
+      setText(b.stat,`Gol in partita: ${v.score}`+(k.winner===side?' · Vincitore':''));
+    }else {
+      setText(b.score,v.score);
+      const penalty=isHandball?s.suspensions[side].map(n=>n-(s.running?Math.min(elapsed,s.clockMs):0)).filter(n=>n>0).slice(0,3).map(clockText).join(' · '):'';
+      setText(b.stat,isFootball?`Gialli ${v.yellow} · Rossi ${v.red}`:isHandball?(`Timeout ${v.timeouts}`+(penalty?' · 2′ '+penalty:'')):`Falli ${v.fouls}  ·  Timeout ${v.timeouts}`);
+    }
   }
-  const ad=t.sponsorMode==='always'||(t.sponsorMode==='breaks'&&(s.phase!=='live'||(!r&&ms<=0)));
+  const ad=t.sponsorMode==='always'||(t.sponsorMode==='breaks'&&(!kActive&&(s.phase!=='live'||(timed&&ms<=0))));
   const adLogo=ad?pending('sponsorLogo'):'';
   sponsor.classList.toggle('active',!!(ad&&(t.sponsor||adLogo)));
   setText(sponsorText,ad?t.sponsor:'');image(sponsorImg,adLogo);
   if(isOperator){
     for(const side of ['home','away'])setText($('#title-'+side),s.theme[side+'Name']);
-    setText($('[data-action="toggle"]'),r?(s.phase==='live'?'Ⅱ Intervallo':'▶ In gioco'):(s.running&&ms>0?'Ⅱ Pausa':'▶ Avvia'));
-    $('#timed-setup').hidden=!!r;
+    const toggle=$('[data-action="toggle"]');
+    toggle.hidden=!!k;
+    setText(toggle,r||vb?(s.phase==='live'?'Ⅱ Intervallo':'▶ In gioco'):(s.running&&ms>0?'Ⅱ Pausa':'▶ Avvia'));
+    $('#timed-setup').hidden=!!(r||vb||k);
+    setText($('#seconds-label'),isFootball?'Secondi trascorsi nel tempo':'Tempo residuo (secondi)');
+    $('#seconds').max=isFootball?5400:3600;
+    document.querySelectorAll('.football-only').forEach(e=>e.hidden=!isFootball);
     const active=!!connected&&!!token&&!busy;
     document.querySelectorAll('[data-action]').forEach(b=>{
-      const a=b.dataset.action, live=r?s.phase==='live':s.running&&ms>0;
+      const a=b.dataset.action, live=r||vb?s.phase==='live':s.running&&ms>0;
+      const shotOnly=a==='kick';
       b.disabled=!active||(a==='undo'&&!s.canUndo)||(live&&['next','edit-clock','final','new'].includes(a))||
-        (s.phase==='final'&&!((r?['new','undo']:['new']).includes(a)))||(a==='next'&&s.phase!=='break'&&ms>0);
+        (s.phase==='final'&&!((r||vb||k?['new','undo']:['new']).includes(a)))||
+        (a==='next'&&s.phase!=='break'&&ms>0)||(a==='period-end'&&!['live','paused'].includes(s.phase))||
+        (a==='shootout'&&(s.phase!=='break'||s.period<2||s.home.score!==s.away.score))||
+        (shotOnly&&(!kActive||k.next!==b.dataset.side))||(!!k&&!['kick','undo','new'].includes(a))||
+        (a==='new'&&!!kActive)||(vb&&a==='timeouts'&&vb.timeouts[b.dataset.side]>=2);
     });
     $('#theme button[type=submit]').disabled=!active||!dirty;
   }
 }
 function setupControls(s){
-  if(setupSport===s.sport)return;
-  setupSport=s.sport;
+  const mode=s.sport+(s.shootout?':shootout':'');
+  if(setupSport===mode)return;
+  setupSport=mode;
   const grid=$('#controls');grid.replaceChildren();
   const button=(action,name,side,value,klass)=>{
     const b=el('button',klass,name);b.type='button';b.dataset.action=action;
@@ -104,14 +136,25 @@ function setupControls(s){
   function group(side){
     const box=el('section','ops'),h=el('h3');h.id='title-'+side;
     const points=el('div','actions points'),meta=el('div','actions meta');
-    if(s.racket){
-      const b=button('point','+ Punto',side);b.setAttribute('aria-label','Punto '+(side==='home'?'casa':'ospiti'));points.append(b);
+    if(s.shootout){
+      const a=button('kick','Segnato',side,1),b=button('kick','Sbagliato',side,2);
+      a.setAttribute('aria-label','Rigore segnato '+(side==='home'?'casa':'ospiti'));
+      b.setAttribute('aria-label','Rigore sbagliato '+(side==='home'?'casa':'ospiti'));points.append(a,b);
       box.append(h,points);return box;
+    }
+    if(s.racket||s.volley){
+      const b=button('point','+ Punto',side);b.setAttribute('aria-label','Punto '+(side==='home'?'casa':'ospiti'));points.append(b);
+      if(s.volley){meta.append(button('timeouts','Timeout',side,1));box.append(h,points,meta);}
+      else box.append(h,points);
+      return box;
     }
     for(const v of labels[s.sport].values){
       const b=button('score','+'+v,side,v);b.setAttribute('aria-label','+'+v+' '+(side==='home'?'casa':'ospiti'));points.append(b);
     }
-    meta.append(button('fouls','Fallo',side,1),button('timeouts','Timeout',side,1));box.append(h,points,meta);return box;
+    if(s.sport==='football')meta.append(button('yellow','Giallo',side,1),button('red','Rosso',side,1));
+    else if(s.sport==='handball')meta.append(button('suspension','2 minuti',side,1),button('timeouts','Timeout',side,1));
+    else meta.append(button('fouls','Fallo',side,1),button('timeouts','Timeout',side,1));
+    box.append(h,points,meta);return box;
   }
   const timer=el('div','timer');
   timer.append(button('toggle','Avvia',null,null,'solid'),button('undo','↶ Annulla'));
@@ -126,7 +169,7 @@ function accept(next){
   if(isOperator){
     setupControls(state);
     if(!dirty)themeToForm(state.theme);
-    if(!graphicsReady){$('#sport').value=state.sport;syncSetup();if(state.racket){$('#best').value=state.racket.bestOf;$('#deuce').value=state.racket.deuce;$('#deciding').value=state.racket.deciding;}else $('#minutes').value=state.minutes;graphicsReady=true;}
+    if(!graphicsReady){$('#sport').value=state.sport;syncSetup();if(state.racket){$('#best').value=state.racket.bestOf;$('#deuce').value=state.racket.deuce;$('#deciding').value=state.racket.deciding;}else if(state.volley)$('#best').value=state.volley.bestOf;else $('#minutes').value=state.minutes;graphicsReady=true;}
   }
   render();
 }
@@ -151,14 +194,15 @@ async function operation(task){
   finally{busy=false;render();}
 }
 function syncSetup(){
-  const sport=$('#sport').value,racket=racketSport(sport);
-  $('#minutes-label').hidden=racket;
-  for(const id of ['best','deuce','deciding'])$('#'+id+'-label').hidden=!racket;
-  if(racket){
+  const sport=$('#sport').value,racket=racketSport(sport),vb=sport==='volleyball';
+  $('#minutes-label').hidden=racket||vb;
+  $('#best-label').hidden=!racket&&!vb;
+  for(const id of ['deuce','deciding'])$('#'+id+'-label').hidden=!racket;
+  if(racket||vb){
     $('#best option[value="5"]').hidden=sport==='padel';
     $('#deuce option[value="star"]').hidden=sport!=='padel';
-    $('#best').value='3';$('#deuce').value=sport==='padel'?'star':'advantage';$('#deciding').value='regular';
-  } else $('#minutes').value=sport==='basket'?10:20;
+    $('#best').value=vb?'5':'3';$('#deuce').value=sport==='padel'?'star':'advantage';$('#deciding').value='regular';
+  } else $('#minutes').value={basket:10,futsal:20,football:45,handball:30}[sport];
 }
 if(isOperator){
   document.addEventListener('submit',e=>e.preventDefault());
@@ -171,6 +215,12 @@ if(isOperator){
     const {action,side,value}=b.dataset;const payload={type:action};
     if(side)payload.side=side;if(value)payload.value=Number(value);
     if(action==='shot')payload.seconds=Number(value);
+    if(action==='kick')payload.scored=value==='1';
+    if(action==='added')payload.minutes=Number($('#added').value);
+    if(action==='shootout'){
+      if(!window.confirm('Iniziare la serie dei rigori?'))return;
+      payload.side=$('#first-kick').value;
+    }
     if(action==='edit-clock'){
       if(!$('#seconds').value){announce('Indica quanti secondi restano.');return;}
       payload.seconds=Number($('#seconds').value);
@@ -184,6 +234,7 @@ if(isOperator){
       if(action==='new'){
         payload.sport=$('#sport').value;
         if(racketSport(payload.sport)){payload.bestOf=Number($('#best').value);payload.deuce=$('#deuce').value;payload.deciding=$('#deciding').value;}
+        else if(payload.sport==='volleyball')payload.bestOf=Number($('#best').value);
         else payload.minutes=Number($('#minutes').value);
       }
     }

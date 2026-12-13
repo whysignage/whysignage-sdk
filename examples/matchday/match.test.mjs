@@ -157,3 +157,64 @@ test('tennis deciding set can use 10 at 6–6; best-of-five ends at three sets',
   assert.equal(s.racket.sets.home,3);assert.equal(s.racket.winner,'home');
   assert.equal(visual(s,0).racket.tie,0);
 });
+test('football counts upward, preserves announced injury time, and carries cards to the second half',()=>{
+  let s=go(fresh(),'new',{sport:'football',minutes:45});
+  s=go(s,'edit-clock',{seconds:2700});
+  s=go(s,'toggle');
+  s=go(s,'added',{minutes:4},121000);
+  s=go(s,'yellow',{side:'home',value:1},121000);
+  assert.equal(visual(s,121000).footballMs,2820000);
+  assert.equal(s.added,4);assert.equal(s.home.yellow,1);
+  assert.equal(visual(s,121000).phase,'live');
+  s=go(s,'period-end',{},121000);assert.equal(visual(s,180000).footballMs,2820000);
+  s=go(s,'next',{},121000);
+  assert.equal(visual(s,180000).footballMs,0);
+  assert.equal(s.added,0);assert.equal(s.home.yellow,1);assert.equal(s.period,2);
+});
+const atFootballBreak=(s=go(fresh(),'new',{sport:'football',minutes:45}))=>({...s,period:2,phase:'break'});
+test('football shoot-out stops early when uncatchable and undo restores the last turn',()=>{
+  let s=go(atFootballBreak(),'shootout',{side:'home'});
+  assert.throws(()=>go(s,'kick',{side:'away',scored:false}),/fuori turno/);
+  for(let i=0;i<3;i++){
+    s=go(s,'kick',{side:'home',scored:true});
+    s=go(s,'kick',{side:'away',scored:false});
+  }
+  assert.equal(s.shootout.winner,'home');assert.equal(s.phase,'final');
+  s=go(s,'undo');assert.equal(s.phase,'shootout');assert.equal(s.shootout.next,'away');
+});
+test('football sudden death waits for the response, even if the first kick scores',()=>{
+  let s=go(atFootballBreak(),'shootout',{side:'away'});
+  for(let i=0;i<5;i++){
+    s=go(s,'kick',{side:'away',scored:true});
+    s=go(s,'kick',{side:'home',scored:true});
+  }
+  s=go(s,'kick',{side:'away',scored:true});assert.equal(s.shootout.winner,null);
+  s=go(s,'kick',{side:'home',scored:false});assert.equal(s.shootout.winner,'away');
+});
+test('handball suspension pauses with the match and survives the half-time break',()=>{
+  let s=go(fresh(),'new',{sport:'handball',minutes:30});
+  s=go(s,'edit-clock',{seconds:45});
+  s=go(s,'toggle');
+  s=go(s,'suspension',{side:'away'},11000);
+  assert.deepEqual(visual(s,21000).suspensions.away,[110000]);
+  s=go(s,'toggle',{},21000);
+  assert.deepEqual(visual(s,35100).suspensions.away,[110000]);
+  s=go(s,'toggle',{},35100);
+  assert.equal(visual(s,60100).phase,'break');
+  s=go(s,'next',{},60100);
+  assert.deepEqual(visual(s,96000).suspensions.away,[85000]);
+});
+test('volleyball: points, two timeouts per set, 25 then 15 to win by two',()=>{
+  let s=go(fresh(),'new',{sport:'volleyball',bestOf:5});
+  s=go(go(s,'timeouts',{side:'home'}),'timeouts',{side:'home'});
+  assert.throws(()=>go(s,'timeouts',{side:'home'}),/esauriti/);
+  s=sweep(s, 'home',25);
+  assert.equal(s.volley.sets.home,1);assert.equal(s.volley.timeouts.home,0);
+  s=sweep(sweep(sweep(s,'away',25),'home',25),'away',25);
+  assert.equal(visual(s,0).volley.target,15);
+  for(let i=0;i<14;i++)s=points(s,['home','away']);
+  s=point(s,'away');assert.equal(s.volley.winner,null);
+  s=point(s,'away');assert.equal(s.volley.winner,'away');
+  assert.deepEqual(s.volley.history[4],{home:14,away:16});
+  s=go(s,'undo');assert.equal(s.volley.winner,null);
+});
