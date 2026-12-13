@@ -44,6 +44,8 @@ describe('v2.31 plugin registry packaging metadata & PQC v2 signatures', () => {
       ) as {
         key_id: string;
         ed25519_public_key_b64: string;
+        official_release: boolean;
+        publisher_fingerprints: { ed25519_sha256: string; mldsa65_sha256: string };
         publisher_bundle: { key_id: string; ed25519_pub_b64u: string; mldsa65_pub_b64u: string };
       };
 
@@ -53,12 +55,16 @@ describe('v2.31 plugin registry packaging metadata & PQC v2 signatures', () => {
         expect(typeof entry.changelog).toBe('string');
         expect(entry.min_core_version).toMatch(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
         expect(typeof entry.urgent).toBe('boolean');
-        expect(entry.verified_official).toBe(true);
+        expect(entry.verified_official).toBe(false);
         expect(entry.zip_sha256).toMatch(/^[0-9a-f]{64}$/);
         expect(entry.envelope_v2).toBeTruthy();
       }
       expect(signedEnvelope.signature_b64.length).toBeGreaterThan(20);
       expect(signedEnvelope.envelope_v2).toBeTruthy();
+      expect(pubKeys.official_release).toBe(false);
+      expect(pubKeys.key_id).toBe('whysignage-sdk-local-development');
+      expect(pubKeys.publisher_fingerprints.ed25519_sha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(pubKeys.publisher_fingerprints.mldsa65_sha256).toMatch(/^[a-f0-9]{64}$/);
       expect(pubKeys.ed25519_public_key_b64).toBe(signedEnvelope.publisher_public_key_b64);
       expect(pubKeys.publisher_bundle.mldsa65_pub_b64u.length).toBeGreaterThan(50);
     } finally {
