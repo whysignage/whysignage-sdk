@@ -56,6 +56,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const buildingEl = document.getElementById('buildingId');
       const localeEl = document.getElementById('defaultLocale');
       const pwaEl = document.getElementById('pwaUrl');
@@ -71,21 +73,23 @@
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['wayfinder.open', 'locale.set', 'events.emit', 'storage.kv'] });
-        buildingEl.value = (await sdk?.storage.get('wayfinder.building_id')) || 'bldg-hq';
-        localeEl.value = (await sdk?.storage.get('wayfinder.default_locale')) || 'it';
-        pwaEl.value = (await sdk?.storage.get('wayfinder.pwa_base_url')) || '';
-        pmrEl.checked = (await sdk?.storage.get('wayfinder.pmr_default')) === 'true';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        buildingEl.value = 'bldg-hq';
+        localeEl.value = 'it';
+        pwaEl.value = '';
+        pmrEl.checked = false;
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -97,13 +101,9 @@
           pmr_default: pmrEl.checked,
           pwa_base_url: pwaEl.value.trim()
         };
-        await sdk?.storage.set('wayfinder.building_id', config.building_id);
-        await sdk?.storage.set('wayfinder.default_locale', config.default_locale);
-        await sdk?.storage.set('wayfinder.pwa_base_url', config.pwa_base_url);
-        await sdk?.storage.set('wayfinder.pmr_default', String(config.pmr_default));
-        await sdk?.events.emit('wayfinder.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione salvata.';
       });

@@ -62,6 +62,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const slugEl = document.getElementById('slugInput');
       const serverEl = document.getElementById('serverInput');
       const layoutEl = document.getElementById('layoutInput');
@@ -69,8 +71,10 @@
       const msgEl = document.getElementById('msg');
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (ev.data?.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+
           const c = ev.data.config || {};
           if (c.config_slug) slugEl.value = c.config_slug;
           if (c.server_url) serverEl.value = c.server_url;
@@ -81,12 +85,12 @@
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
-        slugEl.value = (await sdk?.storage.get('weather.config_slug')) || 'milan-lobby';
-        serverEl.value = (await sdk?.storage.get('weather.server_url')) || '';
-        layoutEl.value = (await sdk?.storage.get('weather.layout')) || 'fullscreen';
-        localeEl.value = (await sdk?.storage.get('weather.locale')) || 'it';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        slugEl.value = 'milan-lobby';
+        serverEl.value = '';
+        layoutEl.value = 'fullscreen';
+        localeEl.value = 'it';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -98,13 +102,9 @@
           layout: layoutEl.value || 'fullscreen',
           locale: localeEl.value || 'it'
         };
-        await sdk?.storage.set('weather.config_slug', config.config_slug);
-        await sdk?.storage.set('weather.server_url', config.server_url);
-        await sdk?.storage.set('weather.layout', config.layout);
-        await sdk?.storage.set('weather.locale', config.locale);
-        await sdk?.events.emit('weather.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione Weather Pro salvata.';
       });

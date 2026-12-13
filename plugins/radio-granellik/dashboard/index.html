@@ -99,6 +99,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const streamUrlEl = document.getElementById('streamUrl');
       const configEndpointEl = document.getElementById('configEndpoint');
       const channelIdEl = document.getElementById('channelId');
@@ -113,30 +115,31 @@
         if (typeof cfg.stream_url === 'string' && cfg.stream_url) streamUrlEl.value = cfg.stream_url;
         if (typeof cfg.config_endpoint === 'string' && cfg.config_endpoint) configEndpointEl.value = cfg.config_endpoint;
         if (typeof cfg.channel_id === 'string' && cfg.channel_id) channelIdEl.value = cfg.channel_id;
-        if (typeof cfg.api_token === 'string') apiTokenEl.value = cfg.api_token;
         if (typeof cfg.smart_feed_url === 'string') smartFeedUrlEl.value = cfg.smart_feed_url;
         if (typeof cfg.qr_url === 'string') qrUrlEl.value = cfg.qr_url;
         if (typeof cfg.qr_label === 'string') qrLabelEl.value = cfg.qr_label;
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['zone.audio', 'events.emit', 'storage.kv', 'network.http'] });
-        streamUrlEl.value = (await sdk?.storage.get('radio-granellik.stream_url')) || 'https://stream.radiogranellik.it/live';
-        configEndpointEl.value = (await sdk?.storage.get('radio-granellik.config_endpoint')) || 'https://radiogranellik.it/api/whysignage-channels.json';
-        channelIdEl.value = (await sdk?.storage.get('radio-granellik.channel_id')) || 'main-free';
-        smartFeedUrlEl.value = (await sdk?.storage.get('radio-granellik.smart_feed_url')) || '';
-        qrUrlEl.value = (await sdk?.storage.get('radio-granellik.qr_url')) || '';
-        qrLabelEl.value = (await sdk?.storage.get('radio-granellik.qr_label')) || '';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        streamUrlEl.value = 'https://stream.radiogranellik.it/live';
+        configEndpointEl.value = 'https://radiogranellik.it/api/whysignage-channels.json';
+        channelIdEl.value = 'main-free';
+        smartFeedUrlEl.value = '';
+        qrUrlEl.value = '';
+        qrLabelEl.value = '';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -146,20 +149,14 @@
           stream_url: streamUrlEl.value.trim(),
           config_endpoint: configEndpointEl.value.trim(),
           channel_id: channelIdEl.value.trim() || 'main-free',
-          api_token: apiTokenEl.value.trim(),
+          ...(apiTokenEl.value.trim() ? { api_token: apiTokenEl.value.trim() } : {}),
           smart_feed_url: smartFeedUrlEl.value.trim(),
           qr_url: qrUrlEl.value.trim(),
           qr_label: qrLabelEl.value.trim(),
         };
-        await sdk?.storage.set('radio-granellik.stream_url', config.stream_url);
-        await sdk?.storage.set('radio-granellik.config_endpoint', config.config_endpoint);
-        await sdk?.storage.set('radio-granellik.channel_id', config.channel_id);
-        await sdk?.storage.set('radio-granellik.smart_feed_url', config.smart_feed_url);
-        await sdk?.storage.set('radio-granellik.qr_url', config.qr_url);
-        await sdk?.storage.set('radio-granellik.qr_label', config.qr_label);
-        await sdk?.events.emit('radio-granellik.config.saved', { channel_id: config.channel_id });
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione salvata';
       });

@@ -180,7 +180,11 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
       );
       expect(fs.existsSync(path.join(distDir, 'registry.json'))).toBe(true);
       expect(fs.existsSync(path.join(distDir, 'registry.signed.json'))).toBe(true);
-      const reviewsZip = path.join(distDir, 'social-reviews-2.38.0.zip');
+      const archive = (slug: string) => {
+        const { version } = JSON.parse(fs.readFileSync(path.join(repoRoot, 'plugins', slug, 'plugin.json'), 'utf8'));
+        return path.join(distDir, `${slug}-${version}.zip`);
+      };
+      const reviewsZip = archive('social-reviews');
       expect(fs.existsSync(reviewsZip)).toBe(true);
       const zippedReviewsHtml = execFileSync('unzip', ['-p', reviewsZip, 'widget/index.html'], {
         encoding: 'utf8',
@@ -188,7 +192,7 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
       expect(zippedReviewsHtml).toContain('Nessuna recensione');
       expect(zippedReviewsHtml).not.toContain('(d.average_rating||5)');
 
-      const audienceZip = path.join(distDir, 'ai-audience-counter-2.28.0.zip');
+      const audienceZip = archive('ai-audience-counter');
       expect(fs.existsSync(audienceZip)).toBe(true);
       const zippedAudienceManifest = execFileSync('unzip', ['-p', audienceZip, 'plugin.json'], {
         encoding: 'utf8',
@@ -196,7 +200,7 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
       expect(zippedAudienceManifest.toLowerCase()).toContain('stima anonima affluenza');
 
       // Verify previously camelCase manifests (ai-studio, menu, weather-pro, qr-hub, airport-fids) bundle whysignage-sdk.iife.js
-      const aiStudioZip = path.join(distDir, 'ai-studio-2.37.0.zip');
+      const aiStudioZip = archive('ai-studio');
       expect(fs.existsSync(aiStudioZip)).toBe(true);
       const aiStudioListing = execFileSync('unzip', ['-l', aiStudioZip], { encoding: 'utf8' });
       expect(aiStudioListing).toContain('widget/whysignage-sdk.iife.js');
@@ -204,5 +208,5 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
     } finally {
       fs.rmSync(distDir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });

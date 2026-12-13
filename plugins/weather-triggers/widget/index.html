@@ -19,7 +19,12 @@
       
       function sync(cfg){
         var el=document.getElementById('out');
-        el.innerHTML='<div><h3>Weather Trigger</h3><p>Rule: '+(cfg&&cfg.preset_condition||'hot_28c')+' · Hold '+(cfg&&cfg.hysteresis_hold_min||30)+'m</p></div>';
+        const title = document.createElement('h3');
+        title.textContent = 'Weather Trigger';
+        const detail = document.createElement('p');
+        detail.textContent = 'Rule: ' + String(cfg?.preset_condition || 'hot_28c') +
+          ' · Hold ' + String(cfg?.hysteresis_hold_min || 30) + 'm';
+        el.replaceChildren(title, detail);
       }
       function boot() {
         sdk?.init({ permissions: ["events.emit", "storage.kv", "playlist.switch"] });

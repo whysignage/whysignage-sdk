@@ -35,6 +35,8 @@
       const SCHEMA = [{"key": "target_url", "type": "url", "tier_ui": "easy", "label": "Dashboard URL", "required": true, "feature_key": "auth-dashboard-proxy:header_token"}, {"key": "auth_type", "type": "select", "tier_ui": "easy", "label": "Auth Type", "default": "bearer", "options": ["bearer", "api_key", "basic", "cookie", "sso_snapshot"]}, {"key": "refresh_interval_sec", "type": "number", "tier_ui": "easy", "label": "Refresh Interval (sec)", "default": 300, "min": 15, "max": 3600}, {"key": "crop_rect_selector", "type": "text", "tier_ui": "pro", "label": "CSS Crop Selector", "feature_key": "auth-dashboard-proxy:headless_snapshot_sso"}, {"key": "strip_frame_headers", "type": "boolean", "tier_ui": "pro", "label": "Strip X-Frame-Options", "default": true}, {"key": "alert_on_error", "type": "boolean", "tier_ui": "pro", "label": "IT Alert on 401/500", "default": true}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -84,10 +86,10 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('auth-dashboard-proxy.config', JSON.stringify(values));
-        await sdk?.events.emit('auth-dashboard-proxy.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

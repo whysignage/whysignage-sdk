@@ -19,7 +19,11 @@
       
       function sync(cfg){
         var el=document.getElementById('out');
-        el.innerHTML='<div><h3>'+(cfg&&cfg.sponsor_name||'Sponsor Slot')+'</h3><p>Tag: '+(cfg&&cfg.campaign_tag||'default')+'</p></div>';
+        const title = document.createElement('h3');
+        title.textContent = String(cfg?.sponsor_name || 'Sponsor Slot');
+        const tag = document.createElement('p');
+        tag.textContent = 'Tag: ' + String(cfg?.campaign_tag || 'default');
+        el.replaceChildren(title, tag);
       }
       function boot() {
         sdk?.init({ permissions: ["events.emit", "storage.kv"] });

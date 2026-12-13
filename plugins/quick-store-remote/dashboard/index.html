@@ -35,6 +35,8 @@
       const SCHEMA = [{"key": "name", "type": "text", "tier_ui": "easy", "label": "Storefront Name", "required": true, "feature_key": "quick-store-remote:basic_presets"}, {"key": "initial_pin", "type": "password", "tier_ui": "easy", "label": "Staff PIN (4-6 digits)", "required": true}, {"key": "default_duration_min", "type": "number", "tier_ui": "easy", "label": "Auto-Return Timer (min)", "default": 15, "min": 1, "max": 480}, {"key": "allow_custom_text", "type": "boolean", "tier_ui": "pro", "label": "Allow Free Text", "default": true, "feature_key": "quick-store-remote:custom_cards_and_multi_pin"}, {"key": "active_hours_start", "type": "text", "tier_ui": "pro", "label": "Active Hours Start"}, {"key": "active_hours_end", "type": "text", "tier_ui": "pro", "label": "Active Hours End"}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -84,10 +86,10 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('quick-store-remote.config', JSON.stringify(values));
-        await sdk?.events.emit('quick-store-remote.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

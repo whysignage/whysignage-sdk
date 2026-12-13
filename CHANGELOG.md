@@ -1,5 +1,10 @@
 # Changelog — WhySignage Plugin SDK
 
+## v2.32.1 (2026-12-13)
+
+- Harden widget and connector boundaries and the signed plugin release pipeline.
+- Hardened plugin packages require Core 2.54.6 and trusted publisher configuration.
+
 ## v2.30.0 (2026-12-07)
 - **Radio Granellìk In-Store (`plugins/radio-granellik`):** 10° plugin ufficiale gratuito MIT (`com.whysignage.radio-granellik`) con canale gratuito `main-free` 1-click, canali Pro a tema, client Smart Feed Track-by-Track (`smart-feed-client.ts`, `source-provider.ts`), dashboard di configurazione e widget `Now Playing`.
 - **Audio & Radio Bridge + Schemas (`packages/sdk-js/`, `schemas/`):** API `WhySignage.audio` (`onTrackChanged` / `audio.track_changed`) ed estensione di `manifest.schema.json`, `plugin.schema.json` e `registry.schema.json` per canali audio in-store e firme PQC.

@@ -4,6 +4,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from '../packages/sdk-js/node_modules/ajv/dist/2020.js';
+import addFormats from '../packages/sdk-js/node_modules/ajv-formats/dist/index.js';
 
 import {
   DOMAIN_PLUGIN_V2,
@@ -20,6 +23,7 @@ const args = process.argv.slice(2);
 let outDir = path.resolve(process.cwd(), 'dist');
 let customPluginsDir = '';
 let verifyMode = false;
+let productionKeysRequired = false;
 let baseUrl = 'https://github.com/whysignage/whysignage-sdk/releases/latest/download';
 
 for (let i = 0; i < args.length; i++) {
@@ -31,10 +35,14 @@ for (let i = 0; i < args.length; i++) {
     baseUrl = args[++i].replace(/\/+$/, '');
   } else if (args[i] === '--verify') {
     verifyMode = true;
+  } else if (args[i] === '--require-production-keys') {
+    productionKeysRequired = true;
+  } else {
+    throw new Error('Unsupported or incomplete packaging option');
   }
 }
 
-const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pluginsDir = customPluginsDir || path.join(repoRoot, 'plugins');
 const sdkBundlePath = path.join(repoRoot, 'packages', 'sdk-js', 'dist', 'whysignage-sdk.iife.js');
 if (!fs.existsSync(sdkBundlePath)) {
@@ -42,13 +50,20 @@ if (!fs.existsSync(sdkBundlePath)) {
     `Built JS SDK bundle missing at ${sdkBundlePath}. Run "npm run build" in packages/sdk-js first.`
   );
 }
-fs.mkdirSync(outDir, { recursive: true });
+const manifestSchema = JSON.parse(fs.readFileSync(path.join(repoRoot, 'schemas', 'plugin.schema.json'), 'utf8'));
+const validateManifest = addFormats(new Ajv2020({ allErrors: true })).compile(manifestSchema);
 
 let privKey;
 let pubKey;
-const envPriv = process.env.REGISTRY_ED25519_PRIVATE_KEY_PEM;
-if (envPriv && envPriv.trim()) {
+const envPriv = process.env.REGISTRY_ED25519_PRIVATE_KEY_PEM?.trim();
+const envMlSeedB64u = process.env.REGISTRY_MLDSA65_SEED_B64U?.trim();
+const envKeyId = process.env.REGISTRY_KEY_ID?.trim();
+if (productionKeysRequired && (!envPriv || !envMlSeedB64u || !envKeyId)) {
+  throw new Error('Release requires the configured Ed25519 key, ML-DSA-65 seed, and registry key ID');
+}
+if (envPriv) {
   privKey = crypto.createPrivateKey(envPriv);
+  if (privKey.asymmetricKeyType !== 'ed25519') throw new Error('Registry key must be Ed25519');
   pubKey = crypto.createPublicKey(privKey);
 } else {
   const kp = crypto.generateKeyPairSync('ed25519');
@@ -59,11 +74,10 @@ const spkiDer = pubKey.export({ type: 'spki', format: 'der' });
 const rawPub = spkiDer.subarray(spkiDer.length - 32);
 
 const edSeed = extractEd25519SeedFromPrivateKey(privKey, rawPub);
-const envMlSeedB64u = process.env.REGISTRY_MLDSA65_SEED_B64U?.trim();
 const mlSeed = envMlSeedB64u
   ? decodeBase64UrlStrict(envMlSeedB64u)
   : new Uint8Array(crypto.randomBytes(32));
-const registryKeyId = process.env.REGISTRY_KEY_ID?.trim() || 'whysignage_sdk_pub_v2';
+const registryKeyId = envKeyId || 'whysignage_sdk_pub_v2';
 const hybridKp = keygenHybridFromSeeds(registryKeyId, edSeed, mlSeed);
 
 function copyDirRecursive(src, dst) {
@@ -75,6 +89,8 @@ function copyDirRecursive(src, dst) {
       copyDirRecursive(s, d);
     } else if (entry.isFile()) {
       fs.copyFileSync(s, d);
+    } else {
+      throw new Error(`Unsupported filesystem entry in plugin: ${entry.name}`);
     }
   }
 }
@@ -92,30 +108,57 @@ pluginSources.sort((a, b) => a.slug.localeCompare(b.slug));
 
 const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
+function pluginRelativePath(root, entrypoint) {
+  if (typeof entrypoint !== 'string' || /[\u0000-\u0020\u007f\\:]/u.test(entrypoint)) {
+    throw new Error('Plugin entrypoint must be a portable relative path');
+  }
+  const segments = entrypoint.split('/');
+  if (segments.some((part) => !part || part === '.' || part === '..')) {
+    throw new Error('Plugin entrypoint must stay inside its package');
+  }
+  return path.join(root, ...segments);
+}
+
 const registryPlugins = [];
+const pluginIds = new Set();
 const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'whysignage-pkg-'));
+fs.mkdirSync(outDir, { recursive: true });
 
 try {
   for (const { slug, dir: pluginDir } of pluginSources) {
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(slug)) throw new Error('Invalid plugin directory slug');
     const manifestPath = path.join(pluginDir, 'plugin.json');
     if (!fs.existsSync(manifestPath)) continue;
+    if (!fs.lstatSync(manifestPath).isFile()) throw new Error(`Manifest is not a regular file: ${slug}`);
 
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+      throw new Error(`Manifest is not an object: ${slug}`);
+    }
     const minCoreVer = typeof manifest.min_core_version === 'string'
       ? manifest.min_core_version.trim().replace(/^v/i, '')
       : '';
     if (!SEMVER_RE.test(minCoreVer)) {
-      throw new Error(
-        `Plugin ${slug} (${manifest.id || 'unknown'}) must declare a valid semver min_core_version (got ${JSON.stringify(manifest.min_core_version)})`
-      );
+      throw new Error(`Plugin ${slug} must declare a valid semver min_core_version`);
     }
     manifest.min_core_version = minCoreVer;
+    if (!validateManifest(manifest)) {
+      throw new Error(`Invalid plugin manifest for ${slug}: ${JSON.stringify(validateManifest.errors)}`);
+    }
+    if (pluginIds.has(manifest.id)) throw new Error(`Duplicate plugin ID: ${manifest.id}`);
+    pluginIds.add(manifest.id);
     const stageDir = path.join(stagingRoot, slug);
+    for (const layer of Object.values(manifest.layers)) pluginRelativePath(stageDir, layer.entrypoint);
     copyDirRecursive(pluginDir, stageDir);
+    for (const layer of Object.values(manifest.layers)) {
+      if (!fs.lstatSync(pluginRelativePath(stageDir, layer.entrypoint)).isFile()) {
+        throw new Error(`Layer entrypoint is not a regular file: ${slug}`);
+      }
+    }
 
-    const wasmLayer = manifest.layers?.backend_wasm || manifest.layers?.server_wasm;
+    const wasmLayer = manifest.layers?.backend_wasm;
     if (wasmLayer?.entrypoint) {
-      const wasmPath = path.join(stageDir, wasmLayer.entrypoint);
+      const wasmPath = pluginRelativePath(stageDir, wasmLayer.entrypoint);
       if (!fs.existsSync(wasmPath)) {
         throw new Error(`Missing WASM binary for ${slug}: ${wasmPath}`);
       }
@@ -126,7 +169,7 @@ try {
       ) {
         throw new Error(`Invalid WASM magic bytes in ${slug}: ${wasmLayer.entrypoint}`);
       }
-      if (wasmLayer.sha256) {
+      {
         const wasmSha = crypto.createHash('sha256').update(wasmBytes).digest('hex');
         if (wasmSha !== wasmLayer.sha256) {
           throw new Error(
@@ -162,9 +205,18 @@ try {
 
     const zipName = `${slug}-${manifest.version}.zip`;
     const zipPath = path.join(outDir, zipName);
-    if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
-
-    execFileSync('zip', ['-r', '-q', zipPath, '.'], { cwd: stageDir });
+    const stagedZip = path.join(stagingRoot, zipName);
+    execFileSync('zip', ['-r', '-q', stagedZip, '.'], { cwd: stageDir });
+    // Finish the archive before replacing any previous output. Copy the file
+    // itself; filesystem links in the plugin tree are never staged.
+    const tempDir = fs.mkdtempSync(path.join(outDir, '.package-'));
+    try {
+      const tempZip = path.join(tempDir, zipName);
+      fs.copyFileSync(stagedZip, tempZip);
+      fs.renameSync(tempZip, zipPath);
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
     const zipBytes = fs.readFileSync(zipPath);
     const zipSha256 = crypto.createHash('sha256').update(zipBytes).digest('hex');
     const zipSha384 = sha384HexLower(zipBytes);

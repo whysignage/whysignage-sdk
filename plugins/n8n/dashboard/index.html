@@ -37,6 +37,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const urlEl = document.getElementById('webhookUrl');
       const secEl = document.getElementById('webhookSecret');
       const filterEl = document.getElementById('eventFilter');
@@ -45,25 +47,26 @@
       function applyConfig(cfg) {
         if (!cfg || typeof cfg !== 'object') return;
         if (typeof cfg.webhook_url === 'string') urlEl.value = cfg.webhook_url;
-        if (typeof cfg.webhook_secret === 'string') secEl.value = cfg.webhook_secret;
         if (typeof cfg.event_filter === 'string' && cfg.event_filter) filterEl.value = cfg.event_filter;
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['events.emit', 'playlist.switch', 'template.load', 'network.http', 'storage.kv'] });
-        urlEl.value = (await sdk?.storage.get('n8n.webhook_url')) || '';
-        secEl.value = (await sdk?.storage.get('n8n.webhook_secret')) || '';
-        filterEl.value = (await sdk?.storage.get('n8n.event_filter')) || '*';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        urlEl.value = '';
+
+        filterEl.value = 'trigger_fired';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -71,15 +74,12 @@
         e.preventDefault();
         const config = {
           webhook_url: urlEl.value.trim(),
-          webhook_secret: secEl.value.trim(),
-          event_filter: filterEl.value.trim() || '*'
+          ...(secEl.value.trim() ? { webhook_secret: secEl.value.trim() } : {}),
+          event_filter: filterEl.value.trim() || 'trigger_fired'
         };
-        await sdk?.storage.set('n8n.webhook_url', config.webhook_url);
-        await sdk?.storage.set('n8n.webhook_secret', config.webhook_secret);
-        await sdk?.storage.set('n8n.event_filter', config.event_filter);
-        await sdk?.events.emit('n8n.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Trigger webhook n8n salvato.';
       });

@@ -1,11 +1,11 @@
 {
   "id": "com.whysignage.transit-departures",
   "name": "Transit Departures (GTFS & GTFS-RT)",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "Urban public transit departure boards from GTFS Static ZIP and GTFS-RT feeds filtered by device coordinates, walking-time cutoff, and automatic static fallback.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "widgets",
     "wayfinder",

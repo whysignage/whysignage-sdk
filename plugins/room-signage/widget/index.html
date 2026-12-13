@@ -30,7 +30,13 @@
       function draw(d){
         var res=evaluateRoomTimeline((d&&d.timeline_24h)||[],Date.now());
         var el=document.getElementById('out');
-        el.innerHTML='<div style="font-size:28px;font-weight:800;color:'+(res.status==='busy'?'#fb7185':'#34d399')+'">'+res.status.toUpperCase()+'</div><p>'+(res.current?res.current.title:'Available for booking')+'</p>';
+        const status = document.createElement('div');
+        status.style.cssText = 'font-size:28px;font-weight:800';
+        status.style.color = res.status === 'busy' ? '#fb7185' : '#34d399';
+        status.textContent = res.status.toUpperCase();
+        const title = document.createElement('p');
+        title.textContent = String(res.current?.title || 'Available for booking');
+        el.replaceChildren(status, title);
       }
       function getRoomScreenId(slug){
         var q=new URLSearchParams(window.location.search).get('screen_id');

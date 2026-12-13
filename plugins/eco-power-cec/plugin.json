@@ -1,11 +1,11 @@
 {
   "id": "com.whysignage.eco-power-cec",
   "name": "Eco-Power CEC & Green Signage",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "Hardware-aware HDMI-CEC / DDC-CI power scheduling, astronomical NOAA sunset dimming, transparent blackout fallback, and fleet ESG carbon savings reports.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "utilities",
     "operations"

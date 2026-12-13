@@ -35,6 +35,8 @@
       const SCHEMA = [{"key": "preset_condition", "type": "select", "tier_ui": "easy", "label": "Preset Condition", "default": "hot_28c", "options": ["hot_28c", "rain", "cold_5c", "wind_40kmh"], "feature_key": "weather-triggers:single_rule"}, {"key": "playlist_id", "type": "text", "tier_ui": "easy", "label": "Target Playlist ID", "required": true}, {"key": "hysteresis_hold_min", "type": "number", "tier_ui": "pro", "label": "Hysteresis Hold (min)", "default": 30, "min": 5, "max": 360, "feature_key": "weather-triggers:advanced_matrix"}, {"key": "logic_op", "type": "select", "tier_ui": "pro", "label": "Logic Operator", "default": "AND", "options": ["AND", "OR"], "feature_key": "weather-triggers:advanced_matrix"}, {"key": "valid_hours_start", "type": "text", "tier_ui": "pro", "label": "Valid Hours Start"}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -84,10 +86,10 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('weather-triggers.config', JSON.stringify(values));
-        await sdk?.events.emit('weather-triggers.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

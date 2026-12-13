@@ -72,14 +72,18 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const aspectEl = document.getElementById('aspectInput');
       const styleEl = document.getElementById('styleInput');
       const localeEl = document.getElementById('localeInput');
       const msgEl = document.getElementById('msg');
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (ev.data?.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+
           const c = ev.data.config || {};
           if (c.default_aspect) aspectEl.value = c.default_aspect;
           if (c.default_style) styleEl.value = c.default_style;
@@ -89,11 +93,11 @@
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
-        aspectEl.value = (await sdk?.storage.get('ai.default_aspect')) || '16:9';
-        styleEl.value = (await sdk?.storage.get('ai.default_style')) || 'photorealistic';
-        localeEl.value = (await sdk?.storage.get('ai.locale')) || 'it';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        aspectEl.value = '16:9';
+        styleEl.value = 'photorealistic';
+        localeEl.value = 'it';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -104,12 +108,9 @@
           default_style: styleEl.value || 'photorealistic',
           locale: localeEl.value || 'it'
         };
-        await sdk?.storage.set('ai.default_aspect', config.default_aspect);
-        await sdk?.storage.set('ai.default_style', config.default_style);
-        await sdk?.storage.set('ai.locale', config.locale);
-        await sdk?.events.emit('ai.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione AI Creative Studio salvata.';
       });

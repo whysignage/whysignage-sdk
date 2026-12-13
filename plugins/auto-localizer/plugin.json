@@ -1,11 +1,11 @@
 {
   "id": "com.whysignage.auto-localizer",
   "name": "Auto-Localizer & QR Language Switcher",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "BYOK AI/DeepL automatic signage slide localization with protected corporate glossary preservation and mobile QR temporary language switcher.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "widgets",
     "ai",

@@ -66,6 +66,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const slugEl = document.getElementById('slugInput');
       const serverEl = document.getElementById('serverInput');
       const modeEl = document.getElementById('modeInput');
@@ -83,22 +85,24 @@
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
-        slugEl.value = (await sdk?.storage.get('menu.venue_slug')) || 'bistro-centrale';
-        serverEl.value = (await sdk?.storage.get('menu.server_url')) || '';
-        modeEl.value = (await sdk?.storage.get('menu.mode')) || 'featured';
-        layoutEl.value = (await sdk?.storage.get('menu.layout')) || 'fullscreen';
-        localeEl.value = (await sdk?.storage.get('menu.locale')) || 'it';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        slugEl.value = 'bistro-centrale';
+        serverEl.value = '';
+        modeEl.value = 'featured';
+        layoutEl.value = 'fullscreen';
+        localeEl.value = 'it';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -111,14 +115,9 @@
           layout: layoutEl.value || 'fullscreen',
           locale: localeEl.value || 'it'
         };
-        await sdk?.storage.set('menu.venue_slug', config.venue_slug);
-        await sdk?.storage.set('menu.server_url', config.server_url);
-        await sdk?.storage.set('menu.mode', config.mode);
-        await sdk?.storage.set('menu.layout', config.layout);
-        await sdk?.storage.set('menu.locale', config.locale);
-        await sdk?.events.emit('menu.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione Smart Menu salvata.';
       });

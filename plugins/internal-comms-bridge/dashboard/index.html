@@ -35,6 +35,8 @@
       const SCHEMA = [{"key":"bridge_slug","type":"string","tier_ui":"easy","label":"Bridge Slug","default":"ops-slack","required":true,"feature_key":"internal-comms-bridge:webhook_single_channel"},{"key":"provider","type":"select","tier_ui":"easy","label":"Comms Provider","default":"slack","options":["slack","teams","sharepoint","rss"]},{"key":"emoji_trigger","type":"string","tier_ui":"easy","label":"Emoji Trigger","default":":tv:"},{"key":"require_moderation","type":"boolean","tier_ui":"pro","label":"Require Moderator Approval","default":false,"feature_key":"internal-comms-bridge:moderation_and_sharepoint"},{"key":"hashtag_routes_json","type":"json","tier_ui":"pro","label":"Hashtag Screen-Group Routing JSON","feature_key":"internal-comms-bridge:moderation_and_sharepoint"},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -85,11 +87,12 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('internal-comms-bridge.config', JSON.stringify(values));
+
         if (values.locale) { await sdk?.storage.set('internal-comms-bridge.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
-        await sdk?.events.emit('internal-comms-bridge.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

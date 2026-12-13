@@ -21,7 +21,9 @@
         var el=document.getElementById('out');
         var msg=(cfg&&cfg.message)||'Quick Storefront Ready';
         try{if(cfg&&cfg.message)localStorage.setItem('ws_sdk_remote_msg',msg);else msg=localStorage.getItem('ws_sdk_remote_msg')||msg;}catch(e){}
-        el.innerHTML='<h2>'+msg+'</h2>';
+        const title = document.createElement('h2');
+        title.textContent = String(msg);
+        el.replaceChildren(title);
       }
       function boot() {
         sdk?.init({ permissions: ["events.emit", "storage.kv", "playlist.switch"] });

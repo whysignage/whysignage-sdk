@@ -35,6 +35,8 @@
       const SCHEMA = [{"key": "headline", "type": "text", "tier_ui": "easy", "label": "Alert Headline", "required": true, "feature_key": "emergency-override:manual_and_webhook"}, {"key": "severity", "type": "select", "tier_ui": "easy", "label": "Severity", "default": "Extreme", "options": ["Extreme", "Severe", "Moderate"]}, {"key": "mute_radio", "type": "boolean", "tier_ui": "easy", "label": "Mute In-Store Radio", "default": true}, {"key": "cap_feed_url", "type": "url", "tier_ui": "pro", "label": "CAP XML Feed URL", "feature_key": "emergency-override:cap_mqtt_multizone"}, {"key": "mqtt_topic", "type": "text", "tier_ui": "pro", "label": "MQTT Topic", "feature_key": "emergency-override:cap_mqtt_multizone"}, {"key": "auto_expire_min", "type": "number", "tier_ui": "pro", "label": "Auto Expire (min)", "default": 60, "min": 5, "max": 1440}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -84,10 +86,10 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('emergency-override.config', JSON.stringify(values));
-        await sdk?.events.emit('emergency-override.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

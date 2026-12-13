@@ -1,11 +1,11 @@
 {
   "id": "com.whysignage.internal-comms-bridge",
   "name": "Internal Comms Bridge (Slack / Teams)",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "Publish corporate announcements from Slack/Teams HMAC webhooks, RSS, and vaulted SharePoint feeds with emoji triggers, moderation queue, and hashtag screen-group routing.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "integrations",
     "operations"

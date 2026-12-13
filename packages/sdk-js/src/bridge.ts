@@ -17,6 +17,8 @@ declare global {
     __wsBridgeEventSubscribers?: Set<(eventName: string, payload: Record<string, unknown>) => void>;
     __whysignageDeeplinkHandler?: (uri: string) => void;
     WhySignage?: unknown;
+    /** Provisioned by the trusted embed host at startup, never from URL/referrer or messages. */
+    __WHYSIGNAGE_TRUSTED_PARENT_ORIGIN__?: string;
   }
 }
 
@@ -35,6 +37,24 @@ export function encodeDeeplink(
   return qs.length > 0 ? `whysignage://${cleanPath}?${qs}` : `whysignage://${cleanPath}`;
 }
 
+export function resolveTrustedParentOrigin(configured?: string): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const raw = configured ?? window.__WHYSIGNAGE_TRUSTED_PARENT_ORIGIN__ ?? window.location?.origin;
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if ((url.protocol === 'https:' || (url.protocol === 'http:' && loopback)) &&
+        raw === url.origin) return url.origin;
+  } catch { /* Missing or opaque origins fail closed. */ }
+  return undefined;
+}
+
+export function isTrustedParentMessage(event: MessageEvent, origin?: string): boolean {
+  return typeof window !== 'undefined' && !!window.parent && window.parent !== window &&
+    !!origin && event.origin === origin && event.source === window.parent;
+}
+
 export class DefaultBridgeTransport implements BridgeTransport {
   readonly kind: 'native' | 'postMessage' | 'deeplink';
   private readonly pending = new Map<
@@ -43,9 +63,11 @@ export class DefaultBridgeTransport implements BridgeTransport {
   >();
   private readonly eventListeners = new Set<(eventName: string, payload: Record<string, unknown>) => void>();
   private readonly timeoutMs: number;
+  private trustedParentOrigin?: string;
 
-  constructor(timeoutMs = 5000) {
+  constructor(timeoutMs = 5000, trustedParentOrigin?: string) {
     this.timeoutMs = timeoutMs;
+    this.setTrustedParentOrigin(trustedParentOrigin);
 
     if (typeof window !== 'undefined' && (window.WhySignageBridge?.postMessage || window.WhySignageNative?.postMessage)) {
       this.kind = 'native';
@@ -86,6 +108,7 @@ export class DefaultBridgeTransport implements BridgeTransport {
 
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('message', (event: MessageEvent) => {
+        if (!isTrustedParentMessage(event, this.trustedParentOrigin)) return;
         const data = event.data as Partial<BridgeMessage> & {
           ok?: boolean;
           error?: string;
@@ -93,17 +116,17 @@ export class DefaultBridgeTransport implements BridgeTransport {
           event?: string;
           name?: string;
         };
-        if (!data) return;
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
         if (data.type === 'event' || (data.type as string) === 'whysignage:event') {
           const eventName = data.action || data.event || data.name;
-          if (eventName) {
+          if (typeof eventName === 'string' && eventName.length <= 128) {
             const payload =
-              data.payload && typeof data.payload === 'object' ? (data.payload as Record<string, unknown>) : {};
+              data.payload && typeof data.payload === 'object' && !Array.isArray(data.payload) ? (data.payload as Record<string, unknown>) : {};
             this.emitInboundEvent(eventName, payload);
           }
           return;
         }
-        if (data.type !== 'response' || !data.id) return;
+        if (data.type !== 'response' || typeof data.id !== 'string' || !data.id) return;
         const entry = this.pending.get(data.id);
         if (!entry) return;
         clearTimeout(entry.timer);
@@ -115,6 +138,10 @@ export class DefaultBridgeTransport implements BridgeTransport {
         }
       });
     }
+  }
+
+  setTrustedParentOrigin(origin?: string): void {
+    this.trustedParentOrigin = resolveTrustedParentOrigin(origin);
   }
 
   private emitInboundEvent(eventName: string, payload: Record<string, unknown>): void {
@@ -169,6 +196,8 @@ export class DefaultBridgeTransport implements BridgeTransport {
     }
 
     if (window.parent && window.parent !== window) {
+      const targetOrigin = this.trustedParentOrigin;
+      if (!targetOrigin) throw new WhySignageError('NO_TRANSPORT', 'Trusted parent origin is required for browser embedding.');
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           this.pending.delete(message.id);
@@ -176,7 +205,7 @@ export class DefaultBridgeTransport implements BridgeTransport {
         }, Math.min(this.timeoutMs, 250));
 
         this.pending.set(message.id, { resolve, reject, timer });
-        window.parent.postMessage({ source: 'whysignage-sdk', ...message, deeplinkUri }, '*');
+        window.parent.postMessage({ source: 'whysignage-sdk', ...message, deeplinkUri }, targetOrigin);
       });
     }
 

@@ -35,6 +35,8 @@
       const SCHEMA = [{"key":"clipper_slug","type":"string","tier_ui":"easy","label":"Clipper Slug","default":"shopify-kpi","required":true,"feature_key":"smart-web-clipper:basic_snapshot"},{"key":"hide_cookie_banners","type":"boolean","tier_ui":"easy","label":"Cookie-Banner Killer","default":true},{"key":"clip_selector","type":"string","tier_ui":"pro","label":"CSS Crop Selector","default":"#kpi-board","feature_key":"smart-web-clipper:css_crop_and_scripts"},{"key":"failure_threshold","type":"number","tier_ui":"pro","label":"Anti-404 Skip Threshold","default":3,"min":1,"max":20},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -85,11 +87,12 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('smart-web-clipper.config', JSON.stringify(values));
+
         if (values.locale) { await sdk?.storage.set('smart-web-clipper.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
-        await sdk?.events.emit('smart-web-clipper.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

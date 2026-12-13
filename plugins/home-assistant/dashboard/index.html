@@ -41,6 +41,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const haUrlEl = document.getElementById('haUrl');
       const tokenEl = document.getElementById('token');
       const brokerEl = document.getElementById('broker');
@@ -52,7 +54,6 @@
       function applyConfig(cfg) {
         if (!cfg || typeof cfg !== 'object') return;
         if (typeof cfg.ha_url === 'string') haUrlEl.value = cfg.ha_url;
-        if (typeof cfg.token === 'string') tokenEl.value = cfg.token;
         if (typeof cfg.broker === 'string' && cfg.broker) brokerEl.value = cfg.broker;
         if (typeof cfg.discovery_prefix === 'string' && cfg.discovery_prefix) prefixEl.value = cfg.discovery_prefix;
         if (typeof cfg.topic_filter === 'string' && cfg.topic_filter) topicEl.value = cfg.topic_filter;
@@ -60,23 +61,25 @@
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'events.emit', 'playlist.switch', 'storage.kv'] });
-        haUrlEl.value = (await sdk?.storage.get('ha.ha_url')) || '';
-        tokenEl.value = (await sdk?.storage.get('ha.token')) || '';
-        brokerEl.value = (await sdk?.storage.get('ha.broker')) || '127.0.0.1:1883';
-        prefixEl.value = (await sdk?.storage.get('ha.discovery_prefix')) || 'homeassistant';
-        topicEl.value = (await sdk?.storage.get('ha.topic_filter')) || 'whysignage/#';
-        tlsEl.checked = (await sdk?.storage.get('ha.tls_enabled')) === 'true';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        haUrlEl.value = '';
+
+        brokerEl.value = '127.0.0.1:1883';
+        prefixEl.value = 'homeassistant';
+        topicEl.value = 'whysignage/#';
+        tlsEl.checked = false;
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -84,21 +87,15 @@
         e.preventDefault();
         const config = {
           ha_url: haUrlEl.value.trim(),
-          token: tokenEl.value.trim(),
+          ...(tokenEl.value.trim() ? { token: tokenEl.value.trim() } : {}),
           broker: brokerEl.value.trim(),
           discovery_prefix: prefixEl.value.trim(),
           topic_filter: topicEl.value.trim(),
           tls_enabled: tlsEl.checked
         };
-        await sdk?.storage.set('ha.ha_url', config.ha_url);
-        await sdk?.storage.set('ha.token', config.token);
-        await sdk?.storage.set('ha.broker', config.broker);
-        await sdk?.storage.set('ha.discovery_prefix', config.discovery_prefix);
-        await sdk?.storage.set('ha.topic_filter', config.topic_filter);
-        await sdk?.storage.set('ha.tls_enabled', String(config.tls_enabled));
-        await sdk?.events.emit('ha.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Bridge Home Assistant salvato.';
       });

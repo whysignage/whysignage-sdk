@@ -1,11 +1,11 @@
 {
   "id": "com.whysignage.qr-hub",
   "name": "Dynamic QR Hub, Wi-Fi & Lead Portals",
-  "version": "2.34.0",
+  "version": "2.34.1",
   "description": "Official Dynamic QR Hub display widget for WhySignage: showcases immutable shortlinks (/q/{code}) that redirect to URLs, signage content, guest Wi-Fi portals, contact forms and vCards across 14 languages.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": ["widgets", "utilities", "marketing"],
   "permissions": ["network.http", "storage.kv", "locale.set", "events.emit"],
   "layers": {

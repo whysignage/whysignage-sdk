@@ -9,137 +9,72 @@ import (
 	sdk "github.com/whysignage/whysignage-sdk/wasm/go"
 )
 
-func init() {
-	sdk.RegisterEventHandler("*", handleEvent)
-}
+func init() { sdk.RegisterEventHandler("*", handleEvent) }
 
 //go:wasmexport plugin_init
 func plugin_init() int32 {
-	sdk.Log(sdk.LogInfo, "com.whysignage.home-assistant initialized")
 	sdk.KVSet("status", "ready")
-	if _, ok := sdk.KVGet("ha.discovery_prefix"); !ok {
-		sdk.KVSet("ha.discovery_prefix", "homeassistant")
-	}
-	if _, ok := sdk.KVGet("discovery_prefix"); !ok {
-		sdk.KVSet("discovery_prefix", "homeassistant")
-	}
-	sdk.EmitEvent("ha.discovery.ready", `{"component":"media_player","discovery_prefix":"homeassistant","status":"ready"}`)
+	sdk.EmitEvent("ha.discovery.ready", `{"component":"media_player","status":"ready"}`)
 	return 0
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if trimmed := strings.TrimSpace(v); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
-}
-
-func stringField(data map[string]any, keys ...string) string {
-	for _, key := range keys {
-		if raw, ok := data[key].(string); ok && strings.TrimSpace(raw) != "" {
-			return strings.TrimSpace(raw)
-		}
-	}
-	return ""
-}
-
-func kvString(keys ...string) string {
-	for _, key := range keys {
-		if val, ok := sdk.KVGet(key); ok && strings.TrimSpace(val) != "" {
-			return strings.TrimSpace(val)
-		}
-	}
-	return ""
-}
-
-func persistConfigFields(data map[string]any) {
-	mappings := map[string]string{
-		"ha_url":           "ha.ha_url",
-		"webhook_url":      "ha.ha_url",
-		"token":            "ha.token",
-		"ha_token":         "ha.token",
-		"broker":           "ha.broker",
-		"discovery_prefix": "ha.discovery_prefix",
-		"topic_filter":     "ha.topic_filter",
-		"topicFilter":      "ha.topic_filter",
-		"entity_id":        "ha.entity_id",
-	}
-	for srcKey, kvKey := range mappings {
-		if val := stringField(data, srcKey); val != "" {
-			sdk.KVSet(kvKey, val)
-		}
-	}
-}
-
 func handleEvent(payload string) int32 {
-	sdk.KVSet("last_event", payload)
-	var data map[string]any
-	if err := json.Unmarshal([]byte(payload), &data); err != nil {
-		sdk.Log(sdk.LogWarn, "home-assistant received non-json event")
+	event, err := sdk.ReadConnectorEvent(payload)
+	if err != nil {
+		return -1
+	}
+	if !sdk.ConnectorEventAllowed("device_online,device_offline,ha.sync", event.Name) {
+		return 0
+	}
+	target := sdk.ConfiguredSetting("ha_url", "ha.ha_url", "ha_webhook_url")
+	broker := sdk.ConfiguredSetting("broker", "ha.broker")
+	if target == "" && broker == "" {
 		sdk.EmitEvent("ha.state.synced", `{"ok":true,"forwarded":false}`)
 		return 0
 	}
-	persistConfigFields(data)
-
-	targetURL := firstNonEmpty(
-		stringField(data, "ha_url", "webhook_url"),
-		kvString("ha.ha_url", "ha_url", "ha_webhook_url"),
-	)
-	broker := firstNonEmpty(
-		stringField(data, "broker", "mqtt_broker"),
-		kvString("ha.broker", "broker"),
-	)
-
-	if targetURL == "" && broker == "" {
-		sdk.EmitEvent("ha.state.synced", `{"ok":true,"forwarded":false}`)
-		return 0
+	body, err := json.Marshal(event)
+	if err != nil {
+		return -1
 	}
-
-	if targetURL != "" {
-		token := firstNonEmpty(
-			stringField(data, "token", "ha_token"),
-			kvString("ha.token", "ha_token", "token"),
-		)
-		headers := map[string]string{
-			"Content-Type": "application/json",
+	if target != "" {
+		token := sdk.ConfiguredSetting("token", "ha.token", "ha_token")
+		endpoint, err := sdk.ConfiguredEndpoint(target, token != "")
+		if err != nil {
+			sdk.Log(sdk.LogError, "home-assistant endpoint is invalid")
+			return -1
 		}
+		headers := map[string]string{"Content-Type": "application/json"}
 		if token != "" {
 			headers["Authorization"] = "Bearer " + token
 		}
-
-		resp, err := sdk.HTTPFetchWithHeaders("POST", targetURL, headers, payload)
-		if err != nil {
-			sdk.Log(sdk.LogError, "home-assistant http fetch error: "+err.Error())
+		if _, err := sdk.HTTPFetchWithHeaders("POST", endpoint.String(), headers, string(body)); err != nil {
+			sdk.Log(sdk.LogError, "home-assistant delivery failed")
 			return -1
 		}
-		sdk.KVSet("last_response", resp)
 	}
-
 	if broker != "" {
-		discoveryPrefix := firstNonEmpty(
-			stringField(data, "discovery_prefix"),
-			kvString("ha.discovery_prefix", "discovery_prefix"),
-			"homeassistant",
-		)
-		entityID := firstNonEmpty(
-			stringField(data, "entity_id"),
-			kvString("ha.entity_id"),
-			"whysignage",
-		)
-		topic := firstNonEmpty(
-			stringField(data, "topic", "topic_filter", "topicFilter"),
-			kvString("ha.topic_filter"),
-			discoveryPrefix+"/media_player/"+entityID+"/state",
-		)
-		if rc := sdk.MQTTPublish(broker, topic, payload); rc != 0 {
-			sdk.Log(sdk.LogError, "home-assistant mqtt publish failed")
+		if strings.EqualFold(sdk.ConfiguredSetting("tls_enabled", "ha.tls_enabled"), "true") &&
+			!strings.HasPrefix(strings.ToLower(broker), "mqtts://") {
+			sdk.Log(sdk.LogError, "home-assistant TLS broker needs mqtts://")
 			return -1
 		}
-		sdk.KVSet("last_mqtt_topic", topic)
+		topic := sdk.ConfiguredSetting("topic", "topic_filter", "ha.topic_filter")
+		if topic == "" || strings.ContainsAny(topic, "+#") {
+			prefix := sdk.ConfiguredSetting("discovery_prefix", "ha.discovery_prefix")
+			if prefix == "" {
+				prefix = "homeassistant"
+			}
+			entity := sdk.ConfiguredSetting("entity_id", "ha.entity_id")
+			if entity == "" {
+				entity = "whysignage"
+			}
+			topic = strings.Trim(prefix, "/") + "/media_player/" + strings.Trim(entity, "/") + "/state"
+		}
+		if strings.ContainsAny(topic, "+#\x00") || sdk.MQTTPublish(broker, topic, string(body)) != 0 {
+			sdk.Log(sdk.LogError, "home-assistant MQTT delivery failed")
+			return -1
+		}
 	}
-
 	sdk.EmitEvent("ha.state.synced", `{"ok":true,"forwarded":true}`)
 	return 0
 }

@@ -207,6 +207,9 @@
           }
         });
         window.addEventListener('message', function(ev) {
+          var trustedOrigin = window.__WHYSIGNAGE_TRUSTED_PARENT_ORIGIN__ || window.location.origin;
+          if (!/^https?:\/\//.test(trustedOrigin) || window.parent === window ||
+              ev.source !== window.parent || ev.origin !== trustedOrigin) return;
           var d = ev && ev.data;
           if (!d || typeof d !== 'object') return;
           if (d.type === 'whysignage:barcode_scanned' || d.type === 'whysignage:scan_result') {

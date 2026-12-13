@@ -37,6 +37,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const urlEl = document.getElementById('kioskUrl');
       const proxyEl = document.getElementById('proxyPath');
       const refreshEl = document.getElementById('refreshSec');
@@ -50,20 +52,22 @@
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set'] });
-        urlEl.value = (await sdk?.storage.get('grafana.kiosk_url')) || '';
-        proxyEl.value = (await sdk?.storage.get('grafana.auth_proxy_path')) || '';
-        refreshEl.value = (await sdk?.storage.get('grafana.refresh_sec')) || '30';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        urlEl.value = '';
+        proxyEl.value = '';
+        refreshEl.value = '30';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -74,11 +78,9 @@
           auth_proxy_path: proxyEl.value.trim(),
           refresh_sec: Number(refreshEl.value) || 0
         };
-        await sdk?.storage.set('grafana.kiosk_url', config.kiosk_url);
-        await sdk?.storage.set('grafana.auth_proxy_path', config.auth_proxy_path);
-        await sdk?.storage.set('grafana.refresh_sec', String(config.refresh_sec));
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione Grafana salvata.';
       });

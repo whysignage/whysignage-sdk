@@ -6,35 +6,78 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  package-and-release:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: packages/sdk-js/package-lock.json
       - working-directory: packages/sdk-js
         run: |
-          npm ci || npm install
+          npm ci
           npm run typecheck
           npm run build
           npm test
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
-          go-version: "1.26"
+          go-version: "1.26.12"
+          cache: false
       - working-directory: wasm/go
         run: go test -v ./...
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sdk-browser-bundle
+          path: packages/sdk-js/dist/whysignage-sdk.iife.js
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+      - working-directory: packages/sdk-js
+        run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sdk-browser-bundle
+          path: packages/sdk-js/dist
       - env:
           REGISTRY_ED25519_PRIVATE_KEY_PEM: ${{ secrets.REGISTRY_ED25519_PRIVATE_KEY_PEM }}
           REGISTRY_MLDSA65_SEED_B64U: ${{ secrets.REGISTRY_MLDSA65_SEED_B64U }}
           REGISTRY_KEY_ID: ${{ secrets.REGISTRY_KEY_ID }}
         run: |
-          node scripts/package-plugins.mjs --out dist-release --verify --base-url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}"
-      - uses: softprops/action-gh-release@v3
+          node scripts/package-plugins.mjs --out dist-release --verify --require-production-keys --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          files: dist-release/*
+          name: signed-plugin-release
+          path: dist-release/*
+          if-no-files-found: error
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: signed-plugin-release
+          path: dist-release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist-release/* \
+            --repo "${GITHUB_REPOSITORY}" --verify-tag --generate-notes

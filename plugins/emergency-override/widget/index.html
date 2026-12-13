@@ -19,7 +19,14 @@
       
       function drawAlert(p){
         var el=document.getElementById('out');
-        el.innerHTML='<div style="padding:20px;border-radius:14px;background:#7f1d1d;color:#ffffff"><h2>'+(p.headline||'EMERGENCY')+'</h2><p>'+(p.message||'Follow safety instructions')+'</p></div>';
+        const box = document.createElement('div');
+        box.style.cssText = 'padding:20px;border-radius:14px;background:#7f1d1d;color:#ffffff';
+        const title = document.createElement('h2');
+        title.textContent = String(p.headline || 'EMERGENCY');
+        const detail = document.createElement('p');
+        detail.textContent = String(p.message || 'Follow safety instructions');
+        box.append(title, detail);
+        el.replaceChildren(box);
       }
       window.addEventListener('whysignage:emergency.activated',function(e){drawAlert((e&&e.detail)||{});});
       function sync(cfg){drawAlert(cfg||{});}
