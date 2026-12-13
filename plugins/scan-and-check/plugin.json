@@ -5,7 +5,7 @@
   "description": "USB HID barcode wedge & NFC price checker with sub-20ms offline SKU lookup (up to 25,000 SKUs), vaulted live ERP webhook proxy, and scan analytics.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "operations",
     "widgets"

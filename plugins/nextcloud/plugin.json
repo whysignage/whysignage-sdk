@@ -5,7 +5,7 @@
   "description": "Sincronizzazione automatica media da cartelle condivise Nextcloud/WebDAV verso la libreria CAS del server.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.3.0",
+  "min_core_version": "2.54.6",
   "categories": ["integrations", "utilities"],
   "permissions": ["network.http", "storage.kv", "events.emit", "media.ingest"],
   "layers": {

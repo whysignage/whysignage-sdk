@@ -5,7 +5,7 @@
   "description": "Opportunistic VAST 4.x / programmatic ad-network backfill with dynamic player macro expansion, IAB category brand-safety blocklist, floor CPM guard, and Proof-of-Play reconciliation.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "marketing",
     "integrations"

@@ -5,7 +5,7 @@
   "description": "Hardware-aware HDMI-CEC / DDC-CI power scheduling, astronomical NOAA sunset dimming, transparent blackout fallback, and fleet ESG carbon savings reports.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "utilities",
     "operations"

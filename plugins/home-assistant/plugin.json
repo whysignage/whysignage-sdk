@@ -5,7 +5,7 @@
   "description": "Espone ogni player WhySignage su MQTT con Auto-Discovery Home Assistant (stato, luminosita, screenshot, switch HDMI e alert).",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.3.0",
+  "min_core_version": "2.54.6",
   "categories": ["integrations", "utilities"],
   "permissions": ["network.http", "events.emit", "playlist.switch", "storage.kv", "mqtt.publish"],
   "layers": {

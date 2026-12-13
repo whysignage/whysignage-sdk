@@ -5,7 +5,7 @@
   "description": "Share-of-Voice DOOH advertiser monetization powered by Proof-of-Play telemetry with under-delivery alerts and tokenized CSV/printable PDF sponsor portals.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "marketing",
     "operations"

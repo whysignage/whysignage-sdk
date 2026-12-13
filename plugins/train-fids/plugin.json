@@ -1,11 +1,11 @@
 {
   "id": "com.whysignage.train-fids",
   "name": "Train Station FIDS & Solari Split-Flap Board",
-  "version": "2.39.0",
+  "version": "2.39.1",
   "description": "Official railway departures and arrivals display board for hotels, lobbies, and transit hubs with authentic rotating Solari split-flap letters, free commercial Open Data feeds (Swiss OpenData, Finland Fintraffic CC BY 4.0, Belgium iRail CC BY 4.0, Norway Entur NLOD), BYO connectors, manual shuttle rows, offline manifest cache, and 14 languages.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "widgets",
     "utilities",

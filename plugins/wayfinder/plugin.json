@@ -5,7 +5,7 @@
   "description": "Mappa interattiva multi-piano con calcolo percorso A*, filtro accessibilita PMR/ascensori e handoff QR verso PWA mobile.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.3.0",
+  "min_core_version": "2.54.6",
   "categories": ["wayfinder", "widgets"],
   "permissions": ["wayfinder.open", "locale.set", "events.emit", "storage.kv"],
   "layers": {

@@ -5,7 +5,7 @@
   "description": "Trigger bidirectional HMAC-SHA256 con protezione replay per workflow n8n e Node-RED (cambio playlist, alert, eventi touch).",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.3.0",
+  "min_core_version": "2.54.6",
   "categories": ["integrations", "utilities"],
   "permissions": ["events.emit", "playlist.switch", "template.load", "network.http", "storage.kv"],
   "layers": {

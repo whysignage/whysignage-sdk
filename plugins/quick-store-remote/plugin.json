@@ -5,7 +5,7 @@
   "description": "Lightweight PIN-protected mobile PWA (/r/{token}) for instant storefront display overrides with anti-brute-force lockout (5 attempts / 15 min) and auto-return timer.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "utilities",
     "operations"

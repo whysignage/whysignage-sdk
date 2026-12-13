@@ -5,7 +5,7 @@
   "description": "Displays curated 4-5 star customer reviews from Places/JSON/CSV feeds with moderation queue, keyword filters, average score badge, and offline review QR.",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "widgets",
     "marketing"

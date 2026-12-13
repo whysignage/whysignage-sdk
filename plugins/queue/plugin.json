@@ -5,7 +5,7 @@
   "description": "Professional QR Queue Management display widget and ultra-secure web/app advance appointment booking (CSP frame-ancestors, HMAC signed embed tokens, day & time-window/exact-time calendar, express check-in QR pass, real-time SSE, Web Audio chime, TTS announcements, and 14-language RTL/LTR support).",
   "author": "WhySignage Team",
   "license": "MIT",
-  "min_core_version": "0.4.0",
+  "min_core_version": "2.54.6",
   "categories": [
     "widgets",
     "utilities"
