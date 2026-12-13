@@ -56,7 +56,7 @@ test('contrast, text bounds and initial playback safe defaults',()=>{
   assert.equal(visual(s,100).canUndo,false);
 });
 const token='9'.repeat(64),origin='https://score.example.test';
-const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6zGcAAAAASUVORK5CYII=';
+const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII=';
 test('local HTTP service: both displays see one revision, writes persisted after restart',async t=>{
   const dataDir=await mkdtemp(path.join(tmpdir(),'matchday-test-'));t.after(()=>rm(dataDir,{recursive:true,force:true}));
   let n=1000;
@@ -70,21 +70,28 @@ test('local HTTP service: both displays see one revision, writes persisted after
   t.after(stop);
   await start();
   const headers={'Content-Type':'application/json','Authorization':'Bearer '+token,'Origin':origin,'Host':'score.example.test'};
-  const get=()=>fetch(net+'/state').then(r=>r.json());
-  const post=(rev,command)=>new Promise((resolve,reject)=>{
+  const get=()=>requestFromFixture('/state').then(r=>r.data);
+  const post=(rev,command)=>requestFromFixture('/command',{rev,command});
+  const requestFromFixture=(route,payload,overrides={})=>new Promise((resolve,reject)=>{
     import('node:http').then(({request})=>{
-      const req=request(net+'/command',{method:'POST',headers},res=>{
+      const req=request(net+route,{method:payload?'POST':'GET',headers:{...headers,...overrides}},res=>{
         let data='';
         res.on('data',c=>{data+=c;});
-        res.on('end',()=>resolve({status:res.statusCode,data:JSON.parse(data)}));
+        res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,data:res.headers['content-type']?.startsWith('application/json')?JSON.parse(data):null}));
       });
-      req.on('error',reject);req.end(JSON.stringify({rev,command}));
+      req.on('error',reject);req.end(payload?JSON.stringify(payload):undefined);
     },reject);
   });
-  assert.equal((await fetch(net+'/')).headers.get('x-frame-options'),'DENY');
-  assert.match((await fetch(net+'/display')).headers.get('content-security-policy'),/frame-ancestors https:\/\/player.example.test/);
+  assert.equal((await requestFromFixture('/')).headers['x-frame-options'],'DENY');
+  assert.match((await requestFromFixture('/display')).headers['content-security-policy'],/frame-ancestors https:\/\/player.example.test/);
+  assert.equal((await fetch(net+'/state')).status,421);
   assert.equal((await get()).home.score,0);
-  const a=await post(0,{type:'score',side:'home',value:3});
+  const cmd={rev:0,command:{type:'score',side:'home',value:3}};
+  assert.equal((await requestFromFixture('/command',cmd,{Authorization:''})).status,401);
+  assert.equal((await requestFromFixture('/command',cmd,{Origin:''})).status,403);
+  assert.equal((await requestFromFixture('/display',cmd)).status,404);
+  assert.equal((await get()).home.score,0);
+  const a=await post(0,cmd.command);
   assert.equal(a.status,200);assert.equal(a.data.home.score,3);
   assert.deepEqual(await Promise.all([get(),get()]),[a.data,a.data]);
   assert.equal((await post(0,{type:'score',side:'home',value:3})).status,409);
@@ -92,14 +99,14 @@ test('local HTTP service: both displays see one revision, writes persisted after
   assert.equal((await get()).theme.homeName,'Casa');
   const g=await post(1,{type:'graphics',theme:{...a.data.theme,homeName:'Azul'},uploads:{sponsorLogo:png}});
   assert.equal(g.status,200);assert.equal(g.data.theme.homeName,'Azul');
-  assert.equal((await fetch(net+'/logo/'+g.data.theme.sponsorLogo)).headers.get('content-type'),'image/png');
+  assert.equal((await requestFromFixture('/logo/'+g.data.theme.sponsorLogo)).headers['content-type'],'image/png');
   assert.equal((await post(2,{type:'toggle'})).status,200);
   await stop();n=5400;await start();
   const resumed=await get();
   assert.equal(resumed.clockMs,595600);assert.equal(resumed.home.score,3);assert.equal(resumed.theme.homeName,'Azul');
   const removed=await post(3,{type:'graphics',theme:resumed.theme,uploads:{sponsorLogo:null}});
   assert.equal(removed.status,200);assert.equal(removed.data.theme.sponsorLogo,null);
-  assert.equal((await fetch(net+'/logo/'+g.data.theme.sponsorLogo)).status,404);
+  assert.equal((await requestFromFixture('/logo/'+g.data.theme.sponsorLogo)).status,404);
 });
 const startRacket=(sport,deuce,deciding='regular',bestOf=3)=>go(fresh(),'new',{sport,deuce,deciding,bestOf});
 const point=(s,side)=>go(s,'point',{side});
@@ -283,4 +290,94 @@ test('hockey penalties move with the game clock, only minor release is available
 test('clock expiry normalizes the running flag and preserves suspension state',()=>{
   let s=go(go(fresh(),'edit-clock',{seconds:3}),'toggle');
   const v=visual(s,4000);assert.equal(v.phase,'break');assert.equal(v.running,false);
+});
+const startRally=(sport,settings={})=>go(fresh(),'new',{sport,bestOf:3,target:21,first:'home',...settings});
+test('table tennis serves twice, then alternates every point after 10–10',()=>{
+  let s=startRally('tabletennis');
+  assert.equal(s.rally.server,'home');s=point(s,'away');
+  assert.equal(s.rally.server,'home');s=point(s,'home');
+  assert.equal(s.rally.server,'away');
+  for(let i=0;i<9;i++)s=points(s,['home','away']);
+  assert.deepEqual(s.rally.points,{home:10,away:10});assert.equal(s.rally.server,'home');
+  s=point(s,'home');assert.equal(s.rally.server,'away');assert.equal(s.rally.games.home,0);
+  s=point(s,'home');assert.equal(s.rally.games.home,1);assert.equal(s.rally.server,'away');
+  s=go(s,'undo');assert.deepEqual(s.rally.points,{home:11,away:10});
+});
+test('table tennis accepts best of seven and requires four games',()=>{
+  let s=startRally('tabletennis',{bestOf:7});
+  s=sweep(s,'away',33);assert.equal(s.rally.winner,null);
+  s=sweep(s,'away',11);assert.equal(s.rally.winner,'away');
+  assert.equal(s.rally.history.length,4);
+});
+test('badminton rally winner serves; 21-point and 15-point formats close at their caps',()=>{
+  for(const [target,cap] of [[21,30],[15,21]]){
+    let s=startRally('badminton',{target,first:'away'});
+    s=point(s,'home');assert.equal(s.rally.server,'home');s=point(s,'away');assert.equal(s.rally.server,'away');
+    for(let i=1;i<cap-1;i++)s=points(s,['home','away']);
+    assert.equal(s.rally.games.home,0);
+    s=point(s,'home');
+    assert.deepEqual(s.rally.history[0],{home:cap,away:cap-1});
+    assert.equal(s.rally.first,'home');assert.equal(s.rally.server,'home');
+  }
+});
+const startGrid=()=>go(fresh(),'new',{sport:'gridiron',minutes:15});
+test('football americano drive and independent play clock; touchdown pauses game for the try',()=>{
+  let s=go(startGrid(),'grid-drive',{side:'away',down:4,distance:'goal'});
+  assert.deepEqual(s.grid.drive,{team:'away',down:4,distance:'goal'});
+  s=go(s,'grid-play',{seconds:25});
+  assert.equal(visual(s,3000).shotMs,23000);assert.equal(visual(s,3000).clockMs,900000);
+  s=go(s,'toggle',{},3000);
+  s=go(s,'grid-score',{side:'away',kind:'touchdown'},8000);
+  assert.equal(s.away.score,6);assert.equal(s.grid.tryTeam,'away');
+  assert.equal(visual(s,9000).clockMs,895000);assert.equal(visual(s,9000).running,false);
+  assert.throws(()=>go(s,'toggle'),/try/);
+  assert.throws(()=>go(s,'grid-score',{side:'home',kind:'extra'}),/non valido/);
+  s=go(s,'grid-score',{side:'away',kind:'extra'});assert.equal(s.away.score,7);assert.equal(s.grid.tryTeam,null);
+  s=go(s,'undo');assert.equal(s.away.score,6);assert.equal(s.grid.tryTeam,'away');
+});
+test('football americano defensive try, field goal, safety and half-time timeout reset',()=>{
+  let s=startGrid();
+  s=go(s,'grid-score',{side:'home',kind:'touchdown'});s=go(s,'grid-score',{side:'away',kind:'defensiveTwo'});
+  s=go(s,'grid-score',{side:'away',kind:'fieldGoal'});s=go(s,'grid-score',{side:'home',kind:'safety'});
+  assert.equal(s.home.score,8);assert.equal(s.away.score,5);
+  for(let i=0;i<3;i++)s=go(s,'timeouts',{side:'home',value:1});
+  assert.throws(()=>go(s,'timeouts',{side:'home',value:1}),/non valido/);
+  s=go({...s,period:2,phase:'break'},'next');
+  assert.equal(s.home.timeouts,0);assert.equal(s.period,3);
+});
+const startWater=()=>go(fresh(),'new',{sport:'waterpolo',minutes:8,full:28,short:18,exclusion:18});
+test('water polo times possession and exclusions independently, then resets them on goal',()=>{
+  let s=go(startWater(),'toggle');
+  s=go(s,'suspension',{side:'away'},2000);
+  s=go(s,'water-restart',{},2000);
+  assert.equal(visual(s,3000).shotMs,26000);assert.deepEqual(visual(s,3000).suspensions.away,[17000]);
+  s=go(s,'shot',{seconds:18},4000);
+  assert.equal(visual(s,5000).shotMs,17000);
+  s=go(s,'score',{side:'home',value:1},6000);
+  const v=visual(s,7000);
+  assert.equal(v.home.score,1);assert.equal(v.running,false);assert.equal(v.shotMs,28000);
+  assert.deepEqual(v.suspensions.away,[]);
+  s=go(s,'undo',{},7000);
+  assert.equal(s.home.score,0);assert.deepEqual(visual(s,7000).suspensions.away,[14000]);
+});
+test('water polo tops up a short clock and ends a level match by shootout, not overtime',()=>{
+  let s=go(startWater(),'toggle');
+  s=go(s,'water-restart',{},23000);
+  assert.equal(visual(s,23000).shotMs,18000);
+  s={...s,period:4,phase:'break',clock:{end:null,ms:0}};
+  assert.throws(()=>go(s,'next',{extra:true}),/rigori/);
+  s=go(s,'shootout',{side:'away'});s=go(s,'kick',{side:'away',scored:true});
+  assert.equal(s.shootout.next,'home');
+});
+test('logo sanitizer keeps valid image data and removes metadata',async()=>{
+  const {cleanPng}=await import('./png.mjs');
+  const raw=Buffer.from(png,'base64');
+  assert.deepEqual(cleanPng(raw),raw);
+  const {crc32}=await import('node:zlib');
+  const note=Buffer.from('tEXtCopyright\0Example');
+  const chunk=Buffer.alloc(note.length+8);
+  chunk.writeUInt32BE(note.length-4);note.copy(chunk,4);
+  chunk.writeUInt32BE(crc32(note),note.length+4);
+  assert.deepEqual(cleanPng(Buffer.concat([raw.subarray(0,33),chunk,raw.subarray(33)])),raw);
+  const broken=Buffer.from(raw);broken[45]^=1;assert.equal(cleanPng(broken),null);
 });

@@ -3,15 +3,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {cleanPng} from './png.mjs';
 import {fresh,transition,visual,Invalid} from './match.mjs';
 const web=new URL('./public/',import.meta.url);
 const files=new Map([['/',['operator.html','text/html']],['/display',['display.html','text/html']],
   ['/style.css',['style.css','text/css']],['/ui.js',['ui.js','text/javascript']]]);
 const hash=v=>createHash('sha256').update(v).digest();
-const pngHeader=Buffer.from('89504e470d0a1a0a0000000d49484452','hex');
-const isPNG=b=>b.length>=45 && b.length<=250000 && b.subarray(0,16).equals(pngHeader) &&
-  [b.readUInt32BE(16),b.readUInt32BE(20)].every(n=>n>0&&n<=512) &&
-  b.subarray(-12).equals(Buffer.from('0000000049454e44ae426082','hex'));
 const maxBody=1010000;
 const logoFields=['homeLogo','awayLogo','sponsorLogo'];
 class RequestError extends Error {
@@ -37,6 +34,7 @@ export async function makeMatchday({dataDir,token,operatorOrigin,displayAncestor
   if(typeof token!=='string'|| !/^[0-9a-f]{48,128}$/i.test(token)) throw new Error('MATCHDAY_TOKEN must be at least 48 hex characters.');
   const tokenHash=hash('Bearer '+token);
   const target=origin(operatorOrigin);
+  if(target.protocol!=='https:'&&!['127.0.0.1','localhost','[::1]'].includes(target.hostname)) throw new Error('Remote operation requires HTTPS.');
   const frameOrigins=displayAncestors.map(v=>origin(v,{display:true}).origin);
   await fs.mkdir(dataDir,{recursive:true,mode:0o700});
   const persisted=path.join(dataDir,'match.json');
@@ -61,6 +59,7 @@ export async function makeMatchday({dataDir,token,operatorOrigin,displayAncestor
     res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors "+ancestors);
     if(ancestors==="'none'")res.setHeader('X-Frame-Options','DENY');
     try{
+      if(req.headers.host!==target.host)return json(res,421,{error:'Host non autorizzato.'});
       if(req.method==='GET'){
         if(snapshots.has(u)){const [bytes,type]=snapshots.get(u);res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(bytes);}
         if(u==='/state') return json(res,200,visual(s,now()));
@@ -70,7 +69,7 @@ export async function makeMatchday({dataDir,token,operatorOrigin,displayAncestor
           if(bytes){res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'private, max-age=86400, immutable'});return res.end(bytes);}
         }
       } else if(req.method==='POST' && u==='/command'){
-        if(req.headers.origin!==target.origin || req.headers.host!==target.host) return json(res,403,{error:'Origine non autorizzata.'});
+        if(req.headers.origin!==target.origin) return json(res,403,{error:'Origine non autorizzata.'});
         if(!timingSafeEqual(hash(req.headers.authorization||''),tokenHash))return json(res,401,{error:'Codice regia non valido.'});
         const op=await body(req);
         const snapshot=await writeOperation(async()=>{
@@ -86,8 +85,8 @@ export async function makeMatchday({dataDir,token,operatorOrigin,displayAncestor
             for(const [field,png] of Object.entries(command.uploads)){
               if(!logoFields.includes(field) || (png!==null && (typeof png!=='string'||!/^([A-Za-z0-9+/]+={0,2})$/.test(png))))
                 throw new RequestError(400,'Scegli un PNG valido.');
-              const bytes=png===null?null:Buffer.from(png,'base64');
-              if(bytes&&!isPNG(bytes))throw new RequestError(400,'Logo PNG non valido o troppo grande.');
+              const bytes=png===null?null:cleanPng(Buffer.from(png,'base64'));
+              if(png!==null&&!bytes)throw new RequestError(400,'Logo PNG non valido o troppo grande.');
               const id=bytes?`${s.rev+1}-${hash(bytes).toString('hex').slice(0,32)}.png`:null;
               next.theme[field]=id;
               if(bytes)writes.set(path.join(dataDir,id),bytes);
@@ -126,8 +125,9 @@ export async function makeMatchday({dataDir,token,operatorOrigin,displayAncestor
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const bind=process.env.MATCHDAY_BIND||'127.0.0.1';
   const port=Number(process.env.PORT||8724);
-  const operatorOrigin=process.env.MATCHDAY_ORIGIN||`http://127.0.0.1:${port}`;
-  if(!['127.0.0.1','::1'].includes(bind) && !operatorOrigin.startsWith('https://'))
+  const localHost=bind==='::1'?'[::1]':'127.0.0.1';
+  const operatorOrigin=process.env.MATCHDAY_ORIGIN||`http://${localHost}:${port}`;
+  if(!['127.0.0.1','::1'].includes(bind))
     throw new Error('LAN operation requires an HTTPS reverse proxy. Keep Matchday on loopback behind the proxy.');
   const demo=process.env.MATCHDAY_DEMO==='1';
   if(demo&&!['127.0.0.1','::1'].includes(bind))throw new Error('Demo is local only.');
