@@ -35,6 +35,8 @@
       const SCHEMA = [{"key":"hours_slug","type":"string","tier_ui":"easy","label":"Location Slug","default":"farmacia-centrale","required":true,"feature_key":"smart-hours-duty:weekly_and_holidays"},{"key":"timezone","type":"string","tier_ui":"easy","label":"IANA Timezone","default":"Europe/Rome"},{"key":"closed_headline","type":"string","tier_ui":"easy","label":"Closed Headline","default":"Closed — Nearest Open On-Duty Location:"},{"key":"duty_roster_url","type":"url","tier_ui":"pro","label":"Duty Roster CSV/JSON URL","feature_key":"smart-hours-duty:duty_roster_sync"},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -85,11 +87,12 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('smart-hours-duty.config', JSON.stringify(values));
+
         if (values.locale) { await sdk?.storage.set('smart-hours-duty.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
-        await sdk?.events.emit('smart-hours-duty.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

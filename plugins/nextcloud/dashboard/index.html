@@ -40,6 +40,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const urlEl = document.getElementById('webdavUrl');
       const pathEl = document.getElementById('remotePath');
       const userEl = document.getElementById('username');
@@ -53,29 +55,30 @@
         if (typeof cfg.webdav_url === 'string') urlEl.value = cfg.webdav_url;
         if (typeof cfg.remote_path === 'string' && cfg.remote_path) pathEl.value = cfg.remote_path;
         if (typeof cfg.username === 'string') userEl.value = cfg.username;
-        if (typeof cfg.app_password === 'string') passEl.value = cfg.app_password;
         if (cfg.interval_minutes !== undefined) intEl.value = String(cfg.interval_minutes);
         if (typeof cfg.target_folder === 'string' && cfg.target_folder) targetEl.value = cfg.target_folder;
       }
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (!ev.data || typeof ev.data !== 'object') return;
         if (ev.data.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce !== qNonce) return;
+
           applyConfig(ev.data.config || {});
         }
       });
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'events.emit'] });
-        urlEl.value = (await sdk?.storage.get('nc.webdav_url')) || '';
-        pathEl.value = (await sdk?.storage.get('nc.remote_path')) || '/DigitalSignage';
-        userEl.value = (await sdk?.storage.get('nc.username')) || '';
-        passEl.value = (await sdk?.storage.get('nc.app_password')) || '';
-        intEl.value = (await sdk?.storage.get('nc.interval_min')) || '15';
-        targetEl.value = (await sdk?.storage.get('nc.target_folder')) || 'Nextcloud Sync';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        urlEl.value = '';
+        pathEl.value = '/DigitalSignage';
+        userEl.value = '';
+
+        intEl.value = '15';
+        targetEl.value = 'Nextcloud Sync';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -85,19 +88,13 @@
           webdav_url: urlEl.value.trim(),
           remote_path: pathEl.value.trim(),
           username: userEl.value.trim(),
-          app_password: passEl.value.trim(),
+          ...(passEl.value.trim() ? { app_password: passEl.value.trim() } : {}),
           interval_minutes: Number(intEl.value) || 15,
           target_folder: targetEl.value.trim()
         };
-        await sdk?.storage.set('nc.webdav_url', config.webdav_url);
-        await sdk?.storage.set('nc.remote_path', config.remote_path);
-        await sdk?.storage.set('nc.username', config.username);
-        await sdk?.storage.set('nc.app_password', config.app_password);
-        await sdk?.storage.set('nc.interval_min', String(config.interval_minutes));
-        await sdk?.storage.set('nc.target_folder', config.target_folder);
-        await sdk?.events.emit('nextcloud.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Parametri WebDAV salvati.';
       });

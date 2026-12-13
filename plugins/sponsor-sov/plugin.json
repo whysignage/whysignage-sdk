@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.sponsor-sov",
   "name": "Sponsor Slots & Advertiser Reports (DOOH SoV)",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "Share-of-Voice DOOH advertiser monetization powered by Proof-of-Play telemetry with under-delivery alerts and tokenized CSV/printable PDF sponsor portals.",
   "author": "WhySignage Team",
   "license": "MIT",

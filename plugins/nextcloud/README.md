@@ -21,3 +21,14 @@ Automated **Nextcloud / WebDAV shared-folder media sync** plugin for WhySignage 
    - **Authorized Media & Copyright Clearance:** Operators are solely responsible for ensuring all files synced from Nextcloud/WebDAV folders are legally cleared (copyright, model releases, music/video rights) for public commercial display.
    - **Least-Privilege WebDAV Access:** Always bind the plugin to dedicated read-only Nextcloud App Passwords and restrict synced folders to reviewed signage assets to prevent accidental or unauthorized content publication.
    - **Upstream Server Terms:** Use of Nextcloud servers (AGPLv3 / Nextcloud Enterprise) is governed by the operator's infrastructure policies and Nextcloud's license.
+
+### Configurazione sicura
+
+Usare un endpoint WebDAV HTTPS impostato nel pannello e, se necessario, una
+password applicativa con privilegi minimi. Il plugin esegue PROPFIND solo per
+una sincronizzazione esplicita e importa solo i riferimenti della stessa
+origine e della cartella configurata, fino a 32 file per passaggio. URL,
+cartella e credenziali non vengono accettati dall'evento; lo stato riporta
+conteggi, non nomi dei file o corpo della risposta. L’import effettivo è
+soggetto all’autorizzazione e alla politica di rete dell’host Core.
+Ruotare le credenziali che erano memorizzate nei KV delle versioni precedenti.

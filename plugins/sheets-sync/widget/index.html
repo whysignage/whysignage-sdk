@@ -21,7 +21,19 @@
         var rows=(d&&d.rows)||[];var el=document.getElementById('out');
         if(!rows.length){el.textContent='No cached rows';return;}
         var cols=Object.keys(rows[0]).filter(function(k){return k[0]!=='_';});
-        el.innerHTML='<table><thead><tr>'+cols.map(function(c){return'<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>'+rows.slice(0,12).map(function(r){return'<tr>'+cols.map(function(c){return'<td>'+(r[c]||'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+        const table = document.createElement('table');
+        const head = table.createTHead().insertRow();
+        for (const column of cols) {
+          const label = document.createElement('th');
+          label.textContent = column;
+          head.append(label);
+        }
+        const body = table.createTBody();
+        for (const row of rows.slice(0, 12)) {
+          const line = body.insertRow();
+          for (const column of cols) line.insertCell().textContent = String(row?.[column] ?? '');
+        }
+        el.replaceChildren(table);
       }
       function sync(cfg){
         var slug=(cfg&&cfg.feed_slug)||'menu-bar-live';

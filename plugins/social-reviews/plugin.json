@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.social-reviews",
   "name": "Social Proof & Live Reviews Board",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "Displays curated 4-5 star customer reviews from Places/JSON/CSV feeds with moderation queue, keyword filters, average score badge, and offline review QR.",
   "author": "WhySignage Team",
   "license": "MIT",

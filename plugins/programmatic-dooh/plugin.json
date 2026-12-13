@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.programmatic-dooh",
   "name": "Programmatic DOOH & VAST 4.x Backfill",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "Opportunistic VAST 4.x / programmatic ad-network backfill with dynamic player macro expansion, IAB category brand-safety blocklist, floor CPM guard, and Proof-of-Play reconciliation.",
   "author": "WhySignage Team",
   "license": "MIT",

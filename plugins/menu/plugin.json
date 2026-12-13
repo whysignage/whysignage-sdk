@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.menu",
   "name": "Smart Digital Menu & Table Ordering",
-  "version": "2.33.0",
+  "version": "2.33.1",
   "description": "Official Smart Digital Menu display widget for WhySignage: showcases featured dishes & active offers on screens with a live scannable QR code in all 14 languages.",
   "author": "WhySignage Team",
   "license": "MIT",

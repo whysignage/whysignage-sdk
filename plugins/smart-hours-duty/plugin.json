@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.smart-hours-duty",
   "name": "Smart Opening Hours & On-Duty Roster",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "Automated storefront open/closed playlist switching with holiday overrides, CSV/JSON pharmacy & medical duty-roster sync, and offline Google/Apple/OSM Maps QR navigation.",
   "author": "WhySignage Team",
   "license": "MIT",

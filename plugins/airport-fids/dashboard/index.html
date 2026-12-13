@@ -61,6 +61,8 @@
     <script>
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       const slugEl = document.getElementById('slugInput');
       const serverEl = document.getElementById('serverInput');
       const styleEl = document.getElementById('styleInput');
@@ -68,8 +70,10 @@
       const msgEl = document.getElementById('msg');
 
       window.addEventListener('message', (ev) => {
+        if (!hasConfigHost() || ev.source !== window.parent || ev.origin !== parentOrigin ||
+            ev.data?.nonce !== qNonce) return;
         if (ev.data?.type === 'whysignage:plugin_config') {
-          if (qNonce && ev.data.nonce && ev.data.nonce !== qNonce) return;
+
           const c = ev.data.config || {};
           if (c.board_slug) slugEl.value = c.board_slug;
           if (c.server_url) serverEl.value = c.server_url;
@@ -80,12 +84,12 @@
 
       (async () => {
         sdk?.init({ permissions: ['network.http', 'storage.kv', 'locale.set', 'events.emit'] });
-        slugEl.value = (await sdk?.storage.get('airport.board_slug')) || 'hotel-solari';
-        serverEl.value = (await sdk?.storage.get('airport.server_url')) || '';
-        styleEl.value = (await sdk?.storage.get('airport.display_style')) || 'splitflap';
-        localeEl.value = (await sdk?.storage.get('airport.locale')) || 'it';
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, '*');
+        slugEl.value = 'hotel-solari';
+        serverEl.value = '';
+        styleEl.value = 'splitflap';
+        localeEl.value = 'it';
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:request_config', nonce: qNonce }, parentOrigin);
         }
       })();
 
@@ -97,13 +101,9 @@
           display_style: styleEl.value || 'splitflap',
           locale: localeEl.value || 'it'
         };
-        await sdk?.storage.set('airport.board_slug', config.board_slug);
-        await sdk?.storage.set('airport.server_url', config.server_url);
-        await sdk?.storage.set('airport.display_style', config.display_style);
-        await sdk?.storage.set('airport.locale', config.locale);
-        await sdk?.events.emit('airport.config.saved', config);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config }, parentOrigin);
         }
         msgEl.textContent = 'Configurazione Airport FIDS salvata.';
       });

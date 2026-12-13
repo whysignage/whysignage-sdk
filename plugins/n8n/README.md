@@ -21,3 +21,13 @@ Signed **bidirectional webhook integration** for **n8n** and **Node-RED** workfl
    - **Webhook Security & SSRF Controls:** Operators are responsible for rotating HMAC secrets, restricting outbound webhook destinations to trusted internal/HTTPS endpoints, enforcing rate limits, and sanitizing downstream template/playlist payloads.
    - **Third-Party Automation Licenses:** Self-hosted or cloud **n8n** (Sustainable Use License / Enterprise) and **Node-RED** (Apache-2.0) remain governed by their own licenses and commercial terms.
    - **PII Minimization:** Avoid transmitting unmasked personal data through public kiosk event webhooks without appropriate encryption, GDPR legal basis, and data-retention controls.
+
+### Configurazione sicura
+
+Le consegne richiedono un endpoint HTTPS e un segreto HMAC configurato nel
+pannello. Il filtro predefinito è `trigger_fired`; specificare gli eventi
+consentiti per nome, separati da virgola. Il corpo è limitato a metadati
+operativi documentati dal contratto del plugin, non al payload originale.
+L’evento non può modificare URL o segreto. Ruotare le credenziali che erano
+memorizzate nei KV delle versioni precedenti e rimuovere le copie storiche
+secondo la procedura del server.

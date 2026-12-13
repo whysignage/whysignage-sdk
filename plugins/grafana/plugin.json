@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.grafana",
   "name": "Grafana Live KPI Kiosk Embed",
-  "version": "2.28.0",
+  "version": "2.28.1",
   "description": "Incorpora dashboard Grafana kiosk-mode con autenticazione token lato server e refresh controllato.",
   "author": "WhySignage Team",
   "license": "MIT",

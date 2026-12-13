@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.weather-triggers",
   "name": "Contextual Weather-Triggered Rules",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "Contextual signage automation driven by geolocated weather_configs snapshots with AND/OR multi-condition matrices and anti-flapping hysteresis thresholds.",
   "author": "WhySignage Team",
   "license": "MIT",

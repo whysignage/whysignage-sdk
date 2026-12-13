@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.queue",
   "name": "Smart Queue & QR Ticket",
-  "version": "2.40.0",
+  "version": "2.40.1",
   "description": "Professional QR Queue Management display widget and ultra-secure web/app advance appointment booking (CSP frame-ancestors, HMAC signed embed tokens, day & time-window/exact-time calendar, express check-in QR pass, real-time SSE, Web Audio chime, TTS announcements, and 14-language RTL/LTR support).",
   "author": "WhySignage Team",
   "license": "MIT",

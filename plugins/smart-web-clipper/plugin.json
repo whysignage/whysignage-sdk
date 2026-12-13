@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.smart-web-clipper",
   "name": "Smart Web Clipper & Anti-404 Watchdog",
-  "version": "2.41.0",
+  "version": "2.41.1",
   "description": "SSRF-safe web snapshotter with Cookie-Banner Killer, CSS selector cropping, and Anti-404/monochrome entropy watchdog retaining the last valid capture.",
   "author": "WhySignage Team",
   "license": "MIT",

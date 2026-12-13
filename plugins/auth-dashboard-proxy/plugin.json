@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.auth-dashboard-proxy",
   "name": "Authenticated Dashboard & KPI Proxy",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "Server-side AES-256-GCM credential vault and HMAC-signed reverse proxy for Grafana, Power BI, Looker, and internal dashboards with snapshot fallback.",
   "author": "WhySignage Team",
   "license": "MIT",

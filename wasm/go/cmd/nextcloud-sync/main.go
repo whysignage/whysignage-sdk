@@ -3,167 +3,79 @@
 package main
 
 import (
-	"encoding/json"
-	"net/url"
-	"path"
-	"strings"
-
 	sdk "github.com/whysignage/whysignage-sdk/wasm/go"
 )
 
-func init() {
-	sdk.RegisterEventHandler("*", handleEvent)
-}
+func init() { sdk.RegisterEventHandler("*", handleEvent) }
 
 //go:wasmexport plugin_init
 func plugin_init() int32 {
-	sdk.Log(sdk.LogInfo, "com.whysignage.nextcloud initialized")
 	sdk.KVSet("status", "ready")
 	sdk.EmitEvent("nextcloud.sync.ready", `{"protocol":"webdav","method":"PROPFIND","status":"ready"}`)
 	return 0
 }
 
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if trimmed := strings.TrimSpace(v); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
-}
-
-func stringField(data map[string]any, keys ...string) string {
-	for _, key := range keys {
-		if raw, ok := data[key].(string); ok && strings.TrimSpace(raw) != "" {
-			return strings.TrimSpace(raw)
-		}
-	}
-	return ""
-}
-
-func kvString(keys ...string) string {
-	for _, key := range keys {
-		if val, ok := sdk.KVGet(key); ok && strings.TrimSpace(val) != "" {
-			return strings.TrimSpace(val)
-		}
-	}
-	return ""
-}
-
 func handleEvent(payload string) int32 {
-	sdk.KVSet("last_event", payload)
-	var data map[string]any
-	_ = json.Unmarshal([]byte(payload), &data)
-
-	if u := stringField(data, "webdav_url", "webdavUrl", "sync_url"); u != "" {
-		sdk.KVSet("nc.webdav_url", u)
-	}
-	if p := stringField(data, "remote_path", "remotePath"); p != "" {
-		sdk.KVSet("nc.remote_path", p)
-	}
-	if usr := stringField(data, "username"); usr != "" {
-		sdk.KVSet("nc.username", usr)
-	}
-	if pw := stringField(data, "app_password", "password"); pw != "" {
-		sdk.KVSet("nc.app_password", pw)
-	}
-
-	syncURL := firstNonEmpty(
-		stringField(data, "sync_url", "webdav_url", "webdavUrl", "feed_url"),
-		kvString("nc.webdav_url", "sync_url"),
-	)
-	if syncURL == "" {
-		sdk.EmitEvent("nextcloud.sync.completed", `{"ok":true,"fetched":false,"files_count":0}`)
-		return 0
-	}
-
-	remotePath := firstNonEmpty(
-		stringField(data, "remote_path", "remotePath"),
-		kvString("nc.remote_path"),
-	)
-	if remotePath != "" && !strings.HasSuffix(strings.TrimRight(syncURL, "/"), strings.TrimRight(remotePath, "/")) {
-		syncURL = strings.TrimRight(syncURL, "/") + "/" + strings.TrimLeft(remotePath, "/")
-	}
-
-	username := firstNonEmpty(stringField(data, "username"), kvString("nc.username"))
-	password := firstNonEmpty(stringField(data, "app_password", "password"), kvString("nc.app_password"))
-
-	headers := map[string]string{
-		"Depth":        "1",
-		"Content-Type": "application/xml; charset=utf-8",
-	}
-	if username != "" && password != "" {
-		headers["Authorization"] = sdk.BuildBasicAuthHeader(username, password)
-	}
-
-	method := "PROPFIND"
-	reqBody := sdk.DefaultWebDAVPropfindBody()
-	if strings.EqualFold(stringField(data, "method"), "GET") {
-		method = "GET"
-		reqBody = ""
-		delete(headers, "Depth")
-		delete(headers, "Content-Type")
-	}
-
-	resp, err := sdk.HTTPFetchWithHeaders(method, syncURL, headers, reqBody)
+	event, err := sdk.ReadConnectorEvent(payload)
 	if err != nil {
-		sdk.Log(sdk.LogError, "nextcloud sync fetch error: "+err.Error())
 		return -1
 	}
-	sdk.KVSet("last_sync_body", resp)
-
-	hrefs, parseErr := sdk.ParseWebDAVPropfindHrefs(resp)
-	if parseErr != nil {
-		hrefs = nil
+	if !sdk.ConnectorEventAllowed("nextcloud.sync,nextcloud_sync,sync", event.Name) {
+		return 0
 	}
-
-	ingestedCount := 0
-	ingestMediaURL := func(rawCandidate string) {
-		trimmed := strings.TrimSpace(rawCandidate)
-		if trimmed == "" || strings.HasSuffix(trimmed, "/") {
-			return
-		}
-		lower := strings.ToLower(trimmed)
-		isMedia := false
-		for _, ext := range []string{".mp4", ".webm", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".pdf", ".mp3", ".wav"} {
-			if strings.HasSuffix(lower, ext) {
-				isMedia = true
-				break
-			}
-		}
-		if !isMedia {
-			return
-		}
-		resolved := trimmed
-		if baseU, errB := url.Parse(syncURL); errB == nil {
-			if refU, errR := url.Parse(trimmed); errR == nil {
-				resolved = baseU.ResolveReference(refU).String()
-			}
-		}
-		title := path.Base(trimmed)
-		if rc := sdk.IngestMedia(resolved, title); rc == 0 {
-			ingestedCount++
-		} else {
-			sdk.Log(sdk.LogWarn, "nextcloud media ingest skipped for "+resolved)
-		}
+	target := sdk.ConfiguredSetting("webdav_url", "nc.webdav_url", "sync_url")
+	if target == "" {
+		sdk.EmitEvent("nextcloud.sync.completed", sdk.ConnectorStatus(true, false, 0, 0))
+		return 0
 	}
-
-	if explicitURL := stringField(data, "ingest_url"); explicitURL != "" {
-		ingestMediaURL(explicitURL)
+	username := sdk.ConfiguredSetting("username", "nc.username")
+	password := sdk.ConfiguredSetting("app_password", "nc.app_password")
+	if (username == "") != (password == "") {
+		sdk.Log(sdk.LogError, "nextcloud requires both credential fields")
+		return -1
 	}
+	base, err := sdk.ConfiguredEndpoint(target, true)
+	if err != nil {
+		sdk.Log(sdk.LogError, "nextcloud requires a valid HTTPS WebDAV endpoint")
+		return -1
+	}
+	collection, err := sdk.WebDAVCollectionPath(base, sdk.ConfiguredSetting("remote_path", "nc.remote_path"))
+	if err != nil {
+		sdk.Log(sdk.LogError, "nextcloud WebDAV collection is invalid")
+		return -1
+	}
+	headers := map[string]string{"Depth": "1", "Content-Type": "application/xml; charset=utf-8"}
+	if username != "" {
+		headers["Authorization"] = sdk.BuildBasicAuthHeader(username, password)
+	}
+	resp, err := sdk.HTTPFetchWithHeaders("PROPFIND", collection.String(), headers, sdk.DefaultWebDAVPropfindBody())
+	if err != nil {
+		sdk.Log(sdk.LogError, "nextcloud listing request failed")
+		return -1
+	}
+	hrefs, err := sdk.ParseWebDAVPropfindHrefs(resp)
+	if err != nil {
+		sdk.Log(sdk.LogError, "nextcloud returned an invalid WebDAV listing")
+		return -1
+	}
+	const maxImports = 32
+	ingested, attempts := 0, 0
+	seen := map[string]bool{}
 	for _, href := range hrefs {
-		ingestMediaURL(href)
+		if attempts >= maxImports {
+			break
+		}
+		media, title, err := sdk.WebDAVMediaPath(collection, href)
+		if err != nil || seen[media.String()] {
+			continue
+		}
+		seen[media.String()] = true
+		attempts++
+		if sdk.IngestMedia(media.String(), title) == 0 {
+			ingested++
+		}
 	}
-
-	filesJSON, _ := json.Marshal(map[string]any{
-		"ok":             true,
-		"fetched":        true,
-		"files_count":    len(hrefs),
-		"ingested_count": ingestedCount,
-		"files":          hrefs,
-	})
-	sdk.KVSet("last_sync_files", string(filesJSON))
-	sdk.EmitEvent("nextcloud.sync.completed", string(filesJSON))
+	sdk.EmitEvent("nextcloud.sync.completed", sdk.ConnectorStatus(true, true, len(hrefs), ingested))
 	return 0
 }
 

@@ -35,6 +35,8 @@
       const SCHEMA = [{"key": "place_id", "type": "text", "tier_ui": "easy", "label": "Google Place ID", "feature_key": "social-reviews:manual_and_feed"}, {"key": "min_stars", "type": "number", "tier_ui": "easy", "label": "Minimum Stars", "default": 4, "min": 1, "max": 5}, {"key": "review_cta_url", "type": "url", "tier_ui": "easy", "label": "New Review QR URL"}, {"key": "exclude_keywords", "type": "text", "tier_ui": "pro", "label": "Excluded Keywords", "feature_key": "social-reviews:auto_sync_and_moderation"}, {"key": "dwell_sec", "type": "number", "tier_ui": "pro", "label": "Dwell Seconds", "default": 8, "min": 3, "max": 60}, {"key": "layout", "type": "select", "tier_ui": "pro", "label": "Card Layout", "default": "horizontal", "options": ["horizontal", "vertical", "grid"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -84,10 +86,10 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('social-reviews.config', JSON.stringify(values));
-        await sdk?.events.emit('social-reviews.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

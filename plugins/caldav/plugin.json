@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.caldav",
   "name": "CalDAV / ICS Meeting Room Display",
-  "version": "2.28.0",
+  "version": "2.28.1",
   "description": "Tabellone sale riunioni ed eventi da calendari CalDAV/ICS (Nextcloud, SOGo, Radicale) con stato libero/occupato.",
   "author": "WhySignage Team",
   "license": "MIT",

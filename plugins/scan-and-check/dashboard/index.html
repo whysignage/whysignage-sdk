@@ -35,6 +35,8 @@
       const SCHEMA = [{"key":"kiosk_slug","type":"string","tier_ui":"easy","label":"Kiosk Slug","default":"grocery-1","required":true,"feature_key":"scan-and-check:offline_catalog"},{"key":"currency","type":"select","tier_ui":"easy","label":"Display Currency","default":"EUR","options":["EUR","USD","GBP","CHF","JPY"]},{"key":"display_timeout_sec","type":"number","tier_ui":"pro","label":"Auto-Return Idle Timeout (sec)","default":12,"min":3,"max":120},{"key":"enable_cross_sell","type":"boolean","tier_ui":"pro","label":"Enable Cross-Sell & ERP Live Stock","default":true,"feature_key":"scan-and-check:erp_webhook_and_analytics"},{"key":"locale","type":"select","tier_ui":"easy","label":"Display Language (14 languages)","default":"it","options":["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"]}];
       const sdk = window.WhySignage;
       const qNonce = new URLSearchParams(window.location.search).get('nonce') || '';
+      const parentOrigin = /^https?:$/.test(window.location.protocol) ? window.location.origin : '';
+      const hasConfigHost = () => Boolean(qNonce && parentOrigin && window.parent !== window);
       let currentMode = 'easy';
       const formEl = document.getElementById('cfgForm');
       const values = {};
@@ -85,11 +87,12 @@
         renderFields();
       };
       document.getElementById('btnSave').onclick = async function() {
-        await sdk?.storage.set('scan-and-check.config', JSON.stringify(values));
+
         if (values.locale) { await sdk?.storage.set('scan-and-check.locale', String(values.locale)); await sdk?.events.emit('locale.changed', { locale: String(values.locale) }); }
-        await sdk?.events.emit('scan-and-check.saved', values);
-        if (window.parent && window.parent !== window) {
-          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: values }, '*');
+
+        if (hasConfigHost()) {
+          window.parent.postMessage({ type: 'whysignage:save_config', nonce: qNonce, config: Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+              !SCHEMA.some((field) => field.key === key && field.type === 'password' && !value))) }, parentOrigin);
         }
         document.getElementById('status').textContent = 'Saved';
       };

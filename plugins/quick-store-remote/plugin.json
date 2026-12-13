@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.quick-store-remote",
   "name": "Quick Storefront Remote (Mobile PIN)",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "Lightweight PIN-protected mobile PWA (/r/{token}) for instant storefront display overrides with anti-brute-force lockout (5 attempts / 15 min) and auto-return timer.",
   "author": "WhySignage Team",
   "license": "MIT",

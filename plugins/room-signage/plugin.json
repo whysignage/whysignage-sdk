@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.room-signage",
   "name": "Meeting Room Signage & QR Booking",
-  "version": "2.38.0",
+  "version": "2.38.1",
   "description": "ICS/CalDAV meeting room status signage evaluating real-time Free/Busy transitions offline from local clock + 24h signed timeline and QR instant booking.",
   "author": "WhySignage Team",
   "license": "MIT",

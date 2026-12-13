@@ -21,3 +21,18 @@ Bidirectional **Home Assistant MQTT Auto-Discovery** integration for WhySignage 
    - **MQTT & Network Security:** Intended for private LAN or VPN deployments with TLS encryption and authenticated MQTT ACLs. Operators are solely responsible for securing MQTT brokers and Home Assistant instances against unauthorized command injection.
    - **Third-Party Software:** Home Assistant (Apache-2.0) and third-party MQTT brokers are independent projects governed by their respective licenses.
    - **No Safety-Critical Actuation:** Never tie fire doors, emergency lighting, alarms, medical hardware, or hazardous physical machinery to unattended signage or MQTT playlist automations.
+
+### Configurazione sicura
+
+Configurare la destinazione nel pannello del plugin: gli eventi non possono
+cambiare URL, broker, topic o credenziali. Il bridge inoltra esclusivamente
+`device_online`, `device_offline` e la richiesta esplicita `ha.sync`, con i
+soli campi operativi previsti. Un webhook con bearer token richiede HTTPS.
+Per MQTT con TLS usare un broker `mqtts://`; una sottoscrizione con wildcard
+non è un topic di pubblicazione e viene sostituita dal topic di stato
+configurato per l’entità.
+
+Le versioni precedenti potevano copiare token ed eventi nei KV del plugin:
+ruotare le credenziali eventualmente usate con quelle versioni e rimuovere
+le copie storiche secondo la procedura del server. Il pannello non rimostra
+il token salvato; un campo vuoto durante una modifica non invia un nuovo token.
