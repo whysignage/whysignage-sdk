@@ -97,7 +97,17 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
         const widgetPath = path.join(dir, manifest.layers.client_widget.entrypoint);
         expect(fs.existsSync(widgetPath), `${slug} missing client widget`).toBe(true);
         const html = fs.readFileSync(widgetPath, 'utf8');
-        expect(html, `${slug} widget missing SDK bundle reference`).toContain('whysignage-sdk.iife.js');
+        if (manifest.id === 'com.whysignage.matchday') {
+          // This read-only screen receives state via a dedicated MessagePort.
+          // It must not load the generic SDK or open network access inside its sandbox.
+          expect(html).not.toContain('whysignage-sdk.iife.js');
+          expect(html).not.toMatch(/<script[^>]+src\s*=/i);
+          expect(html).toContain("connect-src 'none'");
+          expect(html).toContain('whysignage:matchday:connect');
+          expect(html).toContain('e.source!==window.parent');
+        } else {
+          expect(html, `${slug} widget missing SDK bundle reference`).toContain('whysignage-sdk.iife.js');
+        }
         expect(html, `${slug} widget missing box-sizing: border-box`).toMatch(/box-sizing\s*:\s*border-box/i);
         expect(html, `${slug} widget fell back to SDK Ready`).not.toContain('SDK Ready');
         expect(html, `${slug} widget has empty src attribute`).not.toMatch(/src\s*=\s*["']\s*["']/);

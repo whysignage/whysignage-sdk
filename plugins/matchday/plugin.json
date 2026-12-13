@@ -1,0 +1,14 @@
+{
+  "id": "com.whysignage.matchday",
+  "name": "Matchday Sports Scoreboard",
+  "version": "0.1.0",
+  "description": "Core-managed match control and a read-only scoreboard for assigned WhySignage players.",
+  "author": "WhySignage Team",
+  "license": "MIT",
+  "min_core_version": "2.54.7",
+  "categories": ["widgets", "operations"],
+  "permissions": [],
+  "layers": {
+    "client_widget": { "entrypoint": "widget/index.html", "offline_bundle": true, "sdk_version": "2.32.1" }
+  }
+}

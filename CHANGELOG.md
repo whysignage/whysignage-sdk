@@ -1,5 +1,9 @@
 # Changelog — WhySignage Plugin SDK
 
+## v2.32.2
+
+- Adds the official Matchday scoreboard package to the signed catalogue. Matchday requires Core 2.54.7 and Web Player 2.32.3 or later.
+
 ## v2.32.1 (2026-12-13)
 
 - Harden widget and connector boundaries and the signed plugin release pipeline.
