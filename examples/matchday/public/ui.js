@@ -3,11 +3,13 @@ const $=q=>document.querySelector(q);
 const el=(tag,c,txt)=>{const a=document.createElement(tag);if(c)a.className=c;if(txt)a.textContent=txt;return a;};
 const isOperator=document.body.classList.contains('operator');
 const board=$('.board'), health=$('#health');
-const labels={basket:{normal:'QUARTO',periods:4,values:[1,2,3]},futsal:{normal:'TEMPO',periods:2,values:[1]},football:{normal:'TEMPO',periods:2,values:[1]},handball:{normal:'TEMPO',periods:2,values:[1]}};
+const labels={basket:{normal:'QUARTO',periods:4,values:[1,2,3]},futsal:{normal:'TEMPO',periods:2,values:[1]},football:{normal:'TEMPO',periods:2,values:[1]},handball:{normal:'TEMPO',periods:2,values:[1]},rugby:{normal:'TEMPO',periods:2,values:[]},hockey:{normal:'PERIODO',periods:3,values:[1]}};
 const fields=['layout','homeName','awayName','event','bg','fg','accent','homeColor','awayColor','sponsor','sponsorMode'];
 const logoKeys=['homeLogo','awayLogo','sponsorLogo'];
 const racketSport=s=>s==='tennis'||s==='padel';
 const history=el('div','set-history');
+const diamond=el('div','diamond'), bagEls=[1,2,3].map(i=>el('span','bag bag-'+i));
+diamond.append(...bagEls);diamond.setAttribute('role','img');
 const eventLabel=el('div','event'),line=el('div','scoreline'),center=el('div','center'),sponsor=el('div','sponsor');
 const sponsorText=el('span'),sponsorImg=el('img');sponsorImg.alt='';
 const clock=el('div','clock'),period=el('div','period'),shot=el('div','shot');
@@ -17,7 +19,7 @@ for(const side of ['home','away']){
   const box=el('div','team '+side), head=el('div','team-name'),logo=el('img'),name=el('span'),score=el('div','score'),stat=el('div','stat');
   logo.alt='';head.append(logo,name);box.append(head,score,stat);teams[side]={box,logo,name,score,stat};
 }
-center.append(clock,period,shot,history);line.append(teams.home.box,center,teams.away.box);sponsor.append(sponsorImg,sponsorText);
+center.append(clock,period,shot,diamond,history);line.append(teams.home.box,center,teams.away.box);sponsor.append(sponsorImg,sponsorText);
 board.append(eventLabel,line,sponsor);
 let state,last=0,dirty=false,token='',busy=false,setupSport='',graphicsReady=false,previewLogos={};
 const timeout=3200;
@@ -54,12 +56,13 @@ function render(){
   for(const [css,key] of [['--bg','bg'],['--fg','fg'],['--accent','accent'],['--home','homeColor'],['--away','awayColor']])
     if(board.style.getPropertyValue(css)!==t[key])board.style.setProperty(css,t[key]);
   const pending=(k)=>isOperator&&k in previewLogos ? previewLogos[k]?.url||'' : displayURL(s.theme[k]);
-  const r=s.racket,vb=s.volley,k=s.shootout,kActive=k&&!k.winner;
+  const r=s.racket,vb=s.volley,bb=s.baseball,k=s.shootout,kActive=k&&!k.winner;
   const isFootball=s.sport==='football',isHandball=s.sport==='handball';
-  const timed=!r&&!vb&&!k;
+  const isRugby=s.sport==='rugby',isHockey=s.sport==='hockey',isElapsed=isFootball||isRugby;
+  const timed=!r&&!vb&&!k&&!bb;
   setText(eventLabel,t.event);
-  clock.hidden=!timed;history.hidden=!(r||vb||k);shot.hidden=s.sport!=='basket';
-  board.classList.toggle('racket',!!(r||vb||k));
+  clock.hidden=!timed;history.hidden=!(r||vb||k||bb||s.rugby?.conversion);diamond.hidden=!bb||!!bb.winner;shot.hidden=s.sport!=='basket';
+  board.classList.toggle('racket',!!(r||vb||k||bb));
   if(r){
     const sport=s.sport==='tennis'?'Tennis':'Padel';
     const mode=r.phase==='final'?'FINALE':r.call||(r.tie?`TIE-BREAK A ${r.tie}`:`SET ${r.history.length+1}`);
@@ -68,15 +71,21 @@ function render(){
   } else if(vb){
     setText(period,'Pallavolo · '+(vb.winner?'FINALE':`SET ${vb.history.length+1} · A ${vb.target}`)+(vb.phase==='break'?' · Pausa':''));
     setText(history,vb.history.map(h=>h.home+'–'+h.away).join('  ·  '));
+  } else if(bb){
+    setText(period,bb.winner?'BASEBALL · FINALE':`INNING ${bb.inning} · ${bb.half==='top'?'ALTA':'BASSA'}`);
+    for(let i=0;i<3;i++)bagEls[i].classList.toggle('occupied',bb.bases[i]);
+    diamond.setAttribute('aria-label','Basi occupate: '+(bb.bases.map((occ,i)=>occ?i+1:null).filter(Boolean).join(', ')||'nessuna'));
+    setText(history,bb.winner?`Vincitore: ${t[bb.winner+'Name']}`:`Ball ${bb.balls} · Strike ${bb.strikes} · Out ${bb.outs}`);
   } else if(k){
     setText(period,'Rigori · '+(k.winner?'FINALE':`Tiro: ${t[k.next+'Name']}`));
     const marks=arr=>arr.map(x=>x?'✓':'×').join(' ');
     setText(history,marks(k.home)+'  |  '+marks(k.away));
   } else {
-    setText(clock,clockText(isFootball?Math.floor((s.footballMs+(s.running?Math.min(elapsed,s.clockMs):0))/1000)*1000:ms));
+    setText(clock,clockText(isElapsed?Math.floor((s.elapsedMs+(s.running?Math.min(elapsed,s.clockMs):0))/1000)*1000:ms));
     const spec=labels[s.sport];
     const phase=s.phase==='final'?' · FINALE':s.phase==='break'||(s.running&&ms<=0)?' · INTERVALLO':s.phase==='paused'?' · PAUSA':'';
     setText(period,(s.period>spec.periods?'SUPPL. '+(s.period-spec.periods):spec.normal+' '+s.period)+phase+(isFootball&&s.added?' · +'+s.added+'′':''));
+    if(isRugby)setText(history,s.rugby.conversion?`Trasformazione · ${t[s.rugby.conversion+'Name']}`:'');
     setText(shot,'TIRO '+Math.max(0,Math.ceil((s.shotMs-(s.shotRunning?Math.min(elapsed,s.clockMs):0))/1000))+'″');
   }
   for(const side of ['home','away']){
@@ -88,13 +97,21 @@ function render(){
     }else if(vb){
       setText(b.score,vb.winner?vb.sets[side]:vb.points[side]);
       setText(b.stat,vb.winner?(vb.winner===side?'Vincitore':'Set vinti'):`Set ${vb.sets[side]} · Timeout ${vb.timeouts[side]}`);
+    }else if(bb){
+      setText(b.score,bb.runs[side]);
+      setText(b.stat,bb.winner?(bb.winner===side?'Vincitore':''):(bb.batting===side?'In battuta':'In difesa'));
     }else if(k){
       setText(b.score,k[side].filter(Boolean).length);
       setText(b.stat,`Gol in partita: ${v.score}`+(k.winner===side?' · Vincitore':''));
     }else {
       setText(b.score,v.score);
-      const penalty=isHandball?s.suspensions[side].map(n=>n-(s.running?Math.min(elapsed,s.clockMs):0)).filter(n=>n>0).slice(0,3).map(clockText).join(' · '):'';
-      setText(b.stat,isFootball?`Gialli ${v.yellow} · Rossi ${v.red}`:isHandball?(`Timeout ${v.timeouts}`+(penalty?' · 2′ '+penalty:'')):`Falli ${v.fouls}  ·  Timeout ${v.timeouts}`);
+      const activeMs=s.running?Math.min(elapsed,s.clockMs):0;
+      const penalty=s.suspensions?s.suspensions[side].map(n=>n-activeMs).filter(n=>n>0).slice(0,3).map(clockText).join(' · '):'';
+      const ice=isHockey?s.penalties[side].filter(p=>p.ms>activeMs).slice(0,4).map(p=>p.minutes+'′ '+clockText(p.ms-activeMs)).join(' · '):'';
+      setText(b.stat,isFootball?`Gialli ${v.yellow} · Rossi ${v.red}`:
+        isHandball?`Timeout ${v.timeouts}`+(penalty?' · 2′ '+penalty:''):
+        isRugby?`Mete ${s.rugby.tries[side]} · Gialli ${v.yellow} · Rossi ${v.red}`+(penalty?' · 10′ '+penalty:''):
+        isHockey?(ice?'Penalità '+ice:'Nessuna penalità'):`Falli ${v.fouls}  ·  Timeout ${v.timeouts}`);
     }
   }
   const ad=t.sponsorMode==='always'||(t.sponsorMode==='breaks'&&(!kActive&&(s.phase!=='live'||(timed&&ms<=0))));
@@ -105,21 +122,31 @@ function render(){
     for(const side of ['home','away'])setText($('#title-'+side),s.theme[side+'Name']);
     const toggle=$('[data-action="toggle"]');
     toggle.hidden=!!k;
-    setText(toggle,r||vb?(s.phase==='live'?'Ⅱ Intervallo':'▶ In gioco'):(s.running&&ms>0?'Ⅱ Pausa':'▶ Avvia'));
-    $('#timed-setup').hidden=!!(r||vb||k);
-    setText($('#seconds-label'),isFootball?'Secondi trascorsi nel tempo':'Tempo residuo (secondi)');
-    $('#seconds').max=isFootball?5400:3600;
+    setText(toggle,r||vb||bb?(s.phase==='live'?'Ⅱ Intervallo':'▶ In gioco'):(s.running&&ms>0?'Ⅱ Pausa':'▶ Avvia'));
+    $('#timed-setup').hidden=!!(r||vb||k||bb);
+    setText($('#seconds-label'),isElapsed?'Secondi trascorsi nel tempo':'Tempo residuo (secondi)');
+    $('#seconds').max=isElapsed?5400:3600;
     document.querySelectorAll('.football-only').forEach(e=>e.hidden=!isFootball);
+    document.querySelectorAll('.elapsed-only').forEach(e=>e.hidden=!isElapsed);
+    if(bb){
+      const team=t[bb.batting+'Name'];
+      const label=$('#batting-label');setText(label,bb.winner?'Partita terminata':'In battuta: '+team);
+      document.querySelectorAll('[data-action="base"]').forEach(b=>b.setAttribute('aria-pressed',String(bb.bases[Number(b.dataset.value)-1])));
+    }
     const active=!!connected&&!!token&&!busy;
     document.querySelectorAll('[data-action]').forEach(b=>{
-      const a=b.dataset.action, live=r||vb?s.phase==='live':s.running&&ms>0;
+      const a=b.dataset.action, live=r||vb||bb?s.phase==='live':s.running&&ms>0;
       const shotOnly=a==='kick';
       b.disabled=!active||(a==='undo'&&!s.canUndo)||(live&&['next','edit-clock','final','new'].includes(a))||
-        (s.phase==='final'&&!((r||vb||k?['new','undo']:['new']).includes(a)))||
+        (s.phase==='final'&&!((r||vb||k||bb?['new','undo']:['new']).includes(a)))||
         (a==='next'&&s.phase!=='break'&&ms>0)||(a==='period-end'&&!['live','paused'].includes(s.phase))||
-        (a==='shootout'&&(s.phase!=='break'||s.period<2||s.home.score!==s.away.score))||
+        (a==='shootout'&&(s.phase!=='break'||![2,4].includes(s.period)||s.home.score!==s.away.score))||
         (shotOnly&&(!kActive||k.next!==b.dataset.side))||(!!k&&!['kick','undo','new'].includes(a))||
-        (a==='new'&&!!kActive)||(vb&&a==='timeouts'&&vb.timeouts[b.dataset.side]>=2);
+        (a==='new'&&!!kActive)||(vb&&a==='timeouts'&&vb.timeouts[b.dataset.side]>=2)||
+        (bb&&a==='ball'&&bb.balls>=4)||(bb&&a==='strike'&&bb.strikes>=3)||
+        (isRugby&&a==='rugby-score'&&(b.dataset.value==='conversion'?s.rugby.conversion!==b.dataset.side:!!s.rugby.conversion))||
+        (isRugby&&a==='rugby-no-conversion'&&s.rugby.conversion!==b.dataset.side)||
+        (isHockey&&a==='ice-release'&&!s.penalties[b.dataset.side].some(p=>p.minutes===2&&p.ms>(s.running?Math.min(elapsed,s.clockMs):0)));
     });
     $('#theme button[type=submit]').disabled=!active||!dirty;
   }
@@ -142,6 +169,14 @@ function setupControls(s){
       b.setAttribute('aria-label','Rigore sbagliato '+(side==='home'?'casa':'ospiti'));points.append(a,b);
       box.append(h,points);return box;
     }
+    if(s.baseball){box.append(h);return box;}
+    if(s.sport==='rugby'){
+      for(const [kind,text] of [['try','Meta +5'],['conversion','Trasf. +2'],['penaltyTry','Meta tecnica +7'],['penaltyGoal','Piazzato +3'],['drop','Drop +3']]){
+        const b=button('rugby-score',text,side,kind);b.setAttribute('aria-label',text+' '+(side==='home'?'casa':'ospiti'));meta.append(b);
+      }
+      meta.append(button('rugby-no-conversion','Non riuscita',side),button('rugby-yellow','Giallo',side),button('red','Rosso',side,1));
+      box.append(h,meta);return box;
+    }
     if(s.racket||s.volley){
       const b=button('point','+ Punto',side);b.setAttribute('aria-label','Punto '+(side==='home'?'casa':'ospiti'));points.append(b);
       if(s.volley){meta.append(button('timeouts','Timeout',side,1));box.append(h,points,meta);}
@@ -152,6 +187,7 @@ function setupControls(s){
       const b=button('score','+'+v,side,v);b.setAttribute('aria-label','+'+v+' '+(side==='home'?'casa':'ospiti'));points.append(b);
     }
     if(s.sport==='football')meta.append(button('yellow','Giallo',side,1),button('red','Rosso',side,1));
+    else if(s.sport==='hockey')meta.append(button('ice-penalty','2 minuti',side,2),button('ice-penalty','5 minuti',side,5),button('ice-release','Chiudi minore',side));
     else if(s.sport==='handball')meta.append(button('suspension','2 minuti',side,1),button('timeouts','Timeout',side,1));
     else meta.append(button('fouls','Fallo',side,1),button('timeouts','Timeout',side,1));
     box.append(h,points,meta);return box;
@@ -159,6 +195,14 @@ function setupControls(s){
   const timer=el('div','timer');
   timer.append(button('toggle','Avvia',null,null,'solid'),button('undo','↶ Annulla'));
   grid.append(group('home'),timer,group('away'));
+  if(s.baseball){
+    const ops=el('div','sport-actions'), title=el('strong');title.id='batting-label';
+    ops.append(title,button('ball','Ball'),button('strike','Strike'),button('foul','Foul'),
+      button('batter','Nuovo battitore'),button('out','Eliminato'),button('run','+ Punto'));
+    const bases=el('div','sport-actions');bases.append(el('strong',null,'Occupazione basi'));
+    for(let i=1;i<=3;i++)bases.append(button('base','Base '+i,null,i));
+    grid.append(ops,bases);
+  }
   if(s.sport==='basket'){
     const a=el('div','shot-actions');a.append(el('span',null,'Reset tiro'),button('shot','24″',null,24),button('shot','14″',null,14));grid.append(a);
   }
@@ -169,7 +213,7 @@ function accept(next){
   if(isOperator){
     setupControls(state);
     if(!dirty)themeToForm(state.theme);
-    if(!graphicsReady){$('#sport').value=state.sport;syncSetup();if(state.racket){$('#best').value=state.racket.bestOf;$('#deuce').value=state.racket.deuce;$('#deciding').value=state.racket.deciding;}else if(state.volley)$('#best').value=state.volley.bestOf;else $('#minutes').value=state.minutes;graphicsReady=true;}
+    if(!graphicsReady){$('#sport').value=state.sport;syncSetup();if(state.racket){$('#best').value=state.racket.bestOf;$('#deuce').value=state.racket.deuce;$('#deciding').value=state.racket.deciding;}else if(state.volley)$('#best').value=state.volley.bestOf;else if(state.baseball)$('#innings').value=state.baseball.innings;else $('#minutes').value=state.minutes;graphicsReady=true;}
   }
   render();
 }
@@ -194,15 +238,16 @@ async function operation(task){
   finally{busy=false;render();}
 }
 function syncSetup(){
-  const sport=$('#sport').value,racket=racketSport(sport),vb=sport==='volleyball';
-  $('#minutes-label').hidden=racket||vb;
+  const sport=$('#sport').value,racket=racketSport(sport),vb=sport==='volleyball',bb=sport==='baseball';
+  $('#minutes-label').hidden=racket||vb||bb;
+  $('#innings-label').hidden=!bb;
   $('#best-label').hidden=!racket&&!vb;
   for(const id of ['deuce','deciding'])$('#'+id+'-label').hidden=!racket;
   if(racket||vb){
     $('#best option[value="5"]').hidden=sport==='padel';
     $('#deuce option[value="star"]').hidden=sport!=='padel';
     $('#best').value=vb?'5':'3';$('#deuce').value=sport==='padel'?'star':'advantage';$('#deciding').value='regular';
-  } else $('#minutes').value={basket:10,futsal:20,football:45,handball:30}[sport];
+  } else if(!bb)$('#minutes').value={basket:10,futsal:20,football:45,handball:30,rugby:40,hockey:20}[sport];
 }
 if(isOperator){
   document.addEventListener('submit',e=>e.preventDefault());
@@ -215,6 +260,9 @@ if(isOperator){
     const {action,side,value}=b.dataset;const payload={type:action};
     if(side)payload.side=side;if(value)payload.value=Number(value);
     if(action==='shot')payload.seconds=Number(value);
+    if(action==='rugby-score')payload.kind=value;
+    if(action==='ice-penalty')payload.minutes=Number(value);
+    if(action==='base')payload.base=Number(value);
     if(action==='kick')payload.scored=value==='1';
     if(action==='added')payload.minutes=Number($('#added').value);
     if(action==='shootout'){
@@ -235,6 +283,7 @@ if(isOperator){
         payload.sport=$('#sport').value;
         if(racketSport(payload.sport)){payload.bestOf=Number($('#best').value);payload.deuce=$('#deuce').value;payload.deciding=$('#deciding').value;}
         else if(payload.sport==='volleyball')payload.bestOf=Number($('#best').value);
+        else if(payload.sport==='baseball')payload.innings=Number($('#innings').value);
         else payload.minutes=Number($('#minutes').value);
       }
     }

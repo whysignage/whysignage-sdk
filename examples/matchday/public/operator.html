@@ -13,14 +13,15 @@
 <button data-action="edit-clock">Imposta tempo</button>
 <label class="football-only"><span>Recupero (minuti)</span><input id="added" type="number" min="0" max="30" value="0"></label>
 <button class="football-only" data-action="added">Mostra recupero</button>
-<button class="football-only" data-action="period-end">Fine tempo</button>
+<button class="elapsed-only" data-action="period-end">Fine tempo</button>
 <label class="football-only">Primo tiro<select id="first-kick"><option value="home">Casa</option><option value="away">Ospiti</option></select></label>
 <button class="football-only" data-action="shootout">Avvia rigori</button>
 <button data-action="next" id="next">Periodo successivo</button>
 <button data-action="final">Fine partita</button>
 </div><div class="setup-row">
-<label>Sport<select id="sport"><option value="basket">Basket</option><option value="futsal">Futsal</option><option value="tennis">Tennis</option><option value="padel">Padel</option><option value="football">Calcio</option><option value="handball">Pallamano</option><option value="volleyball">Pallavolo</option></select></label>
+<label>Sport<select id="sport"><option value="basket">Basket</option><option value="futsal">Futsal</option><option value="tennis">Tennis</option><option value="padel">Padel</option><option value="football">Calcio</option><option value="handball">Pallamano</option><option value="volleyball">Pallavolo</option><option value="baseball">Baseball</option><option value="rugby">Rugby a 15</option><option value="hockey">Hockey su ghiaccio</option></select></label>
 <label id="minutes-label">Minuti per periodo<input id="minutes" type="number" min="1" max="60" value="10"></label>
+<label id="innings-label" hidden>Inning<select id="innings"><option value="9">9 inning</option><option value="7">7 inning</option><option value="5">5 inning</option></select></label>
 <label id="best-label" hidden>Formato<select id="best"><option value="3">Al meglio di 3 set</option><option value="5">Al meglio di 5 set</option></select></label>
 <label id="deuce-label" hidden>Sul 40 pari<select id="deuce"><option value="advantage">Vantaggi</option><option value="star">Star Point</option><option value="golden">Punto secco</option></select></label>
 <label id="deciding-label" hidden>Set decisivo<select id="deciding"><option value="regular">Set con tie-break a 7</option><option value="final10">Set con tie-break a 10</option><option value="match10">Solo super tie-break a 10</option></select></label>

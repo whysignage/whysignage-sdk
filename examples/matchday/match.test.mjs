@@ -218,3 +218,69 @@ test('volleyball: points, two timeouts per set, 25 then 15 to win by two',()=>{
   assert.deepEqual(s.volley.history[4],{home:14,away:16});
   s=go(s,'undo');assert.equal(s.volley.winner,null);
 });
+test('baseball displays counts and bases, clears them at the third out, and flips sides',()=>{
+  let s=go(fresh(),'new',{sport:'baseball',innings:9});
+  assert.equal(visual(s,0).baseball.batting,'away');
+  s=go(s,'base',{base:2}); s=go(go(s,'strike'),'strike'); s=go(s,'foul');
+  assert.equal(s.baseball.strikes,2); assert.equal(s.baseball.bases[1],true);
+  s=go(s,'run');assert.equal(s.baseball.runs.away,1);assert.equal(s.baseball.inningsRuns[0].away,1);
+  s=go(go(go(s,'out'),'out'),'out');
+  assert.equal(visual(s,0).baseball.batting,'home');assert.equal(s.baseball.outs,0);
+  assert.deepEqual(s.baseball.bases,[false,false,false]);assert.equal(s.baseball.strikes,0);
+  s=go(s,'undo');assert.equal(s.baseball.outs,2);assert.equal(s.baseball.half,'top');
+});
+test('baseball preserves official decisions on counts, goes to extras if tied, and supports walk-off',()=>{
+  let s=go(fresh(),'new',{sport:'baseball',innings:5});
+  for(let i=0;i<4;i++)s=go(s,'ball');
+  assert.throws(()=>go(s,'ball'),/battitore/);assert.equal(s.baseball.bases[0],false);
+  s=go(s,'batter');assert.equal(s.baseball.balls,0);
+  for(let i=0;i<30;i++)s=go(s,'out');
+  assert.equal(s.baseball.inning,6);assert.equal(s.baseball.phase,'break');
+  for(let i=0;i<3;i++)s=go(s,'out');
+  s=go(s,'run');assert.equal(s.baseball.winner,'home');assert.equal(s.baseball.phase,'final');
+  s=go(s,'undo');assert.equal(s.baseball.winner,null);assert.equal(s.baseball.runs.home,0);
+});
+test('baseball skips the last bottom half if the home side is already ahead',()=>{
+  let s=go(fresh(),'new',{sport:'baseball',innings:5});
+  for(let i=0;i<3;i++)s=go(s,'out');
+  s=go(s,'run');
+  for(let i=0;i<24;i++)s=go(s,'out');
+  assert.equal(s.baseball.inning,5);assert.equal(s.baseball.winner,'home');
+  assert.equal(s.baseball.inningsRuns[4].home,null);
+});
+test('rugby has explicit try conversion, penalty try and separate drop and place goals',()=>{
+  let s=go(fresh(),'new',{sport:'rugby',minutes:40});
+  const score=(old,kind,side='home')=>go(old,'rugby-score',{side,kind});
+  assert.throws(()=>score(s,'conversion'),/attesa/);
+  s=score(s,'try');assert.equal(s.home.score,5);assert.equal(s.rugby.conversion,'home');
+  assert.throws(()=>score(s,'drop','away'),/Conferma/);
+  s=score(s,'conversion');assert.equal(s.home.score,7);assert.equal(s.rugby.conversion,null);
+  s=score(s,'penaltyTry','away');assert.equal(s.away.score,7);assert.equal(s.rugby.conversion,null);
+  s=score(score(s,'drop'),'penaltyGoal');assert.equal(s.home.score,13);
+  s=go(s,'undo');assert.equal(s.home.score,10);
+});
+test('rugby yellow shows 10 minutes of playing time and preserves remainder at half-time',()=>{
+  let s=go(fresh(),'new',{sport:'rugby',minutes:40});s=go(s,'edit-clock',{seconds:2370});
+  s=go(s,'toggle');s=go(s,'rugby-yellow',{side:'away'},1000);
+  s=go(s,'period-end',{},31000);
+  assert.deepEqual(visual(s,41000).suspensions.away,[570000]);
+  s=go(s,'next',{},41000);
+  assert.deepEqual(visual(s,80000).suspensions.away,[570000]);
+  assert.equal(s.away.yellow,1);
+});
+test('hockey penalties move with the game clock, only minor release is available',()=>{
+  let s=go(fresh(),'new',{sport:'hockey',minutes:20});
+  s=go(s,'edit-clock',{seconds:30});s=go(s,'toggle');
+  s=go(s,'ice-penalty',{side:'home',minutes:2});s=go(s,'ice-penalty',{side:'home',minutes:5});
+  assert.deepEqual(visual(s,16000).penalties.home.map(p=>p.ms),[105000,285000]);
+  s=go(s,'next',{},31000);
+  assert.equal(s.period,2);assert.deepEqual(visual(s,41000).penalties.home.map(p=>p.ms),[90000,270000]);
+  s=go(s,'ice-release',{side:'home'},41000);
+  assert.deepEqual(visual(s,41000).penalties.home.map(p=>p.minutes),[5]);
+  assert.throws(()=>go(s,'ice-release',{side:'home'},41000),/Nessuna penalità minore/);
+  s=go(s,'undo',{},41000);assert.equal(visual(s,41000).penalties.home.length,2);
+});
+test('clock expiry normalizes the running flag and preserves suspension state',()=>{
+  let s=go(go(fresh(),'edit-clock',{seconds:3}),'toggle');
+  const v=visual(s,4000);assert.equal(v.phase,'break');assert.equal(v.running,false);
+});

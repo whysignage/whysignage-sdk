@@ -1,6 +1,6 @@
 # WhySignage Matchday · local pilot
 
-A tablet control desk and a read-only scoreboard for local basketball, futsal, tennis, padel, football, volleyball and handball matches. The pilot runs as a standalone web companion (Node 24, no third-party packages), not as an installable Plugin Store release. No external API, CDN, streaming service or account required.
+A tablet control desk and a read-only scoreboard for local basketball, futsal, tennis, padel, football, volleyball, handball, baseball, rugby union and ice hockey matches. The pilot runs as a standalone web companion (Node 24, no third-party packages), not as an installable Plugin Store release. No external API, CDN, streaming service or account required.
 
 ## Run locally
 
@@ -18,6 +18,9 @@ Open `http://127.0.0.1:8724/` for the desk and `http://127.0.0.1:8724/display` f
 - **Football (11-a-side):** elapsed time per half, announced added time, cards, optional extra time and penalty shoot-outs (alternating kicks, early win when uncatchable, then equal-turn sudden death). The operator ends each half and follows the referee’s announced recovery time. [IFAB Laws of the Game](https://www.theifab.com/laws/latest/).
 - **Volleyball:** rally points, timeouts, best-of-three or best-of-five, set history, and a deciding set to 15. [FIVB Rules](https://www.fivb.com/volleyball/the-game/official-volleyball-rules/).
 - **Indoor handball:** goals, halves, team timeouts and visible two-minute suspensions that stop with game time and carry to the next half. [IHF Rules](https://www.ihf.info/sites/default/files/2025-07/09A%20-%20Rules%20of%20the%20Game_Indoor%20Handball_E.pdf).
+- **Baseball:** selectable innings, top/bottom, runs, ball/strike/out counts, manual occupied bases, extra innings and walk-offs. Record the scorer’s decisions: the board does not infer a walk, dropped third strike, runner advancement, automatic extra-inning runner, or a suspended game from the count. [MLB regulation game](https://www.mlb.com/glossary/rules/regulation-game).
+- **Rugby union (15-a-side):** timed halves, try, conversion with explicit outcome, penalty try, penalty goal and drop goal; cautions with a ten-minute game-time counter. [World Rugby Law 8](https://passport.world.rugby/laws-of-the-game/laws-by-number/8-scoring).
+- **Ice hockey:** periods, goals and visible minor/major penalty timers. The operator ends eligible minor penalties on the officials’ signal, rather than automatically applying all power-play, delayed or coincidental-penalty rules. Use the competition’s rules for overtime; a hockey-specific shoot-out is not implemented. [IIHF timing](https://test.rulebook.iihf.com/documents/rule-book-2026-27/77) · [IIHF minor penalties](https://test.rulebook.iihf.com/documents/rule-book-2026-27/16).
 - Under **Grafica**, choose **Arena**, **Essenziale** or **Compatto**. Enter team/event names, colors, and local logos. The preview changes immediately; the external display changes only after **Applica grafica**. Colors must retain readable contrast. Sponsor graphics stay in their own band and can be hidden or shown only when the game clock is stopped.
 - State lives on the venue computer. Displays derive the countdown from that state, freeze with a visible warning if the local service is lost, and resync on reconnect. An Internet outage does not stop a working venue LAN. A competition interruption still requires an operator decision; after a service restart the clock follows its last start/pause, not an automatic pause.
 

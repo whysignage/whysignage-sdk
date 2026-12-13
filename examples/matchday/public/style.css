@@ -25,3 +25,8 @@ aside{padding:.95rem 0 0 1rem;border-left:1px solid var(--stroke);min-width:0}as
 .set-history{font-size:clamp(.65rem,1.8cqw,2rem);line-height:1.35;max-width:100%;overflow-wrap:anywhere;letter-spacing:.03em}
 .board.racket .center{gap:.7em}.board.racket .period{color:var(--accent);font-size:clamp(.72rem,2.2cqw,3rem);text-transform:uppercase;max-width:100%;overflow-wrap:anywhere}
 .board.racket .score{font-size:clamp(2rem,11cqw,18rem)}.board.racket .stat{display:block}
+.diamond{position:relative;width:2.1em;height:1.55em;margin:.32em 0;font-size:clamp(.65rem,2cqw,2rem)}
+.bag{position:absolute;width:.62em;height:.62em;border:.08em solid var(--accent);transform:rotate(45deg);border-radius:.06em}
+.bag-1{right:.1em;bottom:.22em}.bag-2{left:.75em;top:.1em}.bag-3{left:.1em;bottom:.22em}.bag.occupied{background:var(--accent)}
+.sport-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}.sport-actions strong{margin-right:.5rem}.sport-actions [aria-pressed=true]{background:var(--pop);color:#141b02}
+.ops .meta{flex-wrap:wrap}.ops .meta button{flex:1 0 auto}
