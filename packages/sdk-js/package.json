@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@noble/curves": "^2.4.0",
-    "@noble/post-quantum": "^0.7.1",
+    "@noble/post-quantum": "^0.8.0",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
