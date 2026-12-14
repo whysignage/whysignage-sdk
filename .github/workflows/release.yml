@@ -35,7 +35,7 @@ jobs:
           cache: false
       - working-directory: wasm/go
         run: go test -v ./...
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-browser-bundle
           path: packages/sdk-js/dist/whysignage-sdk.iife.js
@@ -54,7 +54,7 @@ jobs:
           node-version: "24"
       - working-directory: packages/sdk-js
         run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sdk-browser-bundle
           path: packages/sdk-js/dist
@@ -64,7 +64,7 @@ jobs:
         run: |
           node scripts/package-plugins.mjs --out dist-release --verify --require-production-keys --base-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
           node scripts/verify-publisher-pin.mjs dist-release/registry.pubkeys.json config/registry-publisher.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-plugin-release
           path: dist-release/*
@@ -76,7 +76,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signed-plugin-release
           path: dist-release
