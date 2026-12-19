@@ -1,5 +1,9 @@
 # Changelog — WhySignage Plugin SDK
 
+## v2.32.3 (2026-12-19)
+
+- Updates the official Matchday scoreboard package (`com.whysignage.matchday` v0.2.0) with sport-specific fouls, cards, penalties, suspensions, service and possession indicators, live event callouts and referee alerts across all 14 sports. Matchday v0.2.0 requires Core 2.54.8 and Web Player 2.32.3 or later.
+
 ## v2.32.2
 
 - Adds the official Matchday scoreboard package to the signed catalogue. Matchday requires Core 2.54.7 and Web Player 2.32.3 or later.

@@ -1,6 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
-const sha='c2983871f4da50844256e15338edd6ddc7bf82c5';
+const sha='af154ab0a7d7cad56b2c0d6d7117812d9e94ed43';
 const source=process.argv[2]??'.';
 const read=f=>execFileSync('git',['-C',source,'show',sha+':examples/matchday/public/'+f],{encoding:'utf8'});
 const full=read('ui.js');
