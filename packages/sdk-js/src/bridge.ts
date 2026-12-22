@@ -39,7 +39,7 @@ export function encodeDeeplink(
 
 export function resolveTrustedParentOrigin(configured?: string): string | undefined {
   if (typeof window === 'undefined') return undefined;
-  const raw = configured ?? window.__WHYSIGNAGE_TRUSTED_PARENT_ORIGIN__ ?? window.location?.origin;
+  const raw = configured ?? (window.__WHYSIGNAGE_TRUSTED_PARENT_ORIGIN__ || window.location?.origin);
   if (!raw) return undefined;
   try {
     const url = new URL(raw);
@@ -201,7 +201,7 @@ export class DefaultBridgeTransport implements BridgeTransport {
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           this.pending.delete(message.id);
-          resolve({ dispatched: true, transport: 'postMessage', uri: deeplinkUri });
+          resolve({ dispatched: false, timedOut: true, transport: 'postMessage', uri: deeplinkUri });
         }, Math.min(this.timeoutMs, 250));
 
         this.pending.set(message.id, { resolve, reject, timer });

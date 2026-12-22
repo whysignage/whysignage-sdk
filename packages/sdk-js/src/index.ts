@@ -247,9 +247,19 @@ export class WhySignageClient {
   }
 
   readonly playlist = {
-    switch: (zoneId: string, playlistId: string): Promise<unknown> => {
-      const uri = encodeDeeplink('playlist/switch', { zone: zoneId, id: playlistId });
-      return this.dispatch('playlist.switch', 'playlist.switch', { zoneId, playlistId }, uri);
+    switch: (playlistId: string, zoneId?: string): Promise<unknown> => {
+      // Preserve legacy (currentZone, playlist) calls while using the native SDK order.
+      if (zoneId && playlistId === this.context.zoneId && zoneId !== this.context.zoneId) {
+        [playlistId, zoneId] = [zoneId, playlistId];
+      }
+      const zone = zoneId ?? this.context.zoneId;
+      const uri = encodeDeeplink('playlist/switch', { zone, id: playlistId });
+      return this.dispatch(
+        'playlist.switch',
+        'playlist.switch',
+        { id: playlistId, playlistId, zone, zoneId: zone },
+        uri
+      );
     },
   };
 

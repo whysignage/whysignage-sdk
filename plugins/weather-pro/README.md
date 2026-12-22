@@ -1,4 +1,4 @@
-# Weather Pro (`com.whysignage.weather-pro`)
+# Weather Pro (`com.whysignage.weather-widget`)
 
 Commercial-friendly weather signage plugin with server-side caching, 5 responsive layouts and 14 localized languages (including `ar`/`he` RTL):
 
