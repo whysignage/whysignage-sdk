@@ -87,10 +87,9 @@
         var shifts = (d && d.upcoming_shifts) || [];
         var qrSvg = (d && (d.offline_qr_svg || d.qr_svg)) || '';
         if (d && d.active_playlist_id && d.active_playlist_id !== lastPlaylistId) {
-          lastPlaylistId = d.active_playlist_id;
           var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
           if (sdk && sdk.playlist && typeof sdk.playlist.switch === 'function') {
-            sdk.playlist.switch(ctx.zoneId || 'main', d.active_playlist_id).catch(function() {});
+            sdk.playlist.switch(d.active_playlist_id, ctx.zoneId || 'main').then(function(result) { if (result && result.dispatched) lastPlaylistId = d.active_playlist_id; }).catch(function() {});
           }
         }
         var reasonKey = d && d.reason ? ('reason_' + String(d.reason)) : '';
