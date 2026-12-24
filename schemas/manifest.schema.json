@@ -154,7 +154,15 @@
           "valid_from": { "type": "string" },
           "expires_at": { "type": "string" },
           "impression_urls": { "type": "array", "items": { "type": "string" } },
-          "nurl": { "type": "string" }
+          "nurl": { "type": "string" },
+          "plugin_widget_context": {
+            "type": "object",
+            "required": ["pluginId", "config"],
+            "properties": {
+              "pluginId": { "type": "string" },
+              "config": { "type": "object" }
+            }
+          }
         }
       }
     },

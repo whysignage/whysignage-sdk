@@ -12,6 +12,7 @@
       .hr-badge { padding: 6px 14px; border-radius: 999px; font-weight: 800; letter-spacing: 0.05em; font-size: 0.88rem; }
       .hr-badge.open { background: rgba(16,185,129,0.2); color: #34d399; border: 1px solid rgba(52,211,153,0.45); }
       .hr-badge.closed { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(248,113,113,0.45); }
+      .hr-badge.unavailable { background: rgba(100,116,139,0.24); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.45); }
       .hr-mid { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
       .hr-qr { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; align-items: center; }
       .hr-qr svg { width: 124px; height: 124px; display: block; }
@@ -26,24 +27,25 @@
     <script>
       const sdk = window.WhySignage;
       const LABELS = {
-        it: { loading: 'Caricamento orari e turni...', store: 'Orari di Apertura', open: 'APERTO', closed: 'CHIUSO', onDuty: 'Di turno ora', qrNote: 'QR Offline vCard e Mappa', regularOpen: 'Orario ordinario attivo', upcoming: 'Prossimi turni di guardia', h24: '24h', reason_open_regular_hours: 'Orario ordinario di apertura', reason_outside_opening_hours: 'Fuori orario di apertura', reason_public_holiday: 'Festività nazionale', reason_weekly_closed: 'Chiusura settimanale', reason_extraordinary_closure: 'Chiusura straordinaria' },
-        en: { loading: 'Loading opening hours & duty roster...', store: 'Store Hours', open: 'OPEN', closed: 'CLOSED', onDuty: 'On Duty', qrNote: 'Offline vCard & Geo QR', regularOpen: 'Regular opening hours active', upcoming: 'Upcoming Duty Shifts', h24: '24h', reason_open_regular_hours: 'Regular opening hours', reason_outside_opening_hours: 'Outside opening hours', reason_public_holiday: 'Public holiday', reason_weekly_closed: 'Weekly closure', reason_extraordinary_closure: 'Special closure' },
-        es: { loading: 'Cargando horarios y guardias...', store: 'Horario de Apertura', open: 'ABIERTO', closed: 'CERRADO', onDuty: 'De guardia ahora', qrNote: 'QR Offline vCard y Mapa', regularOpen: 'Horario habitual activo', upcoming: 'Próximos turnos de guardia', h24: '24h', reason_open_regular_hours: 'Horario comercial habitual', reason_outside_opening_hours: 'Fuera de horario', reason_public_holiday: 'Festivo nacional', reason_weekly_closed: 'Cierre semanal', reason_extraordinary_closure: 'Cierre extraordinario' },
-        fr: { loading: 'Chargement des horaires et gardes...', store: 'Horaires d’ouverture', open: 'OUVERT', closed: 'FERMÉ', onDuty: 'De garde actuellement', qrNote: 'QR Hors ligne vCard & Carte', regularOpen: 'Horaires habituels actifs', upcoming: 'Prochaines gardes', h24: '24h', reason_open_regular_hours: 'Horaires d’ouverture normaux', reason_outside_opening_hours: 'Hors horaires d’ouverture', reason_public_holiday: 'Jour férié', reason_weekly_closed: 'Fermeture hebdomadaire', reason_extraordinary_closure: 'Fermeture exceptionnelle' },
-        de: { loading: 'Öffnungszeiten & Notdienst werden geladen...', store: 'Öffnungszeiten', open: 'GEÖFFNET', closed: 'GESCHLOSSEN', onDuty: 'Aktueller Notdienst', qrNote: 'Offline-QR vCard & Karte', regularOpen: 'Reguläre Öffnungszeiten aktiv', upcoming: 'Nächste Notdienste', h24: '24h', reason_open_regular_hours: 'Reguläre Öffnungszeit', reason_outside_opening_hours: 'Außerhalb der Öffnungszeiten', reason_public_holiday: 'Gesetzlicher Feiertag', reason_weekly_closed: 'Ruhetag', reason_extraordinary_closure: 'Sonderschließung' },
-        'pt-PT': { loading: 'A carregar horários e escalas...', store: 'Horário de Funcionamento', open: 'ABERTO', closed: 'ENCERRADO', onDuty: 'De serviço agora', qrNote: 'QR Offline vCard e Mapa', regularOpen: 'Horário normal ativo', upcoming: 'Próximos turnos de serviço', h24: '24h', reason_open_regular_hours: 'Horário normal de funcionamento', reason_outside_opening_hours: 'Fora do horário', reason_public_holiday: 'Feriado nacional', reason_weekly_closed: 'Encerramento semanal', reason_extraordinary_closure: 'Encerramento extraordinário' },
-        'pt-BR': { loading: 'Carregando horários e plantões...', store: 'Horário de Funcionamento', open: 'ABERTO', closed: 'FECHADO', onDuty: 'De plantão agora', qrNote: 'QR Offline vCard e Mapa', regularOpen: 'Horário normal ativo', upcoming: 'Próximos plantões', h24: '24h', reason_open_regular_hours: 'Horário normal de atendimento', reason_outside_opening_hours: 'Fora do horário', reason_public_holiday: 'Feriado nacional', reason_weekly_closed: 'Fechamento semanal', reason_extraordinary_closure: 'Fechamento extraordinário' },
-        pl: { loading: 'Ładowanie godzin i dyżurów...', store: 'Godziny otwarcia', open: 'OTWARTE', closed: 'ZAMKNIĘTE', onDuty: 'Aktualny dyżur', qrNote: 'Kod QR Offline vCard i Mapa', regularOpen: 'Obowiązują zwykłe godziny otwarcia', upcoming: 'Nadchodzące dyżury', h24: '24h', reason_open_regular_hours: 'Standardowe godziny otwarcia', reason_outside_opening_hours: 'Poza godzinami otwarcia', reason_public_holiday: 'Święto państwowe', reason_weekly_closed: 'Dzień zamknięty', reason_extraordinary_closure: 'Zamknięcie nadzwyczajne' },
-        ru: { loading: 'Загрузка графика и дежурств...', store: 'Часы работы', open: 'ОТКРЫТО', closed: 'ЗАКРЫТО', onDuty: 'Сейчас дежурит', qrNote: 'Офлайн QR vCard и карта', regularOpen: 'Обычный режим работы', upcoming: 'Ближайшие дежурства', h24: '24ч', reason_open_regular_hours: 'Обычные часы работы', reason_outside_opening_hours: 'Вне рабочего времени', reason_public_holiday: 'Государственный праздник', reason_weekly_closed: 'Выходной день', reason_extraordinary_closure: 'Внеплановое закрытие' },
-        zh: { loading: '正在加载营业时间与值班表...', store: '营业时间', open: '营业中', closed: '已休息', onDuty: '当前值班', qrNote: '离线 vCard 与地图二维码', regularOpen: '正常营业时段', upcoming: '近期值班安排', h24: '24小时', reason_open_regular_hours: '正常营业时间', reason_outside_opening_hours: '非营业时间', reason_public_holiday: '法定节假日', reason_weekly_closed: '每周休息日', reason_extraordinary_closure: '临时停业' },
-        hi: { loading: 'खुलने का समय और ड्यूटी रोस्टर लोड हो रहा है...', store: 'खुलने का समय', open: 'खुला है', closed: 'बंद है', onDuty: 'अभी ड्यूटी पर', qrNote: 'ऑफ़लाइन vCard और मानचित्र QR', regularOpen: 'नियमित समय सक्रिय', upcoming: 'आगामी ड्यूटी शिफ्ट', h24: '24 घंटे', reason_open_regular_hours: 'नियमित कार्य समय', reason_outside_opening_hours: 'कार्य समय से बाहर', reason_public_holiday: 'सार्वजनिक अवकाश', reason_weekly_closed: 'साप्ताहिक अवकाश', reason_extraordinary_closure: 'विशेष अवकाश' },
-        ja: { loading: '営業時間と当番表を読み込み中...', store: '営業時間のご案内', open: '営業中', closed: '閉店', onDuty: '現在の当番店舗', qrNote: 'オフライン vCard・地図 QR', regularOpen: '通常営業時間内です', upcoming: '今後の当番スケジュール', h24: '24時間', reason_open_regular_hours: '通常営業時間内', reason_outside_opening_hours: '営業時間外', reason_public_holiday: '国民の祝日', reason_weekly_closed: '定休日', reason_extraordinary_closure: '臨時休業' },
-        ar: { loading: 'جارٍ تحميل ساعات العمل والمناوبات...', store: 'ساعات العمل', open: 'مفتوح', closed: 'مغلق', onDuty: 'في الخدمة الآن', qrNote: 'رمز QR بدون إنترنت vCard وخريطة', regularOpen: 'ساعات العمل الاعتيادية نشطة', upcoming: 'مناوبات الأيام القادمة', h24: '24 ساعة', reason_open_regular_hours: 'ضمن ساعات العمل الاعتيادية', reason_outside_opening_hours: 'خارج ساعات العمل', reason_public_holiday: 'عطلة رسمية', reason_weekly_closed: 'إغلاق أسبوعي', reason_extraordinary_closure: 'إغلاق استثنائي' },
-        he: { loading: 'טוען שעות פתיחה ותורנויות...', store: 'שעות פתיחה', open: 'פתוח', closed: 'סגור', onDuty: 'בתורנות כעת', qrNote: 'QR לא מקוון vCard ומפה', regularOpen: 'שעות פתיחה רגילות פעילות', upcoming: 'תורנויות קרובות', h24: '24 שעות', reason_open_regular_hours: 'שעות פתיחה רגילות', reason_outside_opening_hours: 'מחוץ לשעות הפתיחה', reason_public_holiday: 'חג לאומי', reason_weekly_closed: 'יום סגור קבוע', reason_extraordinary_closure: 'סגירה מיוחדת' }
+        it: { loading: 'Caricamento orari e turni...', store: 'Orari di Apertura', open: 'APERTO', closed: 'CHIUSO', unavailable: 'NON DISPONIBILE', unavailableDesc: 'Orari e turni non disponibili', onDuty: 'Di turno ora', qrNote: 'QR Offline vCard e Mappa', regularOpen: 'Orario ordinario attivo', upcoming: 'Prossimi turni di guardia', h24: '24h', reason_open_regular_hours: 'Orario ordinario di apertura', reason_outside_opening_hours: 'Fuori orario di apertura', reason_public_holiday: 'Festività nazionale', reason_weekly_closed: 'Chiusura settimanale', reason_extraordinary_closure: 'Chiusura straordinaria' },
+        en: { loading: 'Loading opening hours & duty roster...', store: 'Store Hours', open: 'OPEN', closed: 'CLOSED', unavailable: 'UNAVAILABLE', unavailableDesc: 'Opening hours & duty roster unavailable', onDuty: 'On Duty', qrNote: 'Offline vCard & Geo QR', regularOpen: 'Regular opening hours active', upcoming: 'Upcoming Duty Shifts', h24: '24h', reason_open_regular_hours: 'Regular opening hours', reason_outside_opening_hours: 'Outside opening hours', reason_public_holiday: 'Public holiday', reason_weekly_closed: 'Weekly closure', reason_extraordinary_closure: 'Special closure' },
+        es: { loading: 'Cargando horarios y guardias...', store: 'Horario de Apertura', open: 'ABIERTO', closed: 'CERRADO', unavailable: 'NO DISPONIBLE', unavailableDesc: 'Horarios y guardias no disponibles', onDuty: 'De guardia ahora', qrNote: 'QR Offline vCard y Mapa', regularOpen: 'Horario habitual activo', upcoming: 'Próximos turnos de guardia', h24: '24h', reason_open_regular_hours: 'Horario comercial habitual', reason_outside_opening_hours: 'Fuera de horario', reason_public_holiday: 'Festivo nacional', reason_weekly_closed: 'Cierre semanal', reason_extraordinary_closure: 'Cierre extraordinario' },
+        fr: { loading: 'Chargement des horaires et gardes...', store: 'Horaires d’ouverture', open: 'OUVERT', closed: 'FERMÉ', unavailable: 'INDISPONIBLE', unavailableDesc: 'Horaires et gardes indisponibles', onDuty: 'De garde actuellement', qrNote: 'QR Hors ligne vCard & Carte', regularOpen: 'Horaires habituels actifs', upcoming: 'Prochaines gardes', h24: '24h', reason_open_regular_hours: 'Horaires d’ouverture normaux', reason_outside_opening_hours: 'Hors horaires d’ouverture', reason_public_holiday: 'Jour férié', reason_weekly_closed: 'Fermeture hebdomadaire', reason_extraordinary_closure: 'Fermeture exceptionnelle' },
+        de: { loading: 'Öffnungszeiten & Notdienst werden geladen...', store: 'Öffnungszeiten', open: 'GEÖFFNET', closed: 'GESCHLOSSEN', unavailable: 'NICHT VERFÜGBAR', unavailableDesc: 'Öffnungszeiten & Notdienst nicht verfügbar', onDuty: 'Aktueller Notdienst', qrNote: 'Offline-QR vCard & Karte', regularOpen: 'Reguläre Öffnungszeiten aktiv', upcoming: 'Nächste Notdienste', h24: '24h', reason_open_regular_hours: 'Reguläre Öffnungszeit', reason_outside_opening_hours: 'Außerhalb der Öffnungszeiten', reason_public_holiday: 'Gesetzlicher Feiertag', reason_weekly_closed: 'Ruhetag', reason_extraordinary_closure: 'Sonderschließung' },
+        'pt-PT': { loading: 'A carregar horários e escalas...', store: 'Horário de Funcionamento', open: 'ABERTO', closed: 'ENCERRADO', unavailable: 'INDISPONÍVEL', unavailableDesc: 'Horários e escalas indisponíveis', onDuty: 'De serviço agora', qrNote: 'QR Offline vCard e Mapa', regularOpen: 'Horário normal ativo', upcoming: 'Próximos turnos de serviço', h24: '24h', reason_open_regular_hours: 'Horário normal de funcionamento', reason_outside_opening_hours: 'Fora do horário', reason_public_holiday: 'Feriado nacional', reason_weekly_closed: 'Encerramento semanal', reason_extraordinary_closure: 'Encerramento extraordinário' },
+        'pt-BR': { loading: 'Carregando horários e plantões...', store: 'Horário de Funcionamento', open: 'ABERTO', closed: 'FECHADO', unavailable: 'INDISPONÍVEL', unavailableDesc: 'Horários e plantões indisponíveis', onDuty: 'De plantão agora', qrNote: 'QR Offline vCard e Mapa', regularOpen: 'Horário normal ativo', upcoming: 'Próximos plantões', h24: '24h', reason_open_regular_hours: 'Horário normal de atendimento', reason_outside_opening_hours: 'Fora do horário', reason_public_holiday: 'Feriado nacional', reason_weekly_closed: 'Fechamento semanal', reason_extraordinary_closure: 'Fechamento extraordinário' },
+        pl: { loading: 'Ładowanie godzin i dyżurów...', store: 'Godziny otwarcia', open: 'OTWARTE', closed: 'ZAMKNIĘTE', unavailable: 'NIEDOSTĘPNE', unavailableDesc: 'Godziny i dyżury niedostępne', onDuty: 'Aktualny dyżur', qrNote: 'Kod QR Offline vCard i Mapa', regularOpen: 'Obowiązują zwykłe godziny otwarcia', upcoming: 'Nadchodzące dyżury', h24: '24h', reason_open_regular_hours: 'Standardowe godziny otwarcia', reason_outside_opening_hours: 'Poza godzinami otwarcia', reason_public_holiday: 'Święto państwowe', reason_weekly_closed: 'Dzień zamknięty', reason_extraordinary_closure: 'Zamknięcie nadzwyczajne' },
+        ru: { loading: 'Загрузка графика и дежурств...', store: 'Часы работы', open: 'ОТКРЫТО', closed: 'ЗАКРЫТО', unavailable: 'НЕДОСТУПНО', unavailableDesc: 'График и дежурства недоступны', onDuty: 'Сейчас дежурит', qrNote: 'Офлайн QR vCard и карта', regularOpen: 'Обычный режим работы', upcoming: 'Ближайшие дежурства', h24: '24ч', reason_open_regular_hours: 'Обычные часы работы', reason_outside_opening_hours: 'Вне рабочего времени', reason_public_holiday: 'Государственный праздник', reason_weekly_closed: 'Выходной день', reason_extraordinary_closure: 'Внеплановое закрытие' },
+        zh: { loading: '正在加载营业时间与值班表...', store: '营业时间', open: '营业中', closed: '已休息', unavailable: '暂不可用', unavailableDesc: '无法获取营业时间与值班表', onDuty: '当前值班', qrNote: '离线 vCard 与地图二维码', regularOpen: '正常营业时段', upcoming: '近期值班安排', h24: '24小时', reason_open_regular_hours: '正常营业时间', reason_outside_opening_hours: '非营业时间', reason_public_holiday: '法定节假日', reason_weekly_closed: '每周休息日', reason_extraordinary_closure: '临时停业' },
+        hi: { loading: 'खुलने का समय और ड्यूटी रोस्टर लोड हो रहा है...', store: 'खुलने का समय', open: 'खुला है', closed: 'बंद है', unavailable: 'अनुपलब्ध', unavailableDesc: 'खुलने का समय और ड्यूटी रोस्टर उपलब्ध नहीं है', onDuty: 'अभी ड्यूटी पर', qrNote: 'ऑफ़लाइन vCard और मानचित्र QR', regularOpen: 'नियमित समय सक्रिय', upcoming: 'आगामी ड्यूटी शिफ्ट', h24: '24 घंटे', reason_open_regular_hours: 'नियमित कार्य समय', reason_outside_opening_hours: 'कार्य समय से बाहर', reason_public_holiday: 'सार्वजनिक अवकाश', reason_weekly_closed: 'साप्ताहिक अवकाश', reason_extraordinary_closure: 'विशेष अवकाश' },
+        ja: { loading: '営業時間と当番表を読み込み中...', store: '営業時間のご案内', open: '営業中', closed: '閉店', unavailable: '利用不可', unavailableDesc: '営業時間と当番表を取得できません', onDuty: '現在の当番店舗', qrNote: 'オフライン vCard・地図 QR', regularOpen: '通常営業時間内です', upcoming: '今後の当番スケジュール', h24: '24時間', reason_open_regular_hours: '通常営業時間内', reason_outside_opening_hours: '営業時間外', reason_public_holiday: '国民の祝日', reason_weekly_closed: '定休日', reason_extraordinary_closure: '臨時休業' },
+        ar: { loading: 'جارٍ تحميل ساعات العمل والمناوبات...', store: 'ساعات العمل', open: 'مفتوح', closed: 'مغلق', unavailable: 'غير متاح', unavailableDesc: 'ساعات العمل والمناوبات غير متاحة', onDuty: 'في الخدمة الآن', qrNote: 'رمز QR بدون إنترنت vCard وخريطة', regularOpen: 'ساعات العمل الاعتيادية نشطة', upcoming: 'مناوبات الأيام القادمة', h24: '24 ساعة', reason_open_regular_hours: 'ضمن ساعات العمل الاعتيادية', reason_outside_opening_hours: 'خارج ساعات العمل', reason_public_holiday: 'عطلة رسمية', reason_weekly_closed: 'إغلاق أسبوعي', reason_extraordinary_closure: 'إغلاق استثنائي' },
+        he: { loading: 'טוען שעות פתיחה ותורנויות...', store: 'שעות פתיחה', open: 'פתוח', closed: 'סגור', unavailable: 'לא זמין', unavailableDesc: 'שעות הפתיחה והתורנויות אינן זמינות', onDuty: 'בתורנות כעת', qrNote: 'QR לא מקוון vCard ומפה', regularOpen: 'שעות פתיחה רגילות פעילות', upcoming: 'תורנויות קרובות', h24: '24 שעות', reason_open_regular_hours: 'שעות פתיחה רגילות', reason_outside_opening_hours: 'מחוץ לשעות הפתיחה', reason_public_holiday: 'חג לאומי', reason_weekly_closed: 'יום סגור קבוע', reason_extraordinary_closure: 'סגירה מיוחדת' }
       };
       function normLocale(raw) {
         if (!raw) return '';
         var c = String(raw).trim().replace(/_/g, '-').toLowerCase();
+        if (!c || c === 'auto') return '';
         if (c === 'pt-br') return 'pt-BR';
         if (c === 'pt-pt' || c === 'pt') return 'pt-PT';
         if (c === 'zh-cn' || c === 'zh-hans' || c === 'zh') return 'zh';
@@ -61,25 +63,96 @@
         document.documentElement.dir = (activeLocale === 'ar' || activeLocale === 'he') ? 'rtl' : 'ltr';
       }
       function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-      function fetchJsonWithCache(pathSuffix, storageKey, onData) {
+      function isValidHoursState(d) {
+        return Boolean(d && typeof d === 'object' && !d.error && typeof d.is_open === 'boolean');
+      }
+      var reqSeq = 0;
+      function fetchJsonWithCache(pathSuffix, storageKey, onData, onError) {
+        var seq = ++reqSeq;
         var base = ((sdk && sdk.getConfig && sdk.getConfig().server_url) || window.location.origin).replace(/\/+$/, '');
         fetch(base + pathSuffix)
-          .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(function(r) {
+            if (!r.ok) {
+              var httpErr = new Error('HTTP ' + r.status);
+              httpErr.httpStatus = r.status;
+              throw httpErr;
+            }
+            return r.json().catch(function() {
+              var parseErr = new Error('Invalid JSON');
+              parseErr.badPayload = true;
+              throw parseErr;
+            });
+          })
           .then(function(d) {
+            if (seq !== reqSeq) return;
+            if (!isValidHoursState(d)) {
+              var badErr = new Error('Invalid hours state');
+              badErr.badPayload = true;
+              throw badErr;
+            }
             try { localStorage.setItem(storageKey, JSON.stringify(d)); } catch (e) {}
             onData(d);
           })
-          .catch(function() {
-            try { onData(JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch (e) {}
+          .catch(function(err) {
+            if (seq !== reqSeq) return;
+            if (err && (err.httpStatus || err.badPayload)) {
+              if (err.httpStatus === 404) {
+                try { localStorage.removeItem(storageKey); } catch (e) {}
+              }
+              if (typeof onError === 'function') onError(err);
+              return;
+            }
+            var cached = null;
+            try { cached = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (e) { cached = null; }
+            if (isValidHoursState(cached)) {
+              onData(cached);
+            } else if (typeof onError === 'function') {
+              onError(err);
+            }
           });
       }
       function evaluateHoursDutyState(cfg, hhmm, dayKey, dateISO){var hol=cfg.holidays||[];if(hol.indexOf(dateISO)>=0)return {is_open:false,reason:'public_holiday'};var slot=(cfg.weekly_hours||{})[dayKey];if(!slot||slot.closed||!slot.open||!slot.close)return {is_open:false,reason:'weekly_closed'};return (hhmm>=slot.open&&hhmm<slot.close)?{is_open:true,reason:'open_regular_hours'}:{is_open:false,reason:'outside_opening_hours'};}
       var lastPlaylistId = '';
       var lastState = null;
+      var viewMode = 'loading';
       var pollTimer = null;
+      var listenersBound = false;
+      function renderUnavailable() {
+        var L = getLabels();
+        var el = document.getElementById('out');
+        if (!el) return;
+        el.innerHTML =
+          '<section class="hr-shell">' +
+            '<div class="hr-top"><div><h1 style="margin:0;font-size:1.35rem">' + esc(L.store) + '</h1><div style="font-size:0.78rem;color:#94a3b8">' + esc(L.unavailableDesc) + '</div></div><span class="hr-badge unavailable">' + esc(L.unavailable) + '</span></div>' +
+            '<div style="padding:10px 0;color:#94a3b8">' + esc(L.unavailableDesc) + '</div>' +
+            '<div></div>' +
+          '</section>';
+      }
+      function handleLoadError() {
+        lastState = null;
+        viewMode = 'error';
+        renderUnavailable();
+      }
       function render(d) {
-        if (d && typeof d === 'object') lastState = d;
-        d = lastState || {};
+        if (arguments.length > 0) {
+          if (isValidHoursState(d)) {
+            lastState = d;
+            viewMode = 'ready';
+          } else {
+            handleLoadError();
+            return;
+          }
+        }
+        if (viewMode === 'error') {
+          renderUnavailable();
+          return;
+        }
+        if (!isValidHoursState(lastState)) {
+          var outEl = document.getElementById('out');
+          if (outEl) outEl.textContent = getLabels().loading;
+          return;
+        }
+        d = lastState;
         var L = getLabels();
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var badge = (d && d.is_open) ? L.open : L.closed;
@@ -106,7 +179,9 @@
               '</div>' +
               (qrSvg ? '<div class="hr-qr">' + qrSvg + '<small style="margin-top:6px;font-weight:700;font-size:0.7rem">' + esc(L.qrNote) + '</small></div>' : '') +
             '</div>'
-          : '<div style="padding:10px 0;color:#cbd5e1">' + esc(L.regularOpen) + (d.local_time ? ' (' + esc(d.local_time) + ')' : '') + '</div>';
+          : (d.is_open
+              ? '<div style="padding:10px 0;color:#cbd5e1">' + esc(L.regularOpen) + (d.local_time ? ' (' + esc(d.local_time) + ')' : '') + '</div>'
+              : '<div style="padding:10px 0;color:#94a3b8">' + esc(reasonTxt || L.closed) + (d.holiday_name ? ' · ' + esc(d.holiday_name) : '') + '</div>');
         var shiftsHtml = shifts.length
           ? '<div class="hr-shifts"><div style="font-size:0.75rem;color:#94a3b8;text-transform:uppercase;font-weight:700">' + esc(L.upcoming) + '</div><div class="hr-shift-grid">' +
             shifts.slice(0, 3).map(function(s) {
@@ -123,17 +198,32 @@
       function loadState() {
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var slug = cfg.hours_slug || 'farmacia-centrale';
-        fetchJsonWithCache('/api/v1/public/adv/hours-duty/' + encodeURIComponent(slug) + '/state', 'ws_sdk_hours_' + slug, render);
+        fetchJsonWithCache('/api/v1/public/adv/hours-duty/' + encodeURIComponent(slug) + '/state', 'ws_sdk_hours_' + slug, render, handleLoadError);
       }
       async function boot() {
         sdk?.init({ permissions: ["events.emit","storage.kv","network.http","playlist.switch","locale.set"] });
         var cfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
         var ctx = (sdk && sdk.getContext && sdk.getContext()) || {};
+        var qLang = new URLSearchParams(window.location.search).get('lang') || new URLSearchParams(window.location.search).get('locale');
         var storedLoc = await sdk?.storage?.get?.('smart-hours-duty.locale');
-        applyDocLocale(cfg.locale || new URLSearchParams(window.location.search).get('lang') || storedLoc || ctx.locale || activeLocale);
-        document.getElementById('out').textContent = getLabels().loading;
-        if (sdk && sdk.events) {
-          sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); render(); });
+        applyDocLocale(normLocale(qLang) || normLocale(cfg.locale) || normLocale(storedLoc) || normLocale(ctx.locale) || activeLocale);
+        render();
+        if (!listenersBound) {
+          listenersBound = true;
+          if (sdk && sdk.events) {
+            sdk.events.on('locale.changed', function(p) { applyDocLocale((p && (p.locale || p)) || ''); render(); });
+          }
+          window.addEventListener('whysignage:locale.changed', function(ev) {
+            var detail = ev && ev.detail;
+            applyDocLocale((detail && (detail.locale || detail.lang || detail)) || '');
+            render();
+          });
+          window.addEventListener('whysignage:config', function() {
+            var nextCfg = (sdk && sdk.getConfig && sdk.getConfig()) || {};
+            if (nextCfg.locale) applyDocLocale(nextCfg.locale);
+            render();
+            loadState();
+          });
         }
         loadState();
         if (pollTimer) clearInterval(pollTimer);
