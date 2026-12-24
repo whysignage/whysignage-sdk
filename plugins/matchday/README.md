@@ -2,11 +2,11 @@
 
 Plugin ID: `com.whysignage.matchday`.
 
-Matchday adds a live scoreboard to WhySignage. The operator desk runs in the authenticated Core console. Scores, timers, event information and sponsor graphics are updated on the assigned Web Player screens through Core. A match does not require the separate pilot, a companion service, or a third-party scores feed.
+Matchday adds a live scoreboard to WhySignage for 14 sports. The operator desk runs in the authenticated Core console. Scores, timers, sport-specific fouls, cards, penalties, suspensions, service/possession indicators, live event callouts and referee alerts (such as VAR, TMO, Video Check, Instant Replay, Flag and Power Play), event information and sponsor graphics are updated on the assigned Web Player screens through Core. A match does not require the separate pilot, a companion service, or a third-party scores feed.
 
 ## Setup
 
-1. Use Core 2.54.7 or later and WhySignage Web Player 2.32.3 or later.
+1. Use Core 2.54.8 or later and WhySignage Web Player 2.32.3 or later.
 2. Install Matchday from the signed Plugin Store catalogue and open the Matchday panel.
 3. Create a match and select its sport. Choose a scoreboard template, team colours, logos and sponsor visibility.
 4. Assign the paired Web Player screens. Create the scoreboard playlist, add it to a zone in your layout, and publish the layout to those screens.
