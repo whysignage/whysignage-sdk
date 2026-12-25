@@ -91,11 +91,11 @@ Official releases require two managed signing secrets:
 Store only public key material in the independently reviewed
 `config/registry-publisher.json`: the stable `key_id` and canonical unpadded
 Base64url `ed25519_pub_b64u` (32 bytes) and `mldsa65_pub_b64u` (1952 bytes).
-Verify the public bundle fingerprint separately from CI secrets before merging a
+Verify the public bundle fingerprint through an independent operator channel before merging a
 change to this file: SHA-256 of UTF-8 compact JSON array
 `[key_id,ed25519_pub_b64u,mldsa65_pub_b64u]`, in that order. Individual
 fingerprints are SHA-256 of raw public bytes, not of PEM or Base64 text.
-The workflow derives the public keys from the signing secrets and compares both
+The protected local signer derives the public keys from the signing secrets and compares both
 public keys and the ID against that tracked pin before any package is written. It never uses temporary
 keys for official releases. Local verification packages use a separate
 development ID and are explicitly marked non-official.
@@ -130,8 +130,12 @@ to approved public values are needed for ordinary recovery. If compromise or
 irrecoverable loss requires rotation, approve a new pair and new ID, plan a
 separate Core trust rollout with an operator-confirmed test, and only then
 replace the pins and release. Require a separate review of trusted pin changes and restrict release tags.
-A failed workflow can be rerun on its existing tag; the release workflow does
-not publish from branch refs or overwrite an already published release.
+Run the local verification suite on the exact approved commit. Use a clean
+checkout and the protected local signer to produce the signed release in a
+new directory. Verify the signed catalog, every archive digest and the
+publisher pin before creating a release tag. Keep publication separate from
+signing. Never overwrite a published version or use a development package
+as a release artifact.
 
 The release workflow builds and tests without the publisher keys, signs
 without repository write access, and publishes the finished artifact in a
