@@ -24,9 +24,9 @@ Report vulnerabilities privately via:
 
 We acknowledge reports within **48 hours** and coordinate disclosure up to **90 days**.
 
-The live catalog signing secrets belong only to the
-`sdk-production-signing` GitHub Actions environment. Restrict its deployment
-refs to release tags; do not duplicate them as repository-level secrets.
-An older tag or an ordinary pull request that does not name this environment
-must not have access to signing credentials. Protect tag access and the
-public-pin file through the normal repository review process.
+The release operator keeps production signing material in a protected,
+encrypted local vault with a separately controlled encrypted backup. Keep
+signing isolated from the build, CI, repository and artifact storage. Verify
+the approved commit, publisher ID and both public fingerprints before signing.
+Release tags and changes to the public trust anchor require independent review.
+Only public keys and verification receipts may leave the signing environment.

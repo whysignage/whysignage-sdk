@@ -1,6 +1,8 @@
 # Changelog — WhySignage Plugin SDK
 
-## v2.32.3 (2026-12-19)
+## v2.32.3
+
+- Moves registry signing to the protected local signer. Deploy Core 2.54.13 with the reviewed publisher before changing the default catalog.
 
 - Updates the official Matchday scoreboard package (`com.whysignage.matchday` v0.2.0) with sport-specific fouls, cards, penalties, suspensions, service and possession indicators, live event callouts and referee alerts across all 14 sports. Matchday v0.2.0 requires Core 2.54.8 and Web Player 2.32.3 or later.
 
