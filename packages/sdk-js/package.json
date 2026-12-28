@@ -19,8 +19,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@noble/curves": "^2.5.1",
-    "@noble/post-quantum": "^0.8.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/post-quantum": "^0.8.1",
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
