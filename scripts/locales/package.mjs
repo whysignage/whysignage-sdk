@@ -42,6 +42,9 @@ export function localizePackage(dir, manifest) {
   for (const layer of ['client_widget','dashboard_ui']) {
     const entry = manifest.layers[layer]?.entrypoint;
     if (!entry || id === 'matchday') continue;
+    // Core grants snapshot access only to the exact built-in renderer.
+    // It already ships all supported languages. Keep the dashboard localized.
+    if (id === 'auth-dashboard-proxy' && layer === 'client_widget') continue;
     const file = join(dir, entry);
     const html = readFileSync(file, 'utf8');
     const dashboard = layer === 'dashboard_ui';
