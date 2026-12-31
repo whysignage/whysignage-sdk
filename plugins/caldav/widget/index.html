@@ -135,7 +135,7 @@
 
       function updateView() {
         const now = Date.now();
-        clockEl.textContent = new Date(now).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        clockEl.textContent = new Date(now).toLocaleTimeString((window.wsCopy?.locale || 'it-IT'), { hour: '2-digit', minute: '2-digit' });
         const currentEv = parsedEvents.find((ev) => ev.startMs <= now && ev.endMs > now);
         const nextEv = parsedEvents.find((ev) => ev.startMs > now);
         const adHocBusy = now < busyUntil;
@@ -143,36 +143,36 @@
         agendaEl.replaceChildren();
         for (const ev of parsedEvents.filter((e) => e.endMs > now).slice(0, 3)) {
           const li = document.createElement('li');
-          const t0 = new Date(ev.startMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-          const t1 = new Date(ev.endMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          const t0 = new Date(ev.startMs).toLocaleTimeString((window.wsCopy?.locale || 'it-IT'), { hour: '2-digit', minute: '2-digit' });
+          const t1 = new Date(ev.endMs).toLocaleTimeString((window.wsCopy?.locale || 'it-IT'), { hour: '2-digit', minute: '2-digit' });
           li.textContent = `${t0}-${t1} • ${ev.summary}`;
           agendaEl.appendChild(li);
         }
 
         if (adHocBusy || currentEv) {
           document.body.className = 'busy';
-          statusEl.textContent = 'SALA OCCUPATA';
+          statusEl.textContent = (window.wsCopy?.busy || 'SALA OCCUPATA');
           const endMs = adHocBusy ? busyUntil : currentEv.endMs;
-          const label = currentEv ? currentEv.summary : 'Prenotazione locale';
-          nextEl.textContent = `${label} • fino alle ${new Date(endMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`;
-          bookBtn.textContent = adHocBusy ? 'Libera Sala' : 'Estendi Ad-Hoc (30m)';
+          const label = currentEv ? currentEv.summary : (window.wsCopy?.adhoc || 'Prenotazione locale');
+          nextEl.textContent = `${label} • ${window.wsCopy?.until || "fino alle"} ${new Date(endMs).toLocaleTimeString((window.wsCopy?.locale || 'it-IT'), { hour: '2-digit', minute: '2-digit' })}`;
+          bookBtn.textContent = adHocBusy ? (window.wsCopy?.release || 'Libera Sala') : (window.wsCopy?.extend || 'Estendi Ad-Hoc (30m)');
         } else {
           document.body.className = 'free';
-          statusEl.textContent = 'SALA DISPONIBILE';
+          statusEl.textContent = (window.wsCopy?.free || 'SALA DISPONIBILE');
           if (nextEv) {
-            const startStr = new Date(nextEv.startMs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-            nextEl.textContent = `Prossima: ${nextEv.summary} alle ${startStr}`;
+            const startStr = new Date(nextEv.startMs).toLocaleTimeString((window.wsCopy?.locale || 'it-IT'), { hour: '2-digit', minute: '2-digit' });
+            nextEl.textContent = `${window.wsCopy?.next || "Prossima"}: ${nextEv.summary} · ${startStr}`;
           } else {
-            nextEl.textContent = 'Nessuna riunione imminente';
+            nextEl.textContent = (window.wsCopy?.none || 'Nessuna riunione imminente');
           }
-          bookBtn.textContent = 'Prenota Ad-Hoc (30m)';
+          bookBtn.textContent = (window.wsCopy?.book || 'Prenota Ad-Hoc (30m)');
         }
       }
 
       bookBtn.addEventListener('click', async () => {
         const rawIcs = icsInput.value.trim();
         if (rawIcs && !isValidHttpUrl(rawIcs)) {
-          nextEl.textContent = 'URL CalDAV non valido (richiesto http/https)';
+          nextEl.textContent = (window.wsCopy?.invalid || 'URL CalDAV non valido (richiesto http/https)');
           return;
         }
         busyUntil = Date.now() < busyUntil ? 0 : Date.now() + 30 * 60 * 1000;
@@ -185,7 +185,7 @@
       });
 
       roomInput.addEventListener('input', () => {
-        roomEl.textContent = roomInput.value.trim() || 'Sala Riunioni Alpha';
+        roomEl.textContent = roomInput.value.trim() || (window.wsCopy?.room || 'Sala Riunioni Alpha');
       });
 
       (async () => {

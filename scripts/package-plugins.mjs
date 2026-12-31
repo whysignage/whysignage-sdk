@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { localizePackage } from './locales/package.mjs';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -168,6 +169,7 @@ try {
       }
     }
 
+    if (!customPluginsDir) localizePackage(stageDir, manifest);
     const wasmLayer = manifest.layers?.backend_wasm;
     if (wasmLayer?.entrypoint) {
       const wasmPath = pluginRelativePath(stageDir, wasmLayer.entrypoint);

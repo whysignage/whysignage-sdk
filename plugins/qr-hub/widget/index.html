@@ -41,7 +41,7 @@
       async function refresh() {
         const code = (await sdk?.storage.get('qrhub.short_code')) || 'lobby-wifi';
         const server = (await sdk?.storage.get('qrhub.server_url')) || '';
-        const locale = (await sdk?.storage.get('qrhub.locale')) || 'it';
+        const locale = (await sdk?.storage.get('qrhub.locale')) || window.wsCopy?.locale || 'it';
         const base = (server || window.location.origin).replace(/\/+$/, '');
         const sid = getScreenId(code);
         document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';

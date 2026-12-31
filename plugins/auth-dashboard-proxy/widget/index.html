@@ -21,7 +21,10 @@
         var slug=(cfg&&cfg.proxy_slug)||'grafana-kpi';
         var base=((cfg&&cfg.server_url)||window.location.origin).replace(/\/+$/,'');
         var img=document.getElementById('snap');
-        if(img){img.src=base+'/api/v1/public/ops/proxy/'+encodeURIComponent(slug)+'/snapshot?t='+Date.now();}
+        if(img){
+          img.alt = window.wsCopy?.alt || 'KPI Proxy';
+          img.onerror = () => { img.alt = window.wsCopy?.unavailable_sub || 'KPI Proxy'; };
+          img.src=base+'/api/v1/public/ops/proxy/'+encodeURIComponent(slug)+'/snapshot?t='+Date.now();}
       }
       function boot() {
         sdk?.init({ permissions: ["events.emit", "storage.kv", "network.http"] });

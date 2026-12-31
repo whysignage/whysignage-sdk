@@ -80,7 +80,7 @@
           await sdk?.playlist?.switch(intent.slice('playlist:'.length));
         }
         await sdk?.events?.emit('ai.voice.intent_dispatched', { intent });
-        statusEl.textContent = `Intent eseguito localmente: ${intent}`;
+        statusEl.textContent = `✓ ${intent}`;
       }
 
       async function mapTextViaLocalOllama(text, baseEndpoint) {
@@ -107,7 +107,7 @@
       async function transcribeAudioLocally(blob) {
         const endpoint = endpointInput.value.trim();
         if (!isLocalOnlyEndpoint(endpoint)) {
-          statusEl.textContent = 'Bloccato: consentiti solo endpoint locali (localhost / 127.0.0.1 / LAN RFC1918).';
+          statusEl.textContent = window.wsCopy?.blocked || 'Bloccato: consentiti solo endpoint locali (localhost / 127.0.0.1 / LAN RFC1918).';
           return;
         }
         try {
@@ -120,7 +120,7 @@
           const data = await resp.json();
           const rawText = String(data?.intent || data?.text || '').trim();
           if (!rawText) {
-            statusEl.textContent = 'Nessun comando riconosciuto localmente; usa i pulsanti touch.';
+            statusEl.textContent = window.wsCopy?.unknown || 'Nessun comando riconosciuto localmente; usa i pulsanti touch.';
             return;
           }
           if (rawText.includes(':')) {
@@ -133,18 +133,18 @@
           }
           statusEl.textContent = `${rawText} → ${res.answer}`;
         } catch (err) {
-          statusEl.textContent = `Whisper/Ollama locale non raggiungibile (${err?.message || 'offline'}): usa i pulsanti touch.`;
+          statusEl.textContent = window.wsCopy?.offline || `Whisper/Ollama locale non raggiungibile (${err?.message || 'offline'}): usa i pulsanti touch.`;
         }
       }
 
       document.getElementById('saveEndpointBtn').addEventListener('click', async () => {
         const val = endpointInput.value.trim();
         if (!isLocalOnlyEndpoint(val)) {
-          statusEl.textContent = 'Endpoint rifiutato: usa localhost, 127.0.0.1 o IP LAN RFC1918.';
+          statusEl.textContent = window.wsCopy?.blocked || 'Endpoint rifiutato: usa localhost, 127.0.0.1 o IP LAN RFC1918.';
           return;
         }
         await sdk?.storage?.set('ai.voice.local_endpoint', val);
-        statusEl.textContent = `Endpoint locale salvato: ${val}`;
+        statusEl.textContent = `✓ ${val}`;
       });
 
       document.getElementById('sendBtn').addEventListener('click', () => quickIntent(intentInput.value));
@@ -155,12 +155,12 @@
           return;
         }
         if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-          statusEl.textContent = 'Microfono o MediaRecorder non disponibile: usa i pulsanti touch.';
+          statusEl.textContent = window.wsCopy?.micError || 'Microfono o MediaRecorder non disponibile: usa i pulsanti touch.';
           return;
         }
         const endpoint = endpointInput.value.trim();
         if (!isLocalOnlyEndpoint(endpoint)) {
-          statusEl.textContent = 'Configura un endpoint locale (localhost / LAN) prima della registrazione.';
+          statusEl.textContent = window.wsCopy?.endpoint || 'Configura un endpoint locale (localhost / LAN) prima della registrazione.';
           return;
         }
         try {
@@ -174,16 +174,16 @@
           activeRecorder.onstop = async () => {
             for (const track of activeStream?.getTracks() || []) track.stop();
             activeStream = null;
-            micBtn.textContent = 'Registra Audio Locale';
+            micBtn.textContent = (window.wsCopy?.mic || 'Registra Audio Locale');
             const blob = new Blob(chunks, { type: mime || 'audio/webm' });
-            statusEl.textContent = 'Invio audio al servizio Whisper/Ollama locale...';
+            statusEl.textContent = window.wsCopy?.proc || 'Invio audio al servizio Whisper/Ollama locale...';
             await transcribeAudioLocally(blob);
           };
           activeRecorder.start();
-          micBtn.textContent = 'Termina Registrazione';
-          statusEl.textContent = 'Registrazione audio locale in corso (premi per inviare)...';
+          micBtn.textContent = (window.wsCopy?.stop || 'Termina Registrazione');
+          statusEl.textContent = window.wsCopy?.listen || 'Registrazione audio locale in corso (premi per inviare)...';
         } catch (err) {
-          statusEl.textContent = `Microfono non disponibile (${err?.message || 'permesso negato'}): usa i pulsanti touch.`;
+          statusEl.textContent = window.wsCopy?.micError || `Microfono non disponibile (${err?.message || 'permesso negato'}): usa i pulsanti touch.`;
         }
       });
 

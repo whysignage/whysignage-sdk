@@ -61,7 +61,7 @@
 
       let slug = 'bistro-centrale';
       let baseUrl = window.location.origin;
-      let locale = 'it';
+      let locale = window.wsCopy?.locale || 'it';
       let items = [];
       let currency = 'EUR';
       let spotIdx = 0;
