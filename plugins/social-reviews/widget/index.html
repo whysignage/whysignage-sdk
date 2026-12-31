@@ -23,7 +23,7 @@
         var revs=(d&&d.reviews)||[];
         var cnt=(d&&typeof d.total_count==='number')?d.total_count:revs.length;
         var ctxLoc=String((sdk&&sdk.getContext&&sdk.getContext().locale)||navigator.language||'en').toLowerCase();
-        var emptyTxt=ctxLoc.indexOf('it')===0?'Nessuna recensione':'No reviews yet';
+        var emptyTxt=window.wsCopy?.empty || (ctxLoc.indexOf('it')===0?'Nessuna recensione':'No reviews yet');
         if(cnt<=0){
           el.innerHTML='<div style="font-size:16px;color:#94a3b8">'+esc(emptyTxt)+'</div>';
           return;

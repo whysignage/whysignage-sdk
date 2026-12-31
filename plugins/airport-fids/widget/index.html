@@ -50,7 +50,7 @@
         const slug = (await sdk?.storage.get('airport.board_slug')) || 'hotel-solari';
         const server = (await sdk?.storage.get('airport.server_url')) || '';
         const style = (await sdk?.storage.get('airport.display_style')) || 'splitflap';
-        const locale = (await sdk?.storage.get('airport.locale')) || 'it';
+        const locale = (await sdk?.storage.get('airport.locale')) || window.wsCopy?.locale || 'it';
         const base = (server || window.location.origin).replace(/\/+$/, '');
         document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';
         document.getElementById('aClock').textContent = new Date().toTimeString().slice(0, 8);

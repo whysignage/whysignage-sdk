@@ -22,7 +22,7 @@
 (function(){
   function draw(d, style){
     var b = d.board || {};
-    document.getElementById('t-title').textContent = (b.station_code || 'RAIL') + ' · ' + (b.name || 'Departures');
+    document.getElementById('t-title').textContent = (b.station_code || 'RAIL') + ' · ' + (b.name || (window.wsCopy?.title || 'Departures'));
     if (d.attribution) document.getElementById('t-attr').textContent = d.attribution;
     var box = document.getElementById('t-rows');
     box.innerHTML = '';

@@ -27,7 +27,7 @@
         const asp = await sdk?.storage.get('ai.default_aspect');
         const stl = await sdk?.storage.get('ai.default_style');
         if (asp) {
-          document.getElementById('info').textContent = 'Default Canvas: ' + asp + (stl ? ' · Style: ' + stl : '');
+          document.getElementById('info').textContent = (window.wsCopy?.fmt || 'Canvas') + ': ' + asp + (stl ? ' · ' + (window.wsCopy?.stl || 'Style') + ': ' + stl : '');
         }
       })();
     </script>

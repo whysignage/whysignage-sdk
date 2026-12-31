@@ -37,4 +37,4 @@ const css=read('style.css');
 if(/<\/script|<\/style/i.test(logo+behavior+css))throw Error('Unexpected raw text delimiter');
 const doc=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src blob: data:;connect-src 'none';form-action 'none';base-uri 'none'"><title>Matchday | Tabellone</title><style>${css}</style></head>
 <body class="display"><main class="board" aria-label="Tabellone partita" hidden></main><p id="health" aria-live="polite">Tabellone in attesa…</p><script>${logo}\n${behavior}</script></body></html>\n`;
-writeFileSync(new URL('./widget/index.html',import.meta.url),doc);
+writeFileSync(new URL('../../examples/matchday/display-upstream.html',import.meta.url),doc);

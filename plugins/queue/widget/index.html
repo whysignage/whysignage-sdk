@@ -60,7 +60,7 @@
 
       let slug = 'main-desk';
       let baseUrl = window.location.origin;
-      let locale = 'it';
+      let locale = window.wsCopy?.locale || 'it';
 
       function getScreenId() {
         try {

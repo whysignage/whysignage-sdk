@@ -20,10 +20,10 @@
       function sync(cfg){
         var el=document.getElementById('out');
         const title = document.createElement('h3');
-        title.textContent = 'Weather Trigger';
+        title.textContent = (window.wsCopy?.msg || 'Weather Trigger');
         const detail = document.createElement('p');
-        detail.textContent = 'Rule: ' + String(cfg?.preset_condition || 'hot_28c') +
-          ' · Hold ' + String(cfg?.hysteresis_hold_min || 30) + 'm';
+        detail.textContent = String(cfg?.preset_condition || 'hot_28c') +
+          ' · ' + String(cfg?.hysteresis_hold_min || 30) + 'm';
         el.replaceChildren(title, detail);
       }
       function boot() {
