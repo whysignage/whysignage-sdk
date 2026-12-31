@@ -37,3 +37,6 @@ Core uses the HTML digest in addition to the official package signature and
 device authorization to issue and renew workspace-scoped snapshot access.
 Keep the HTML byte-for-byte identical, including the Core SDK script reference.
 Coordinate renderer changes with the Core catalog and the package regression test.
+
+Dashboard Proxy 2.38.2 requires Core 2.54.10 or later. Upgrade Core before
+installing this package. Earlier releases recognize a different renderer.

@@ -36,6 +36,7 @@ test('all official packages ship offline copy and localized HTML',()=>{
       for(const file of files) {
         const html=readFileSync(join(dir,file),'utf8');
         if (manifest.id === 'com.whysignage.auth-dashboard-proxy' && file === 'widget/index.html') {
+          assert.equal(manifest.min_core_version, '2.54.10');
           // CatalogPluginAssets, Core v2.54.18. HTML is already multilingual.
           assert.equal(createHash('sha256').update(html).digest('hex'),
             '12e1852146ccd241c6ad16a5390e58acc7c2979557a116ace0d3b5baa162941b');
