@@ -105,6 +105,10 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
           expect(html).toContain("connect-src 'none'");
           expect(html).toContain('whysignage:matchday:connect');
           expect(html).toContain('e.source!==window.parent');
+        } else if (slug === 'auth-dashboard-proxy') {
+          expect(html).toContain('src="/api/v1/device/sdk/whysignage-sdk.js"');
+          expect(html).toContain('c.proxy_token');
+          expect(html).toContain('&token=');
         } else {
           expect(html, `${slug} widget missing SDK bundle reference`).toContain('whysignage-sdk.iife.js');
         }
