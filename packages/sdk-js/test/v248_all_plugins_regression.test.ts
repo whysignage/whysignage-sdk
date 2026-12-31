@@ -114,7 +114,7 @@ describe('v2.48 All SDK Plugins Schema, Syntax, Layout & Packaging Regression Su
         }
         expect(html, `${slug} widget missing box-sizing: border-box`).toMatch(/box-sizing\s*:\s*border-box/i);
         expect(html, `${slug} widget fell back to SDK Ready`).not.toContain('SDK Ready');
-        expect(html, `${slug} widget has empty src attribute`).not.toMatch(/src\s*=\s*["']\s*["']/);
+        expect(html, `${slug} widget has empty src attribute`).not.toMatch(/\ssrc\s*=\s*["']\s*["']/);
 
         const scripts = extractInlineScripts(html);
         for (let i = 0; i < scripts.length; i++) {

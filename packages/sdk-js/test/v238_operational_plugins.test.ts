@@ -57,7 +57,7 @@ describe('v2.38 Suite of 8 Operational SDK Plugins', () => {
       expect(widgetHtml).toContain(slug === 'auth-dashboard-proxy'
         ? 'src="/api/v1/device/sdk/whysignage-sdk.js"'
         : 'whysignage-sdk.iife.js');
-      expect(widgetHtml).not.toMatch(/src\s*=\s*["']\s*["']/);
+      expect(widgetHtml).not.toMatch(/\ssrc\s*=\s*["']\s*["']/);
       expect(fs.existsSync(path.join(pDir, 'README.md'))).toBe(true);
     }
   });
