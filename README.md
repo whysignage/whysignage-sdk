@@ -140,3 +140,18 @@ as a release artifact.
 The release workflow builds and tests without the publisher keys, signs
 without repository write access, and publishes the finished artifact in a
 separate job.
+
+### Offline localization
+
+The official packager includes a UTF-8 `locales.json` with the display name and
+technical summary in all 14 supported languages. The signed manifest ID stays
+stable. Dashboard HTML accepts `ui_locale`. Widgets use the display language,
+with `lang` or `locale` when applicable, and fall back to the browser language.
+Regional Portuguese variants are distinct. Feed text, venue names, user data
+and protocol values remain unchanged. Third-party plugin directories are
+packaged without injecting official strings.
+
+Run `node --test scripts/locales/package.test.mjs` to validate the language
+matrix, packaged scripts and Matchday size limit. Matchday includes a localized
+fork of the renderer. Its generator writes a comparison baseline outside the
+plugin directory to avoid overwriting the localized source.

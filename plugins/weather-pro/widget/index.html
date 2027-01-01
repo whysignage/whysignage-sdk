@@ -28,7 +28,7 @@
       async function refresh() {
         const slug = (await sdk?.storage.get('weather.config_slug')) || 'milan-lobby';
         const server = (await sdk?.storage.get('weather.server_url')) || '';
-        const locale = (await sdk?.storage.get('weather.locale')) || 'it';
+        const locale = (await sdk?.storage.get('weather.locale')) || window.wsCopy?.locale || 'it';
         const base = (server || window.location.origin).replace(/\/+$/, '');
         document.documentElement.dir = (locale === 'ar' || locale === 'he') ? 'rtl' : 'ltr';
         try {

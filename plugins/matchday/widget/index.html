@@ -42,9 +42,96 @@ aside{padding:.95rem 0 0 1rem;border-left:1px solid var(--stroke);min-width:0}as
 @keyframes callout-in{from{opacity:0;transform:translateY(-.2em)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.callout{animation:none}}
 </style></head>
-<body class="display"><main class="board" aria-label="Tabellone partita" hidden></main><p id="health" aria-live="polite">Tabellone in attesa…</p><script>'use strict';
+<body class="display"><main class="board" aria-label="Tabellone partita" hidden></main><p id="health" aria-live="polite">Tabellone in attesa…</p><script>// Lookup is restricted to UI strings. Team, event and sponsor names are data.
+function matchCopy(language) {
+  const locales = ["it","en","es","fr","de","pt-PT","pt-BR","pl","ru","zh","hi","ja","ar","he"];
+  const rows = [
+    ["Tabellone partita","Scoreboard","Marcador","Tableau de score","Anzeigetafel","Marcador","Placar","Tablica wyników","Табло","记分牌","स्कोरबोर्ड","スコアボード","لوحة النتائج","לוח תוצאות"],
+    ["Regia pronta","Control desk ready","Control listo","Régie prête","Steuerung bereit","Controlo pronto","Controle pronto","Panel gotowy","Пульт готов","控制台已就绪","नियंत्रण तैयार","操作準備完了","لوحة التحكم جاهزة","לוח הבקרה מוכן"],
+    ["Tabellone in attesa…","Waiting for match data…","Esperando datos del partido…","En attente des données du match…","Warten auf Spieldaten…","A aguardar dados do jogo…","Aguardando dados do jogo…","Oczekiwanie na dane meczu…","Ожидание данных матча…","等待比赛数据…","मैच डेटा की प्रतीक्षा…","試合データを待機中…","بانتظار بيانات المباراة…","בהמתנה לנתוני המשחק…"],
+    ["Segnale perso · ultimo dato","Signal lost · last known score","Sin señal · último marcador","Signal perdu · dernier score","Signal verloren · letzter Spielstand","Sem sinal · último resultado","Sem sinal · último resultado","Brak sygnału · ostatni wynik","Нет сигнала · последний счёт","信号丢失 · 上次比分","सिग्नल नहीं · पिछला स्कोर","信号なし・直前の得点","انقطع الاتصال · آخر نتيجة","האות אבד · תוצאה אחרונה"],
+    ["TEMPO","Half","Parte","Mi-temps","Halbzeit","Parte","Tempo","Połowa","Тайм","半场","हाफ़","ハーフ","الشوط","מחצית"],
+    ["QUARTO","Quarter","Cuarto","Quart-temps","Viertel","Período","Quarto","Kwarta","Четверть","节","क्वार्टर","クォーター","الربع","רבע"],
+    ["PERIODO","Period","Periodo","Période","Drittel","Período","Período","Tercja","Период","局","पीरियड","ピリオド","الفترة","שליש"],
+    ["FINALE","Final","Final","Terminé","Endstand","Fim","Fim","Koniec","Итог","完场","समाप्त","試合終了","انتهت المباراة","סיום"],
+    ["Pausa","Pause","Pausa","Pause","Pause","Pausa","Pausa","Pauza","Пауза","暂停","रोकें","一時停止","إيقاف مؤقت","השהיה"],
+    ["Falli","Fouls","Faltas","Fautes","Fouls","Faltas","Faltas","Faule","Фолы","犯规","फ़ाउल","ファウル","الأخطاء","עבירות"],
+    ["Angoli","Corners","Córneres","Corners","Ecken","Cantos","Escanteios","Rzuty rożne","Угловые","角球","कॉर्नर","CK","الركنيات","קרנות"],
+    ["Sostituzione","Substitution","Cambio","Remplacement","Wechsel","Substituição","Substituição","Zmiana","Замена","换人","खिलाड़ी बदलें","選手交代","تبديل","חילוף"],
+    ["Controllo VAR","VAR check","Revisión VAR","Vérification VAR","VAR-Prüfung","Revisão do VAR","Revisão do VAR","Weryfikacja VAR","Проверка ВАР","VAR 检查","VAR समीक्षा","VARチェック","مراجعة الفيديو","בדיקת VAR"],
+    ["Sport","Sport","Deporte","Sport","Sportart","Desporto","Esporte","Dyscyplina","Вид спорта","运动项目","खेल","競技","الرياضة","ענף ספורט"],
+    ["Basket","Basketball","Baloncesto","Basket-ball","Basketball","Basquetebol","Basquete","Koszykówka","Баскетбол","篮球","बास्केटबॉल","バスケットボール","كرة السلة","כדורסל"],
+    ["Pallavolo","Volleyball","Voleibol","Volley-ball","Volleyball","Voleibol","Vôlei","Siatkówka","Волейбол","排球","वॉलीबॉल","バレーボール","الكرة الطائرة","כדורעף"],
+    ["Tennis tavolo","Table tennis","Tenis de mesa","Tennis de table","Tischtennis","Ténis de mesa","Tênis de mesa","Tenis stołowy","Настольный теннис","乒乓球","टेबल टेनिस","卓球","تنس الطاولة","טניס שולחן"],
+    ["Rigore","Penalty","Penalti","Penalty","Elfmeter","Penálti","Pênalti","Rzut karny","Пенальти","点球","पेनल्टी","PK","ركلة جزاء","פנדל"],
+    ["Fuorigioco","Offside","Fuera de juego","Hors-jeu","Abseits","Fora de jogo","Impedimento","Spalony","Офсайд","越位","ऑफ़साइड","オフサイド","تسلل","נבדל"],
+    ["Possesso","Possession","Posesión","Possession","Ballbesitz","Posse de bola","Posse de bola","Posiadanie","Владение","控球","कब्ज़ा","ボール保持","استحواذ","החזקה בכדור"],
+    ["Vincitore","Winner","Ganador","Vainqueur","Sieger","Vencedor","Vencedor","Zwycięzca","Победитель","胜方","विजेता","勝者","الفائز","מנצח"],
+    ["Servizio","Serve","Saque","Service","Aufschlag","Serviço","Saque","Zagrywka","Подача","发球","सर्विस","サーブ","إرسال","הגשה"],
+    ["SUPPL.","OT","Prórroga","Prolongation","Verlängerung","Prolongamento","Prorrogação","Dogrywka","Доп. время","加时","अतिरिक्त समय","延長","وقت إضافي","הארכה"],
+    ["Cronometro di gara","Game clock","Reloj de partido","Chronomètre de jeu","Spieluhr","Relógio de jogo","Relógio de jogo","Zegar meczu","Игровое время","比赛计时器","मैच टाइमर","試合時計","ساعة المباراة","שעון משחק"],
+    ["Cronometro di tiro","Shot clock","Reloj de tiro","Chronomètre de tir","Wurfuhr","Relógio de lançamento","Relógio de arremesso","Zegar akcji","Время атаки","进攻计时器","शॉट क्लॉक","ショットクロック","ساعة التسديد","שעון זריקות"],
+    ["Tiri","Shots","Tiros","Tirs","Schüsse","Remates","Finalizações","Strzały","Броски","射门","शॉट","シュート","تسديدات","בעיטות"],
+    ["Espulsione","Exclusion","Exclusión","Exclusion","Ausschluss","Exclusão","Exclusão","Wykluczenie","Удаление","罚出","निष्कासन","退水","استبعاد","הרחקה"],
+    ["Trasformazione","Conversion","Transformación","Transformation","Erhöhung","Conversão","Conversão","Podwyższenie","Реализация","附加踢球","कन्वर्ज़न","コンバージョン","تحويل","המרה"],
+    ["In battuta","At bat","Al bate","À la batte","Am Schlag","Ao taco","No bastão","Na pałce","На бите","进攻方","बल्लेबाज़ी","攻撃","عند الضرب","בחבטה"],
+    ["In difesa","Fielding","En defensa","En défense","In der Defensive","Na defesa","Na defesa","W obronie","В защите","防守方","फ़ील्डिंग","守備","في الدفاع","בהגנה"],
+    ["Blu","Blue card","Azul","Carton bleu","Blau","Azul","Azul","Niebieska kartka","Синяя","蓝牌","नीला कार्ड","ブルーカード","بطاقة زرقاء","כחול"],
+    ["Passivo","Passive play","Juego pasivo","Jeu passif","Passives Spiel","Jogo passivo","Jogo passivo","Gra pasywna","Пассивная игра","消极比赛","निष्क्रिय खेल","パッシブプレー","لعب سلبي","משחק פסיבי"],
+    ["Occupazione basi","Bases occupied","Bases ocupadas","Bases occupées","Besetzte Bases","Bases ocupadas","Bases ocupadas","Zajęte bazy","Занятые базы","垒上跑者","भरे बेस","走者状況","القواعد المشغولة","בסיסים תפוסים"],
+    ["UOMO IN PIÙ","Player advantage","Superioridad numérica","Supériorité numérique","Überzahl","Superioridade numérica","Superioridade numérica","Przewaga liczebna","Численное преимущество","多打少","संख्यात्मक बढ़त","数的優位","تفوق عددي","יתרון מספרי"],
+    ["TEMPO SCADUTO · PALLA VIVA","Time expired · ball in play","Tiempo cumplido · balón en juego","Temps écoulé · ballon en jeu","Zeit abgelaufen · Ball im Spiel","Tempo esgotado · bola em jogo","Tempo esgotado · bola em jogo","Czas minął · piłka w grze","Время истекло · мяч в игре","时间已到 · 活球","समय समाप्त · गेंद खेल में","時間終了・プレー継続","انتهى الوقت · الكرة في اللعب","הזמן תם · הכדור במשחק"],
+    ["TIRO LIBERO","Free kick","Tiro libre","Coup franc","Freistoß","Livre direto","Tiro livre","Rzut wolny","Штрафной удар","任意球","फ़्री किक","フリーキック","ركلة حرة","בעיטה חופשית"],
+    ["Gol in partita","Match goals","Goles en el partido","Buts en match","Tore im Spiel","Golos no jogo","Gols no jogo","Gole w meczu","Голы в матче","比赛进球","मैच में गोल","試合中の得点","أهداف المباراة","שערי המשחק"],
+    ["Regia","Match control","Control del partido","Régie du match","Spielsteuerung","Controlo do jogo","Controle do jogo","Sterowanie meczem","Управление матчем","比赛控制台","मैच नियंत्रण","試合操作卓","لوحة التحكم بالمباراة","ניהול המשחק"],
+    ["Tabellone connesso","Control desk ready","Control listo","Régie prête","Steuerung bereit","Controlo pronto","Controle pronto","Panel gotowy","Пульт готов","控制台已就绪","नियंत्रण तैयार","操作準備完了","لوحة التحكم جاهزة","לוח הבקרה מוכן"],
+    ["Sost","Substitution","Cambio","Remplacement","Wechsel","Substituição","Substituição","Zmiana","Замена","换人","खिलाड़ी बदलें","選手交代","تبديل","חילוף"],
+    ["Fallo","Fouls","Faltas","Fautes","Fouls","Faltas","Faltas","Faule","Фолы","犯规","फ़ाउल","ファウル","الأخطاء","עבירות"],
+    ["PAUSA","Pause","Pausa","Pause","Pause","Pausa","Pausa","Pauza","Пауза","暂停","रोकें","一時停止","إيقاف مؤقت","השהיה"],
+    ["INTERVALLO","Break","Descanso","Pause","Spielpause","Intervalo","Intervalo","Przerwa","Перерыв","中场休息","मध्यांतर","インターバル","استراحة","הפסקה"],
+    ["Rigori","Penalty","Penalti","Penalty","Elfmeter","Penálti","Pênalti","Rzut karny","Пенальти","点球","पेनल्टी","PK","ركلة جزاء","פנדל"],
+    ["PORTA VUOTA","Empty net","Portería vacía","Cage vide","Leeres Tor","Baliza vazia","Gol vazio","Pusta bramka","Пустые ворота","空门","खाली गोल","無人ゴール","مرمى خالٍ","שער ריק"],
+    ["Mete","Try","Ensayo","Essai","Versuch","Ensaio","Try","Przyłożenie","Попытка","达阵","ट्राई","トライ","محاولة","טריי"],
+    ["POSSESSO","Possession","Posesión","Possession","Ballbesitz","Posse de bola","Posse de bola","Posiadanie","Владение","控球","कब्ज़ा","ボール保持","استحواذ","החזקה בכדור"],
+    ["TIRO","Shot clock","Reloj de tiro","Chronomètre de tir","Wurfuhr","Relógio de lançamento","Relógio de arremesso","Zegar akcji","Время атаки","进攻计时器","शॉट क्लॉक","ショットクロック","ساعة التسديد","שעון זריקות"],
+    ["Tiro","Shots","Tiros","Tirs","Schüsse","Remates","Finalizações","Strzały","Броски","射门","शॉट","シュート","تسديدات","בעיטות"],
+    ["G","🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨","🟨"],
+    ["R","🟥","🟥","🟥","🟥","🟥","🟥","🟥","🟥","🟥","🟥","🟥","🟥","🟥"]
+  ];
+  const requested = String(language || 'en').replace('_', '-').toLowerCase();
+  const locale = locales.find(code => code.toLowerCase() === requested)
+    || (requested.split('-')[0] === 'pt' ? 'pt-PT' : locales.find(code => code === requested.split('-')[0])) || 'en';
+  const column = locales.indexOf(locale);
+  const words = new Map(rows.map(row => [row[0], row[column]]));
+  const tr = input => {
+    const key = String(input).trim();
+    if (words.has(key)) return words.get(key);
+    const prefix = key.match(/^([⌁▣✦Ⅱ▶↶✕+●]+\s*)(.+)$/u);
+    if (prefix && words.has(prefix[2])) return prefix[1] + words.get(prefix[2]);
+    return input;
+  };
+  function localize(root) {
+    root.lang = locale;
+    root.dir = ['ar','he'].includes(locale) ? 'rtl' : 'ltr';
+    for (const el of root.querySelectorAll('label,span,button,option,summary,h1,h2,p,a,strong,div,[aria-label]')) {
+      if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', tr(el.getAttribute('aria-label')));
+      if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.value = el.value;
+      for (const node of el.childNodes) {
+        if (node.nodeType === 3 && node.data.trim()) node.data = tr(node.data);
+      }
+    }
+  }
+  return { tr, localize, locale };
+}
+
+const {tr,localize}=matchCopy(navigator.language);
+localize(document.body);
+document.documentElement.lang=document.body.lang;
+document.documentElement.dir=document.body.dir;
+document.title=tr('Tabellone partita');
+'use strict';
 const $=q=>document.querySelector(q);
-const el=(tag,c,txt)=>{const a=document.createElement(tag);if(c)a.className=c;if(txt)a.textContent=txt;return a;};
+const el=(tag,c,txt)=>{const a=document.createElement(tag);if(c)a.className=c;if(txt)a.textContent=tr(txt);return a;};
 const isOperator=false;
 const board=$('.board'), health=$('#health');
 const labels={basket:{normal:'QUARTO',periods:4,values:[1,2,3]},futsal:{normal:'TEMPO',periods:2,values:[1]},football:{normal:'TEMPO',periods:2,values:[1]},handball:{normal:'TEMPO',periods:2,values:[1]},rugby:{normal:'TEMPO',periods:2,values:[]},hockey:{normal:'PERIODO',periods:3,values:[1]},gridiron:{normal:'QUARTO',periods:4,values:[]},waterpolo:{normal:'TEMPO',periods:4,values:[1]}};
@@ -64,7 +151,7 @@ diamond.append(...bagEls);diamond.setAttribute('role','img');
 const eventLabel=el('div','event'),line=el('div','scoreline'),center=el('div','center'),sponsor=el('div','sponsor');
 const sponsorText=el('span'),sponsorImg=el('img');sponsorImg.alt='';
 const clock=el('div','clock'),period=el('div','period'),shot=el('div','shot');
-clock.setAttribute('aria-label','Cronometro di gara');shot.setAttribute('aria-label','Cronometro di tiro');
+clock.setAttribute('aria-label',tr("Cronometro di gara"));shot.setAttribute('aria-label',tr("Cronometro di tiro"));
 const teams={};
 for(const side of ['home','away']){
   const box=el('div','team '+side), head=el('div','team-name'),logo=el('img'),name=el('span'),score=el('div','score'),stat=el('div','stat');
@@ -90,7 +177,7 @@ function themeToForm(t){
   if(!isOperator)return;
   for(const field of fields)$('#theme').elements.namedItem(field).value=t[field];
 }
-function setText(node,s){s=String(s);if(node.textContent!==s)node.textContent=s;}
+function setText(node,s){s=String(s);if(node===health||node.tagName==="BUTTON"||node.id==="seconds-label")s=tr(s);if(node.textContent!==s)node.textContent=s;}
 function announce(m,good=false){
   if(!isOperator)return;
   $('#notice').classList.toggle('ok',good);setText($('#notice'),m);
@@ -99,7 +186,7 @@ function displayURL(id){return id ? (images.get(id) || '') : '';}
 function render(){
   const connected=state&&performance.now()-last<timeout;
   health.classList.toggle('ready',!!connected);
-  setText(health,connected?(isOperator?'● '+(token?'Regia pronta':'Tabellone connesso'):''):(state?'Segnale perso · ultimo dato':'Tabellone in attesa…'));
+  setText(health,connected?(isOperator?'● '+(token?tr("Regia pronta"):tr("Tabellone connesso")):''):(state?tr("Segnale perso · ultimo dato"):tr("Tabellone in attesa…")));
   if(!state)return;
   const s=state;
   const t=isOperator&&dirty?{...s.theme,...editable($('#theme'))}:s.theme;
@@ -117,9 +204,9 @@ function render(){
   const activeMs=s.running?Math.min(elapsed,s.clockMs):0;
   setText(eventLabel,t.event);
   let alertText='';
-  if(s.alert){alertText='◉ '+s.alert.text+(s.alert.side?' · '+t[s.alert.side+'Name']:'');}
-  else if(grid?.flag){alertText='⚑ FLAG · PENALITÀ IN CAMPO';}
-  else if(isHandball&&s.passive){alertText='▲ GIOCO PASSIVO · '+t[s.passive+'Name'];}
+  if(s.alert){alertText='◉ '+tr(s.alert.text)+(s.alert.side?' · '+t[s.alert.side+'Name']:'');}
+  else if(grid?.flag){alertText='⚑ FLAG';}
+  else if(isHandball&&s.passive){alertText='▲ '+tr('Passivo')+' · '+t[s.passive+'Name'];}
   alertPill.hidden=!alertText;
   if(alertText){
     alertPill.className='callout alert'+(s.alert?.side?' '+s.alert.side:isHandball&&s.passive?' '+s.passive:'');
@@ -130,7 +217,7 @@ function render(){
   if(liveFlash){
     const prefix=liveFlash.tone==='foul'?'▲ ':liveFlash.tone==='score'?'★ ':'● ';
     flashPill.className='callout '+(liveFlash.tone||'event')+(liveFlash.side?' '+liveFlash.side:'');
-    setText(flashPill,prefix+liveFlash.text+(liveFlash.side?' · '+t[liveFlash.side+'Name']:''));
+    setText(flashPill,prefix+tr(liveFlash.text)+(liveFlash.side?' · '+t[liveFlash.side+'Name']:''));
   }
   callouts.hidden=alertPill.hidden&&flashPill.hidden;
   clock.hidden=!timed;clock.classList.remove('overtime');
@@ -140,40 +227,40 @@ function render(){
   if(r){
     const sport=s.sport==='tennis'?'Tennis':'Padel';
     const calls=[r.call,r.pointCall].filter(Boolean).join(' · ');
-    const mode=r.phase==='final'?'FINALE':calls||(r.tie?`TIE-BREAK A ${r.tie}`:`SET ${r.history.length+1}`);
-    setText(period,sport+' · '+mode+(r.phase==='break'?' · Pausa':''));
-    if(r.phase!=='final'&&r.secondServe)statusText='▲ 2ª DI SERVIZIO · '+t[(r.server||'home')+'Name'];
+    const mode=r.phase==='final'?tr("FINALE"):calls||(r.tie?`TIE-BREAK · ${r.tie}`:`SET ${r.history.length+1}`);
+    setText(period,sport+' · '+mode+(r.phase==='break'?(" · "+tr("Pausa")):''));
+    if(r.phase!=='final'&&r.secondServe)statusText='▲ 2 · '+tr('Servizio')+' · '+t[(r.server||'home')+'Name'];
     setText(history,r.history.map(h=>h.matchTie?`[${h.tie.home}–${h.tie.away}]`:`${h.games.home}–${h.games.away}${h.tie?` (${h.tie.home}–${h.tie.away})`:''}`).join('  ·  '));
   } else if(vb){
-    const mode=vb.winner?'FINALE':vb.call?`${vb.call} · ${t[vb.callSide+'Name']}`:`SET ${vb.history.length+1} · A ${vb.target}`;
-    setText(period,'Pallavolo · '+mode+(vb.phase==='break'?' · Pausa':''));
+    const mode=vb.winner?tr("FINALE"):vb.call?`${vb.call} · ${t[vb.callSide+'Name']}`:`SET ${vb.history.length+1} · ${vb.target}`;
+    setText(period,(tr("Pallavolo")+" · ")+mode+(vb.phase==='break'?(" · "+tr("Pausa")):''));
     setText(history,vb.history.map(h=>h.home+'–'+h.away).join('  ·  '));
   } else if(rl){
-    const mode=rl.winner?'FINALE':rl.call?`${rl.call} · ${t[rl.callSide+'Name']}`:`GAME ${rl.history.length+1} · A ${rl.target}`;
-    setText(period,(s.sport==='badminton'?'Badminton':'Tennis tavolo')+' · '+mode+(rl.phase==='break'?' · Pausa':''));
+    const mode=rl.winner?tr("FINALE"):rl.call?`${rl.call} · ${t[rl.callSide+'Name']}`:`GAME ${rl.history.length+1} · ${rl.target}`;
+    setText(period,(s.sport==='badminton'?'Badminton':tr("Tennis tavolo"))+' · '+mode+(rl.phase==='break'?(" · "+tr("Pausa")):''));
     setText(history,rl.history.map(h=>h.home+'–'+h.away).join('  ·  '));
   } else if(bb){
-    setText(period,bb.winner?'BASEBALL · FINALE':`INNING ${bb.inning} · ${bb.half==='top'?'ALTA':'BASSA'}`);
+    setText(period,bb.winner?'BASEBALL · '+tr('FINALE'):`INNING ${bb.inning} · ${bb.half==='top'?'▲':'▼'}`);
     for(let i=0;i<3;i++)bagEls[i].classList.toggle('occupied',bb.bases[i]);
-    diamond.setAttribute('aria-label','Basi occupate: '+(bb.bases.map((occ,i)=>occ?i+1:null).filter(Boolean).join(', ')||'nessuna'));
+    diamond.setAttribute('aria-label',tr('Occupazione basi')+': '+(bb.bases.map((occ,i)=>occ?i+1:null).filter(Boolean).join(', ')||'—'));
     const lineScore=bb.inningsRuns.slice(-5).map((rIn,idx)=>`${bb.inningsRuns.length-Math.min(5,bb.inningsRuns.length)+idx+1}° ${rIn.away}-${rIn.home===null?'·':rIn.home}`).join(' · ');
-    setText(history,bb.winner?`Vincitore: ${t[bb.winner+'Name']}`:`Ball ${bb.balls} · Strike ${bb.strikes} · Out ${bb.outs}`+(lineScore?'  |  '+lineScore:''));
+    setText(history,bb.winner?`${tr('Vincitore')}: ${t[bb.winner+'Name']}`:`Ball ${bb.balls} · Strike ${bb.strikes} · Out ${bb.outs}`+(lineScore?'  |  '+lineScore:''));
   } else if(k){
-    const kTitle=isHandball?'Tiri 7m':isHockey?'Shootout':'Rigori';
-    setText(period,kTitle+' · '+(k.winner?'FINALE':`Tiro: ${t[k.next+'Name']}`));
+    const kTitle=isHandball?tr('Tiri')+' 7 m':isHockey?'Shootout':tr("Rigori");
+    setText(period,kTitle+' · '+(k.winner?tr("FINALE"):`${tr('Tiro')}: ${t[k.next+'Name']}`));
     const marks=arr=>arr.map(x=>x?'✓':'×').join(' ');
     setText(history,marks(k.home)+'  |  '+marks(k.away));
   } else {
     const liveElapsedMs=isElapsed?s.elapsedMs+activeMs:0;
     setText(clock,clockText(isElapsed?Math.floor(liveElapsedMs/1000)*1000:ms));
     const spec=labels[s.sport];
-    const phase=s.phase==='final'?' · FINALE':s.phase==='break'||(s.running&&ms<=0)?' · INTERVALLO':s.phase==='paused'?' · PAUSA':'';
-    setText(period,(s.period>spec.periods?'SUPPL. '+(s.period-spec.periods):spec.normal+' '+s.period)+phase+(isFootball&&s.added?' · +'+s.added+'′':''));
+    const phase=s.phase==='final'?(" · "+tr("FINALE")):s.phase==='break'||(s.running&&ms<=0)?(" · "+tr("INTERVALLO")):s.phase==='paused'?(" · "+tr("PAUSA")):'';
+    setText(period,(s.period>spec.periods?(tr("SUPPL.")+" ")+(s.period-spec.periods):tr(water?"QUARTO":spec.normal)+' '+s.period)+phase+(isFootball&&s.added?' · +'+s.added+'′':''));
     if(isRugby){
       const regMs=(s.period<=2?s.minutes:10)*60000;
       const inRed=s.phase==='live'&&liveElapsedMs>=regMs;
       clock.classList.toggle('overtime',inRed);
-      if(inRed)statusText='TEMPO SCADUTO · PALLA VIVA';
+      if(inRed)statusText=tr('TEMPO SCADUTO · PALLA VIVA');
       setText(history,s.rugby.conversion?`Trasformazione · ${t[s.rugby.conversion+'Name']}`:'');
     }
     if(isHockey){
@@ -185,15 +272,15 @@ function render(){
     }
     if(water){
       const hEx=s.suspensions.home.filter(v=>v>activeMs).length,aEx=s.suspensions.away.filter(v=>v>activeMs).length;
-      if(aEx>hEx)statusText=`UOMO IN PIÙ · ${t.homeName}`;
-      else if(hEx>aEx)statusText=`UOMO IN PIÙ · ${t.awayName}`;
+      if(aEx>hEx)statusText=`${tr('UOMO IN PIÙ')} · ${t.homeName}`;
+      else if(hEx>aEx)statusText=`${tr('UOMO IN PIÙ')} · ${t.awayName}`;
     }
-    if(isBasket&&s.possession)statusText=(s.possession==='home'?'◀ ':'')+'POSSESSO · '+t[s.possession+'Name']+(s.possession==='away'?' ▶':'');
+    if(isBasket&&s.possession)statusText=(s.possession==='home'?'◀ ':'')+(tr("POSSESSO")+" · ")+t[s.possession+'Name']+(s.possession==='away'?' ▶':'');
     if(grid){
       const d=grid.drive;
       setText(history,grid.tryTeam?`Try · ${t[grid.tryTeam+'Name']}`:d.team?`${d.down}° down · ${d.distance==='goal'?'Goal':d.distance+' yd'} · ${t[d.team+'Name']}`:'');
     }
-    setText(shot,(grid?'PLAY ':water?'POSSESSO ':'TIRO ')+Math.max(0,Math.ceil((s.shotMs-(s.shotRunning?(grid?elapsed:Math.min(elapsed,s.clockMs)):0))/1000))+'″');
+    setText(shot,(grid?'PLAY ':water?(tr("POSSESSO")+" "):(tr("TIRO")+" "))+Math.max(0,Math.ceil((s.shotMs-(s.shotRunning?(grid?elapsed:Math.min(elapsed,s.clockMs)):0))/1000))+'″');
   }
   statusLine.hidden=!statusText;
   if(statusText)setText(statusLine,statusText);
@@ -202,37 +289,37 @@ function render(){
     setText(b.name,t[side+'Name']);image(b.logo,pending(side+'Logo'));
     if(r){
       setText(b.score,r.phase==='final'?r.sets[side]:r.points[side]);
-      const srv=r.server===side?(r.secondServe?' · ● 2ª Servizio':' · ● Servizio'):'';
+      const srv=r.server===side?(r.secondServe?' · ● 2ª Servizio':(" · ● "+tr("Servizio"))):'';
       const warn=r.warnings?.[side]?` · Warn ${r.warnings[side]}`:'';
-      setText(b.stat,r.phase==='final'?(r.winner===side?'Vincitore':'Set vinti'):`Game ${r.games[side]} · Set ${r.sets[side]}${srv}${warn}`);
+      setText(b.stat,r.phase==='final'?(r.winner===side?tr("Vincitore"):'Set ✓'):`Game ${r.games[side]} · Set ${r.sets[side]}${srv}${warn}`);
     }else if(vb){
       setText(b.score,vb.winner?vb.sets[side]:vb.points[side]);
-      const srv=vb.server===side?' · ● Servizio':'';
-      const extra=(vb.subs?.[side]?` · Sost ${vb.subs[side]}/6`:'')+(vb.fouls?.[side]?` · Falli ${vb.fouls[side]}`:'')+(vb.yellow?.[side]?` · G ${vb.yellow[side]}`:'')+(vb.red?.[side]?` · R ${vb.red[side]}`:'');
-      setText(b.stat,vb.winner?(vb.winner===side?'Vincitore':'Set vinti'):`Set ${vb.sets[side]} · TO ${vb.timeouts[side]}${srv}${extra}`);
+      const srv=vb.server===side?(" · ● "+tr("Servizio")):'';
+      const extra=(vb.subs?.[side]?` · ${tr('Sost')} ${vb.subs[side]}/6`:'')+(vb.fouls?.[side]?` · ${tr('Falli')} ${vb.fouls[side]}`:'')+(vb.yellow?.[side]?` · ${tr('G')} ${vb.yellow[side]}`:'')+(vb.red?.[side]?` · ${tr('R')} ${vb.red[side]}`:'');
+      setText(b.stat,vb.winner?(vb.winner===side?tr("Vincitore"):'Set ✓'):`Set ${vb.sets[side]} · TO ${vb.timeouts[side]}${srv}${extra}`);
     }else if(rl){
       setText(b.score,rl.winner?rl.games[side]:rl.points[side]);
-      const extra=(rl.timeouts?.[side]?` · TO ${rl.timeouts[side]}`:'')+(rl.fouls?.[side]?` · Falli ${rl.fouls[side]}`:'')+(rl.yellow?.[side]?` · G ${rl.yellow[side]}`:'')+(rl.red?.[side]?` · R ${rl.red[side]}`:'');
-      setText(b.stat,rl.winner?(rl.winner===side?'Vincitore':'Game vinti'):`Game ${rl.games[side]}`+(rl.server===side?' · ● Servizio':'')+extra);
+      const extra=(rl.timeouts?.[side]?` · TO ${rl.timeouts[side]}`:'')+(rl.fouls?.[side]?` · ${tr('Falli')} ${rl.fouls[side]}`:'')+(rl.yellow?.[side]?` · ${tr('G')} ${rl.yellow[side]}`:'')+(rl.red?.[side]?` · ${tr('R')} ${rl.red[side]}`:'');
+      setText(b.stat,rl.winner?(rl.winner===side?tr("Vincitore"):'Game ✓'):`Game ${rl.games[side]}`+(rl.server===side?(" · ● "+tr("Servizio")):'')+extra);
     }else if(bb){
       setText(b.score,bb.runs[side]);
       const he=`H ${bb.hits?.[side]||0} · E ${bb.errors?.[side]||0}`;
-      setText(b.stat,bb.winner?(bb.winner===side?'Vincitore · '+he:he):`${he} · ${bb.batting===side?'In battuta':'In difesa'}`);
+      setText(b.stat,bb.winner?(bb.winner===side?(tr("Vincitore")+" · ")+he:he):`${he} · ${bb.batting===side?tr("In battuta"):tr("In difesa")}`);
     }else if(k){
       setText(b.score,k[side].filter(Boolean).length);
-      setText(b.stat,`Gol in partita: ${v.score}`+(k.winner===side?' · Vincitore':''));
+      setText(b.stat,`${tr('Gol in partita')}: ${v.score}`+(k.winner===side?(" · "+tr("Vincitore")):''));
     }else {
       setText(b.score,v.score);
       const penalty=s.suspensions?s.suspensions[side].map(n=>n-activeMs).filter(n=>n>0).slice(0,3).map(clockText).join(' · '):'';
       const ice=isHockey?s.penalties[side].filter(p=>p.ms>activeMs).slice(0,4).map(p=>p.minutes+'′ '+clockText(p.ms-activeMs)).join(' · '):'';
-      setText(b.stat,isFootball?`Falli ${v.fouls} · Angoli ${v.corners||0} · G ${v.yellow} · R ${v.red}`+(v.subs?` · Sost ${v.subs}`:''):
-        isFutsal?`Falli ${v.fouls}`+(v.fouls>=5?' · TIRO LIBERO':'')+` · TO ${v.timeouts} · G ${v.yellow||0} · R ${v.red||0}`+(penalty?' · 2′ '+penalty:'')+(s.flyKeeper?.[side]?' · 5° UOMO':''):
-        isHandball?`Falli ${v.fouls} · TO ${v.timeouts} · G ${v.yellow||0} · R ${v.red||0}`+(v.blue?` · Blu ${v.blue}`:'')+(penalty?' · 2′ '+penalty:''):
-        isRugby?`Mete ${s.rugby.tries[side]} · Puniz ${v.fouls} · G ${v.yellow} · R ${v.red}`+(penalty?' · 10′ '+penalty:''):
-        isHockey?`Tiri ${v.shots||0} · TO ${v.timeouts}`+(s.emptyNet?.[side]?' · PORTA VUOTA':'')+(ice?' · Pen '+ice:''):
-        water?`Falli ${v.fouls} · TO ${v.timeouts}`+(v.red?` · R ${v.red}`:'')+(penalty?' · Escl '+penalty:''):
-        grid?`TO ${v.timeouts} · Pen ${v.fouls}${v.penaltyYards?` (${v.penaltyYards} yd)`:''}`+(grid.drive.team===side?' · Possesso':''):
-        `Falli ${v.fouls}`+(v.fouls>=5?' · BONUS':'')+` · TO ${v.timeouts}`+(v.subs?` · Sost ${v.subs}`:''));
+      setText(b.stat,isFootball?`${tr('Falli')} ${v.fouls} · ${tr('Angoli')} ${v.corners||0} · ${tr('G')} ${v.yellow} · ${tr('R')} ${v.red}`+(v.subs?` · ${tr('Sost')} ${v.subs}`:''):
+        isFutsal?`${tr('Falli')} ${v.fouls}`+(v.fouls>=5?' · '+tr('TIRO LIBERO'):'')+` · TO ${v.timeouts} · ${tr('G')} ${v.yellow||0} · ${tr('R')} ${v.red||0}`+(penalty?' · 2′ '+penalty:'')+(s.flyKeeper?.[side]?' · 5° UOMO':''):
+        isHandball?`${tr('Falli')} ${v.fouls} · TO ${v.timeouts} · ${tr('G')} ${v.yellow||0} · ${tr('R')} ${v.red||0}`+(v.blue?` · Blu ${v.blue}`:'')+(penalty?' · 2′ '+penalty:''):
+        isRugby?`${tr('Mete')} ${s.rugby.tries[side]} · Puniz ${v.fouls} · ${tr('G')} ${v.yellow} · ${tr('R')} ${v.red}`+(penalty?' · 10′ '+penalty:''):
+        isHockey?`${tr('Tiri')} ${v.shots||0} · TO ${v.timeouts}`+(s.emptyNet?.[side]?(" · "+tr("PORTA VUOTA")):'')+(ice?' · Pen '+ice:''):
+        water?`${tr('Falli')} ${v.fouls} · TO ${v.timeouts}`+(v.red?` · ${tr('R')} ${v.red}`:'')+(penalty?' · '+tr('Espulsione')+' '+penalty:''):
+        grid?`TO ${v.timeouts} · Pen ${v.fouls}${v.penaltyYards?` (${v.penaltyYards} yd)`:''}`+(grid.drive.team===side?(" · "+tr("Possesso")):''):
+        `${tr('Falli')} ${v.fouls}`+(v.fouls>=5?' · BONUS':'')+` · TO ${v.timeouts}`+(v.subs?` · ${tr('Sost')} ${v.subs}`:''));
     }
   }
   const ad=t.sponsorMode==='always'||(t.sponsorMode==='breaks'&&(!kActive&&(s.phase!=='live'||(timed&&ms<=0))));

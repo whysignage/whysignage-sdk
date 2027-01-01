@@ -22,9 +22,9 @@
         const box = document.createElement('div');
         box.style.cssText = 'padding:20px;border-radius:14px;background:#7f1d1d;color:#ffffff';
         const title = document.createElement('h2');
-        title.textContent = String(p.headline || 'EMERGENCY');
+        title.textContent = String(p.headline || (window.wsCopy?.hl || 'EMERGENCY'));
         const detail = document.createElement('p');
-        detail.textContent = String(p.message || 'Follow safety instructions');
+        detail.textContent = String(p.message || (window.wsCopy?.msg || 'Follow safety instructions'));
         box.append(title, detail);
         el.replaceChildren(box);
       }

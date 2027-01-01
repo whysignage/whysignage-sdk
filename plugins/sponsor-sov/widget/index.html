@@ -20,7 +20,7 @@
       function sync(cfg){
         var el=document.getElementById('out');
         const title = document.createElement('h3');
-        title.textContent = String(cfg?.sponsor_name || 'Sponsor Slot');
+        title.textContent = String(cfg?.sponsor_name || (window.wsCopy?.msg || 'Sponsor Slot'));
         const tag = document.createElement('p');
         tag.textContent = 'Tag: ' + String(cfg?.campaign_tag || 'default');
         el.replaceChildren(title, tag);
