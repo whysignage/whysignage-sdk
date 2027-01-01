@@ -19,7 +19,7 @@
       
       function draw(d){
         var rows=(d&&d.rows)||[];var el=document.getElementById('out');
-        if(!rows.length){el.textContent='No cached rows';return;}
+        if(!rows.length){el.textContent=(window.wsCopy?.empty || 'No cached rows');return;}
         var cols=Object.keys(rows[0]).filter(function(k){return k[0]!=='_';});
         const table = document.createElement('table');
         const head = table.createTHead().insertRow();

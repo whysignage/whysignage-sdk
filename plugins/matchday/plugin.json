@@ -1,7 +1,7 @@
 {
   "id": "com.whysignage.matchday",
   "name": "Matchday Sports Scoreboard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Core-managed match control with sport-specific fouls, sanctions, live screen event signals and a read-only scoreboard for assigned WhySignage players.",
   "author": "WhySignage Team",
   "license": "MIT",

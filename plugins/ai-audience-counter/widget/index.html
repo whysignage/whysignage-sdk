@@ -78,7 +78,7 @@
             dwellMsAvg: cleanDwell,
           });
         }
-        logEl.textContent = `Telemetria anonima (${sourceLabel}): affluenza stimata ${cleanCount}, dwell ${cleanDwell} ms`;
+        logEl.textContent = `${window.wsCopy?.occ || sourceLabel}: ${cleanCount} · ${window.wsCopy?.dw || "Dwell"}: ${cleanDwell} ms`;
       }
 
       async function reportManual() {
@@ -180,17 +180,17 @@
         }
         bgModel = null;
         blobAge = {};
-        camBtn.textContent = 'Avvia Analisi Camera Locale';
+        camBtn.textContent = (window.wsCopy?.start || 'Avvia Analisi Camera Locale');
       }
 
       async function startLocalCamera() {
         if (mediaStream) {
           stopLocalCamera();
-          logEl.textContent = 'Analisi camera locale fermata; modalità manuale pronta.';
+          logEl.textContent = window.wsCopy?.stop || 'Analisi camera locale fermata; modalità manuale pronta.';
           return;
         }
         if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-          logEl.textContent = 'Camera non disponibile: modalità fallback manuale/sensore attiva.';
+          logEl.textContent = window.wsCopy?.nocam || 'Camera non disponibile: modalità fallback manuale/sensore attiva.';
           return;
         }
         try {
@@ -200,15 +200,15 @@
           });
           videoEl.srcObject = mediaStream;
           await videoEl.play();
-          camBtn.textContent = 'Ferma Analisi Camera';
-          logEl.textContent = 'Stima affluenza edge attiva in memoria locale (nessun salvataggio video).';
+          camBtn.textContent = (window.wsCopy?.stop || 'Ferma Analisi Camera');
+          logEl.textContent = window.wsCopy?.edge || 'Stima affluenza edge attiva in memoria locale (nessun salvataggio video).';
           sampleTimer = setInterval(processLocalFrame, 400);
           reportTimer = setInterval(() => {
             void publishTelemetry(lastEstimatedCount, lastEstimatedDwellMs, 'camera-edge');
           }, 3000);
         } catch (err) {
           stopLocalCamera();
-          logEl.textContent = `Accesso camera non concesso (${err?.message || 'offline'}): usa i controlli manuali.`;
+          logEl.textContent = window.wsCopy?.nocam || `Accesso camera non concesso (${err?.message || 'offline'}): usa i controlli manuali.`;
         }
       }
 
@@ -219,7 +219,7 @@
           if (t && typeof t.occupancy_count === 'number') {
             occEl.textContent = String(t.occupancy_count);
             dwellEl.textContent = String(t.dwell_ms_avg || 0);
-            logEl.textContent = `Sensore locale: affluenza stimata ${t.occupancy_count}, dwell ${t.dwell_ms_avg || 0} ms`;
+            logEl.textContent = `${window.wsCopy?.occ || "Affluenza"}: ${t.occupancy_count} · ${window.wsCopy?.dw || "Dwell"}: ${t.dwell_ms_avg || 0} ms`;
           }
         } catch (_) {}
       }

@@ -28,3 +28,15 @@ Server-side AES-256-GCM credential vault and HMAC-signed reverse proxy for Grafa
 3. **Plugin-Specific Conditions, Dashboard Authorization & Security:**
    - **Third-Party SaaS/BI Licensing & Terms:** Administrators must hold valid commercial viewer seats and embedding/display rights for every proxied dashboard (Grafana, Power BI, Looker, Metabase, Tableau, Datadog, etc.) under the upstream vendor's Terms of Service.
    - **Credential & Data Protection:** Operators are responsible for rotating vaulted server-side credentials regularly, scoping tokens to read-only least privilege, and ensuring confidential corporate KPIs or PII are not displayed on unattended public monitors.
+
+## Player compatibility
+
+The MIT-licensed client widget is the exact multilingual catalog asset from
+WhySignage Core v2.54.18 (commit d4340c02dbc2155168bc4ab33789e4d8ffc0767c).
+Core uses the HTML digest in addition to the official package signature and
+device authorization to issue and renew workspace-scoped snapshot access.
+Keep the HTML byte-for-byte identical, including the Core SDK script reference.
+Coordinate renderer changes with the Core catalog and the package regression test.
+
+Dashboard Proxy 2.38.2 requires Core 2.54.10 or later. Upgrade Core before
+installing this package. Earlier releases recognize a different renderer.

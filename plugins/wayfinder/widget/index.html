@@ -54,16 +54,16 @@
     </main>
     <script src="./whysignage-sdk.iife.js"></script>
     <script>
-      const DEFAULT_POIS = [
-        { id: 'reception', name: 'Reception Centrale', floor: 'Piano 0', accessible: true },
-        { id: 'sala-conferenze', name: 'Sala Conferenze A', floor: 'Piano 1', accessible: true },
-        { id: 'cafeteria', name: 'Area Ristoro', floor: 'Piano 1', accessible: true },
-        { id: 'terrazza', name: 'Terrazza Panoramica', floor: 'Piano 2', accessible: false }
+      const defaultPois = () => [
+        { id: 'reception', name: window.wsCopy?.reception || 'Reception Centrale', floor: (window.wsCopy?.floor || 'Piano') + ' 0', accessible: true },
+        { id: 'sala-conferenze', name: window.wsCopy?.meet || 'Sala Conferenze A', floor: (window.wsCopy?.floor || 'Piano') + ' 1', accessible: true },
+        { id: 'cafeteria', name: window.wsCopy?.cafe || 'Area Ristoro', floor: (window.wsCopy?.floor || 'Piano') + ' 1', accessible: true },
+        { id: 'terrazza', name: window.wsCopy?.terrace || 'Terrazza Panoramica', floor: (window.wsCopy?.floor || 'Piano') + ' 2', accessible: false }
       ];
       const sdk = window.WhySignage;
       let buildingId = 'bldg-hq';
       let pmrOnly = false;
-      let activePois = DEFAULT_POIS;
+      let activePois = defaultPois();
       const statusEl = document.getElementById('status');
       const searchEl = document.getElementById('search');
       const pmrBtn = document.getElementById('pmrBtn');
@@ -77,6 +77,7 @@
       }
 
       async function loadDynamicPois() {
+        activePois = defaultPois();
         try {
           const cachedJson = await sdk?.storage.get('wayfinder.pois_json');
           if (cachedJson) {
@@ -100,7 +101,7 @@
                   activePois = bldg.pois.map((p) => ({
                     id: p.id,
                     name: (p.i18n_names && p.i18n_names[localeEl.value]) || p.name,
-                    floor: floorNames.get(p.floor_id) || p.floor_id || 'Piano 0',
+                    floor: floorNames.get(p.floor_id) || p.floor_id || (window.wsCopy?.floor || 'Piano') + ' 0',
                     accessible: p.accessible !== false
                   }));
                   break;
@@ -118,12 +119,13 @@
         const savedBuilding = await sdk?.storage.get('wayfinder.building_id');
         if (savedBuilding) buildingId = savedBuilding;
         const savedLocale = await sdk?.storage.get('wayfinder.default_locale');
-        if (savedLocale) localeEl.value = savedLocale;
+        localeEl.value = savedLocale || window.wsCopy?.locale || 'it';
         const savedPmr = await sdk?.storage.get('wayfinder.pmr_default');
         if (savedPmr === 'true') {
           pmrOnly = true;
           pmrBtn.setAttribute('aria-pressed', 'true');
         }
+        window.wsCopy?.use(localeEl.value);
         applyDirection(localeEl.value);
         await loadDynamicPois();
         renderPois();
@@ -142,10 +144,10 @@
           title.textContent = poi.name;
           const meta = document.createElement('span');
           meta.className = 'meta';
-          meta.textContent = `${poi.floor} • ${poi.accessible ? 'Accessibile PMR' : 'Solo scale'}`;
+          meta.textContent = `${poi.floor} • ${poi.accessible ? (window.wsCopy?.pmr || 'Accessibile PMR') : (window.wsCopy?.stairs || 'Solo scale')}`;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.textContent = 'Calcola percorso';
+          btn.textContent = (window.wsCopy?.go || 'Calcola percorso');
           btn.onclick = () => openDest(poi.id);
           card.append(title, meta, btn);
           poiGrid.appendChild(card);
@@ -153,7 +155,7 @@
       }
 
       async function openDest(destId) {
-        statusEl.textContent = `Apertura mappa ${buildingId} -> ${destId}`;
+        statusEl.textContent = `${window.wsCopy?.map || "Mappa"} · ${buildingId} -> ${destId}`;
         await sdk?.wayfinder.open(destId, { buildingId });
         await sdk?.events.emit('wayfinder.poi.selected', { buildingId, destId, accessibleOnly: pmrOnly });
       }
@@ -165,11 +167,12 @@
         renderPois();
       });
       localeEl.addEventListener('change', async () => {
+        window.wsCopy?.use(localeEl.value);
         applyDirection(localeEl.value);
         await sdk?.locale.set(localeEl.value);
         await loadDynamicPois();
         renderPois();
-        statusEl.textContent = `Lingua impostata: ${localeEl.value}`;
+        statusEl.textContent = `${window.wsCopy?.language || "Lingua"}: ${localeEl.value}`;
       });
       document.getElementById('openAllBtn').addEventListener('click', () => openDest('all'));
       init();

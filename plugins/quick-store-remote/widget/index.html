@@ -19,7 +19,7 @@
       
       function sync(cfg){
         var el=document.getElementById('out');
-        var msg=(cfg&&cfg.message)||'Quick Storefront Ready';
+        var msg=(cfg&&cfg.message)||(window.wsCopy?.msg || 'Quick Storefront Ready');
         try{if(cfg&&cfg.message)localStorage.setItem('ws_sdk_remote_msg',msg);else msg=localStorage.getItem('ws_sdk_remote_msg')||msg;}catch(e){}
         const title = document.createElement('h2');
         title.textContent = String(msg);
